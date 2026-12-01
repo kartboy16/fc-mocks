@@ -1,0 +1,228 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1055 build contract</title><style>body{font:15px/1.55 Roboto,Inter,system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px;color:#2c3e50}a{color:#1976d2}h1{font-size:26px}h2{font-size:20px;margin-top:28px}li{margin:6px 0}.rec{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px 12px}.risk{background:#fdecea;border:1px solid #f5c2c0;border-radius:8px;padding:10px 12px}.dc{border:1px solid #dfe5ec;border-radius:8px;padding:12px 14px;margin:12px 0}.dc.r{border-color:#66bb6a;box-shadow:0 0 0 2px #e8f5e9}.dc h3{margin:0 0 4px;font-size:17px}.sc{font-size:13.5px}code{background:#f4f4f5;padding:.1em .35em;border-radius:4px;word-break:break-all}table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow-x:auto}th,td{border:1px solid #dfe5ec;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f5f7fa}</style></head><body><p><a href="index.html">#1055 hub</a> · <a href="../">All mocks</a></p><h1>#1055 Build contract: automatic UTM tags on Email Campaigns links</h1>
+<p><strong>Status:</strong> for review. Not agent-ready. Alex picks a direction and merges (<strong>risk:high</strong>: Email Campaigns UI, and the change rewrites links in sent email).
+<strong>Mocks:</strong> <a href="index.html">hub</a> · <a href="a-send-settings.html">A (recommended)</a> · <a href="b-default-chip.html">B</a> · <a href="c-link-inspector.html">C</a>. Every page takes <code>?s=&lt;state&gt;</code> and <code>&amp;phone=1</code>.
+<strong>Researched against:</strong> kartboy16/content-library <code>staging</code> at fd2620d and <code>main</code> at ce33d62 (Dec 1, 2026). Line numbers below are from staging.</p>
+<h2>What we found in the code (read-only)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The campaign editor is one full-screen dialog, "Create New Campaign" or "Edit Campaign". It has Name, Subject, From, Send to List/Tags, compliance copy, approval email, Email Content (header, body, footer), Plain Text, a sticky "When to send" box, and Save Draft, Send Test, Send Approval Email and Send Now/Schedule. There is no step wizard.</td>
+<td><code>imports/ui/EmailCampaigns/CreateCampaign.jsx</code> (dialog ~L1381–1893)</td>
+</tr>
+<tr>
+<td>Account settings are the Email Campaigns › Settings tab, "Email Settings" (<code>SESSettings.jsx</code>). Its sections are From Settings (including the per-account <strong>default subject prefix</strong>, #458), Custom domain, Mailing address (CASL), Email Approvals, Compliance Settings and Email Provider. This is the place for an account default.</td>
+<td><code>imports/ui/EmailCampaigns/SESSettings.jsx</code> ~L469–812, <code>SubjectPrefixSettingField.jsx</code></td>
+</tr>
+<tr>
+<td>The account-default precedent: <code>ses.updateDefaultSubjectPrefix</code> stores <code>defaultSubjectPrefix</code> on <strong>AdvisorPreferences</strong> (<code>ownedBy: advisorId</code>). The owner or an admin can change it. It is copied into a new campaign at create time.</td>
+<td><code>server/ses-methods.js</code> ~L2907; <code>imports/utils/subjectPrefix.js</code> (<code>prefillNewCampaignSubject</code>)</td>
+</tr>
+<tr>
+<td>A single HTML builder serves live send, test send, approval email and compliance PDF: <code>buildWrappedCampaignEmailHtml(campaign, config)</code>, which adds the header snapshot, body and footer.</td>
+<td><code>server/ses-campaign-html.js</code></td>
+</tr>
+<tr>
+<td>Live send: <code>doSendSESCampaign</code> → <code>sesService.sendCampaignEmails</code>. That adds the unsubscribe footer, applies merge tags for each recipient, replaces <code>{unsubscribe_url}</code> and sends raw MIME through SES.</td>
+<td><code>server/ses-methods.js</code> L294; <code>server/ses-campaign-service.js</code> ~L777–835</td>
+</tr>
+<tr>
+<td>Test send is <code>ses.sendCampaignTestEmail</code>, and only the advisor can run it (<code>this.userId === advisorId</code>). Its banner says "[TEST EMAIL] … Links and merge tags are sample values".</td>
+<td><code>server/ses-methods.js</code> ~L3132</td>
+</tr>
+<tr>
+<td>Click tracking: every send passes the tenant's SES <strong>configuration set</strong>, which has a CLICK/OPEN event destination. SES rewrites each <code>href</code> to its own tracking redirect <strong>after</strong> we hand over the MIME, and the redirect then sends the reader to our href unchanged. If we add UTM before <code>sendRawEmail</code>, the visitor lands on the tagged URL. Click events store <code>event.click.link</code>, which would be the tagged URL.</td>
+<td><code>server/ses-campaign-service.js</code> ~L236–267, ~L402; <code>server/api/ses-sns-webhook.js</code> L211–217</td>
+</tr>
+<tr>
+<td>The unsubscribe link is built on the app host (<code>Meteor.absoluteUrl()</code> + <code>api/ses/unsubscribe/…</code>), never the advisor's site, so the domain rule skips it anyway.</td>
+<td><code>server/ses-campaign-service.js</code> L923–938</td>
+</tr>
+<tr>
+<td>The <code>[postUrl]</code> shortcode is resolved to the advisor's live website article URL before send (<code>ensureSesCampaignPostUrlResolved</code>). That is a big source of own-site links.</td>
+<td><code>server/ses-post-url-shortcode.js</code></td>
+</tr>
+<tr>
+<td>The existing <strong>Link Check</strong> panel ("N links · OK" chip) lists body, header and footer links with a broken/unverified status. It already skips <code>mailto:</code>, <code>tel:</code>, <code>#</code>, <code>javascript:</code>, merge tags and unsubscribe placeholders (<code>extractLinksFromHtml</code>), and caps at 50 URLs.</td>
+<td><code>server/ses-link-inspector.js</code> L71–90, <code>MAX_URLS</code>; <code>imports/ui/EmailCampaigns/EmailContentEditor.jsx</code> ~L2062–2180</td>
+</tr>
+<tr>
+<td>Website address is stored in <strong>two</strong> places: <code>AdvisorConfigs.websiteAddress</code> (account config, edited on the Brand page as "Website Address") and <code>users.profile.websiteAddress</code> (filled by WordPress connect when blank; any mismatch is only logged).</td>
+<td><code>imports/collections/advisor_configs.js</code> L40; <code>imports/ui/Brand.jsx</code> ~L183; <code>server/website-publisher/wp-connect/profile-address.js</code></td>
+</tr>
+<tr>
+<td>Some advisor sites are subdomains on a shared hosted platform (subdomain keys), so matching on the "registrable domain" would tag sibling advisors' sites.</td>
+<td><code>imports/utils/subdomainKeys.js</code></td>
+</tr>
+<tr>
+<td>No UTM code exists today. <code>rg utm_</code> finds nothing in server or imports.</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Mailchimp-provider advisors use a separate dialog (<code>imports/ui/EmailCampaigns/mailchimp/</code>). Mailchimp has its own Google Analytics link-tracking option.</td>
+<td>out of scope (open question 8)</td>
+</tr>
+</tbody>
+</table>
+<h2>Directions</h2>
+<ul>
+<li><strong>A. "Track website visits" section in the campaign (recommended).</strong> A new card in the Edit Campaign dialog, just above "When to send". It has the toggle, three fields, a live preview of a real link from this email, a summary ("4 tagged · 1 kept as typed · 5 left alone") and an expandable link list. The account default lives in <strong>Settings › Email Settings › Website visit tracking</strong>.</li>
+<li><strong>B. Account default first.</strong> The full settings live in Settings, which is shown above the Approvals section. Each campaign shows a compact "Website tracking: On · newsletter / email / slug · Change" chip under Send to List, and Change opens a right-hand override drawer.</li>
+<li><strong>C. Link inspector.</strong> This extends the existing Link Check panel into "Links &amp; tracking" next to the email content. The toggle and fields sit at the top, and every link is listed as Tagged, Kept your tags or Left alone (with the reason) and filterable. The account default is in Settings, as in A.</li>
+</ul>
+<p><strong>Recommendation: A.</strong> The campaign dialog is already one scrolling form where every send option sits (compliance, approval, when to send), so a section there is where advisors look and where FC Tester can test it. The account default copies the existing default-subject-prefix pattern exactly: it is stored on AdvisorPreferences, editable by the owner or an admin, and copied to new campaigns at create time. A still gives per-link transparency through "Show links", without overloading Link Check, which is about broken links, capped at 50 and coupled to the editor. B hides the per-campaign state behind a chip that is easy to miss on a risk:high feature that rewrites links. C is the most transparent but the most expensive, and it mixes two jobs in one panel. A's link list can grow into C later.</p>
+<h2>Screens and states (all directions)</h2>
+<table>
+<thead>
+<tr>
+<th>State (<code>?s=</code>)</th>
+<th>What shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>off</code></td>
+<td>The toggle is off. "Off. Links go out exactly as written. Your account default is off."</td>
+</tr>
+<tr>
+<td><code>on</code></td>
+<td>The toggle is on, with defaults newsletter / email / <code>december-market-update</code> from the campaign name. The preview shows the RRSP tips link tagged, and the summary shows counts.</td>
+</tr>
+<tr>
+<td><code>edited</code></td>
+<td>The values are changed (<code>client-newsletter</code>, <code>dec-update-2026</code>), with an "Edited" chip and "Reset to campaign name". In B they are labelled "This campaign only".</td>
+</tr>
+<tr>
+<td><code>invalid</code></td>
+<td>A value has spaces or symbols, shown with a red field, the rule text and a "Use december-update" fix. Save Draft, Send Test and Send are disabled with the reason "Fix the tracking tag to save or send".</td>
+</tr>
+<tr>
+<td><code>nosite</code></td>
+<td>No website address is on file. The toggle is disabled with the explanation and a link to the Brand page › Website Address.</td>
+</tr>
+<tr>
+<td><code>noown</code></td>
+<td>The toggle is on but no link goes to the site. A warning says nothing will be tagged, and the preview shows a home-page example.</td>
+</tr>
+<tr>
+<td><code>existing</code></td>
+<td>A link already has <code>utm_source=linkedin</code>. It is kept byte-for-byte, "Kept your tags", and ours are not added. The list is expanded.</td>
+</tr>
+<tr>
+<td><code>settings</code></td>
+<td>Email Settings › Website visit tracking has "Turn on for new campaigns", the default source and medium, a read-only campaign field (always the campaign-name slug), the website and subdomain explanation, an example and Save.</td>
+</tr>
+<tr>
+<td><code>loginas</code></td>
+<td>The support-session banner, with the same controls. Changes save to the advisor's campaign.</td>
+</tr>
+</tbody>
+</table>
+<h2>Tagging rules (exact)</h2>
+<ol>
+<li><strong>When:</strong> tags are applied <strong>at send time</strong> to the final HTML. That is after header and footer wrapping, <code>[postUrl]</code> resolution and merge tags, and before <code>sendRawEmail</code> and SES click-tracking rewrite. They are <strong>never saved</strong> into <code>campaign.htmlContent</code>, so turning the toggle off restores the original links and editing never shows tagged hrefs. One pure function, <code>applyUtmTags(html, { siteHost, source, medium, campaign })</code>, is used by:</li>
+<li>the live send (each recipient, in <code>sendCampaignEmails</code>, after merge tags)</li>
+<li>the test send (<code>ses.sendCampaignTestEmail</code>)</li>
+<li>the approval email body (<code>ses.sendCampaignApprovalEmail</code>)</li>
+<li>the UI preview and link list, which uses the same rules in a shared util with client and server tests</li>
+<li><strong>Which host:</strong> the website host comes from the advisor's website address. That is <code>AdvisorConfigs.websiteAddress</code>, with <code>users.profile.websiteAddress</code> as fallback (open question 2). To normalize it: lowercase, drop the scheme, port, path and trailing dot, and drop one leading <code>www.</code>.</li>
+<li><strong>Domain match:</strong> this applies to <code>http</code>, <code>https</code> and protocol-relative <code>//</code> links. Lowercase the link host, then strip the trailing dot and one leading <code>www.</code>. It <strong>matches</strong> if it equals the site host or ends with <code>.</code> + the site host (subdomains such as <code>events.example-advisor.ca</code>). It <strong>never</strong> matches on the registrable domain, so a site at <code>jane.platform.example</code> doesn't tag <code>sam.platform.example</code>.</li>
+<li><strong>Always left alone:</strong></li>
+<li><code>mailto:</code>, <code>tel:</code>, <code>sms:</code>, <code>#anchor</code>, <code>javascript:</code> and relative links</li>
+<li>hrefs with merge tags or placeholders (<code>{{…}}</code>, <code>*|UNSUB|*</code>, <code>{unsubscribe_url}</code>)</li>
+<li>links to other hosts, which includes social links, the platform's own app host and unsubscribe, manage-preferences, approval and report links</li>
+<li>links whose query already has <strong>any</strong> <code>utm_*</code> key (case-insensitive). These are left byte-for-byte unchanged (open question 1).</li>
+<li><strong>How:</strong> append <code>utm_source</code>, <code>utm_medium</code> and <code>utm_campaign</code> in that order after the existing query, using <code>&amp;</code> if there is a query and <code>?</code> if not, and keep the <code>#fragment</code> at the end. Existing params keep their order and encoding. Do string-append, not a <code>URLSearchParams</code> re-serialize. Values pass through <code>encodeURIComponent</code>, though the slug rule already makes them URL-safe. Write the result back into the <code>href</code> with HTML attribute escaping that matches the existing serializer. Each tagged link is processed once (idempotent: a link that now has <code>utm_*</code> is skipped on a second pass).</li>
+<li><strong>Value rule:</strong> <code>^[a-z0-9_-]{1,50}$</code>. The UI lowercases as you type. Spaces and symbols show an error and a slug suggestion. Server-side <code>check()</code> enforces the same regex, and an invalid stored value blocks send with a clear error. No value is ever silently rewritten on the server.</li>
+<li><strong>Campaign slug:</strong> from the campaign name, NFD-normalize, strip accents, lowercase, turn each run of anything outside <code>a-z0-9</code> into <code>-</code>, trim <code>-</code> and cut to 50 characters. The value stays in "auto" mode and follows renames until the advisor edits it ("Edited" plus "Reset to campaign name").</li>
+<li><strong>Storage:</strong></li>
+<li>The campaign gets <code>campaign.utmTracking = { enabled, source, medium, campaign, campaignAuto }</code>, added to <code>ses.updateCampaign</code> / <code>createCampaign</code> <code>check()</code>.</li>
+<li>The account gets <code>AdvisorPreferences.utmDefaults = { enabledForNew, source, medium }</code> through a new <code>ses.updateUtmDefaults</code>, for the owner or an admin, mirroring <code>updateDefaultSubjectPrefix</code>.</li>
+<li>New campaigns copy the defaults at create time. A <strong>missing <code>utmTracking</code> means off</strong>, so existing, scheduled and draft campaigns never change.</li>
+<li>Duplicate copies the settings, and the campaign slug re-derives from the new name if it was in auto mode.</li>
+<li><strong>Plain-text part:</strong> if a plain-text version is sent, apply the same rule to bare URLs in it (open question 6).</li>
+</ol>
+<h2>Permissions</h2>
+<ul>
+<li><strong>Advisor (owner):</strong> sees and edits the campaign toggle, fields and account default.</li>
+<li><strong>Admin or support in Log in as:</strong> a Log in as session runs as the advisor. <code>ses.createCampaign</code> and <code>ses.updateCampaign</code> require <code>this.userId === advisorId</code>, and the comment in <code>enforceFromEmailPolicy</code> notes "support login-as … use currentUserId === advisorId". So support in Log in as gets the same campaign controls as the advisor, and the support banner is shown. A plain admin who is not in Log in as can't edit campaigns today, and this feature doesn't change that. The account default follows <code>updateDefaultSubjectPrefix</code> (owner or admin). Send Test keeps its existing advisor-session-only rule.</li>
+<li>Nothing new appears for compliance or approval recipients, beyond seeing tagged links in the approval email.</li>
+</ul>
+<h2>Desktop vs mobile</h2>
+<ul>
+<li>CreateCampaign is a fullScreen MUI Dialog on every size.</li>
+<li>On a phone the three fields stack, the preview URL wraps (<code>word-break: break-all</code>), and the link list drops the "Where" column (C shows cards).</li>
+<li>Actions stack full-width with tap targets of 44 px or more, and the B drawer goes full-width.</li>
+</ul>
+<h2>In scope</h2>
+<ul>
+<li>The per-campaign toggle and fields, the account default in Email Settings, send-time rewriting for live, test and approval sends, the preview and link list, and the states above.</li>
+<li>Unit tests for the rewriter covering:</li>
+<li>query, fragment, existing <code>utm_*</code> (mixed case) and <code>www</code> or subdomain matches</li>
+<li>a sibling subdomain on a shared platform domain, which must not match</li>
+<li>non-site domains, relative, <code>mailto:</code> and <code>tel:</code> links, placeholders, protocol-relative links, ports, and encoded characters in existing params</li>
+<li>idempotency</li>
+<li>An e2e test that sends a test email and checks a tagged and a skipped href.</li>
+</ul>
+<h2>Out of scope</h2>
+<ul>
+<li>Mailchimp-provider campaigns.</li>
+<li><code>utm_content</code> or <code>utm_term</code>, and per-link overrides.</li>
+<li>Extra domains beyond the website address.</li>
+<li>Reports changes (see open question 7).</li>
+<li>Weekly or Monthly Picks and other automated sends.</li>
+<li>Back-filling existing campaigns.</li>
+</ul>
+<h2>Open questions for Alex</h2>
+<ol>
+<li><strong>Existing UTM on a link:</strong> should we skip the whole link if it has any <code>utm_*</code> (recommended, so the advisor's own tag wins), or fill in only the missing keys?</li>
+<li><strong>Source of truth for the website:</strong> <code>AdvisorConfigs.websiteAddress</code> (Brand page) or <code>users.profile.websiteAddress</code> (WordPress connect)? They can differ today. Should we tag both hosts when they differ?</li>
+<li><strong>Subdomains:</strong> should we tag every subdomain of the site host (recommended), or only the exact host plus <code>www</code>?</li>
+<li><strong>Default for new accounts:</strong> is the account default off unless turned on (recommended, per "off by default"), or on for everyone with a website?</li>
+<li><strong>Compliance PDF:</strong> should it show links as sent (tagged) or as written? Test and approval emails show tagged links, per the acceptance criteria.</li>
+<li><strong>Plain-text version:</strong> should we tag bare website URLs there too?</li>
+<li><strong>Reports:</strong> per-link click stats will show the tagged URL. Should we strip <code>utm_*</code> when grouping and displaying links (ties to #1054 per-link export)?</li>
+<li><strong>Mailchimp-provider advisors:</strong> leave them to Mailchimp's own GA tracking setting, or match the feature later?</li>
+<li><strong>Lowercase:</strong> GA is case-sensitive. Is it OK to force lowercase (recommended)?</li>
+</ol>
+<h2>Estimates (real agent time: cloud-agent build + FC Tester + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Build</th>
+<th>FC Tester</th>
+<th>Fix loop</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A (recommended)</strong></td>
+<td>5–7 h (the rewriter and tests are ~2–3 h of this)</td>
+<td>1.5–2 h</td>
+<td>1–2 h</td>
+<td><strong>8–11 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>6–8 h</td>
+<td>2 h</td>
+<td>1–2 h</td>
+<td><strong>9–12 h</strong></td>
+</tr>
+<tr>
+<td>C</td>
+<td>8–10 h (Link Check panel coupling, per-link status)</td>
+<td>2–3 h</td>
+<td>1–2 h</td>
+<td><strong>11–15 h</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Risk: <strong>high</strong>. Alex picks the direction, reviews and merges to main. Ship on staging first with the toggle off by default.</p></body></html>
