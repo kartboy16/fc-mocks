@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>#1061 A: Search box (recommended)</title>
+  <link rel="stylesheet" href="fc1061.css">
+</head>
+<body data-dir="a" data-default="open">
+  <div class="mockbar">
+    <a href="../">All mocks</a> ·
+    <a href="index.html">#1061 hub</a> ·
+    <b>#1061 A: Search box (recommended)</b> ·
+    <a href="b-az.html">B. Search + sticky + A–Z</a> ·
+    <a href="build-contract.html">Contract</a>
+    <span class="sp"></span>
+    <button data-dev="desk">Desktop</button>
+    <button data-dev="phone">Phone (390)</button>
+    <span class="sp"></span>
+    <button data-s="today">Today (no search)</button><button data-s="open">Open / default</button><button data-s="typing">Typing “estate”</button><button data-s="one">One match</button><button data-s="none">No match</button><button data-s="cleared">Cleared</button><button data-s="selected">Row selected</button><button data-s="hidden-sel">Selected, hidden by search</button><button data-s="empty-lib">Empty library</button>
+  </div>
+  <div class="stagewrap"><div id="stage"><div class="scene" data-s="today">
+    <div class="app">
+      <aside class="rail">
+        <div class="logo">Your Firm<br><small>Name</small></div>
+        <div class="ri on">Content</div>
+        <div class="ri">Website</div>
+        <div class="ri">Social</div>
+        <div class="ri">Email</div>
+        <div class="ri">Approvals</div>
+      </aside>
+      <div class="col">
+        <div class="mbar">☰ Content</div>
+        <div class="main">
+          <h1 class="page">Content</h1>
+          <div class="posts">
+            <div class="pcard on"><div class="ph"></div><div class="pb"><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>RRSP deadline reminder</b><p>A reminder that the contribution deadline is coming.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>Estate planning basics</b><p>A plain-language intro for clients.</p></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <div class="smodal" aria-hidden="true">
+        <div class="smh"><div><b>Send to multiple advisors</b><small>HTML post · pick who gets it.</small></div><button class="x" tabindex="-1" aria-hidden="true">×</button></div>
+        <div class="pc"><div class="thumb"></div><div><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+        <div class="steps"><span>1 Advisors</span><span class="now">2 Extras</span><span>3 Review</span></div>
+        <div class="exblock">
+          <div class="exh"><label><input type="checkbox" checked disabled> Send emails with this post</label>
+            <button class="btn o" style="min-height:32px;padding:4px 10px" tabindex="-1">Insert template</button></div>
+          <div class="exbody">
+            <p class="help">To: each advisor’s <b>Send to Email</b> field (Advisor Edit) — not typed per person.</p>
+            <label class="field"><span>Subject</span><input value="" readonly></label>
+            <div class="bodybox">Write the email…</div>
+          </div>
+        </div>
+      </div>
+    
+      <div class="pscrim"></div>
+      <div class="picker" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+        <div class="pth" id="ptitle">Insert email template</div>
+        <div class="pbody">
+          <div data-picker></div>
+        </div>
+        <div data-selnote></div>
+        <div class="pact">
+          <button type="button" class="btn t" data-cancel>Cancel</button>
+          <button type="button" class="btn p" data-insert disabled>Insert</button>
+        </div>
+      </div>
+    </div></div>
+<div class="scene on" data-s="open">
+    <div class="app">
+      <aside class="rail">
+        <div class="logo">Your Firm<br><small>Name</small></div>
+        <div class="ri on">Content</div>
+        <div class="ri">Website</div>
+        <div class="ri">Social</div>
+        <div class="ri">Email</div>
+        <div class="ri">Approvals</div>
+      </aside>
+      <div class="col">
+        <div class="mbar">☰ Content</div>
+        <div class="main">
+          <h1 class="page">Content</h1>
+          <div class="posts">
+            <div class="pcard on"><div class="ph"></div><div class="pb"><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>RRSP deadline reminder</b><p>A reminder that the contribution deadline is coming.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>Estate planning basics</b><p>A plain-language intro for clients.</p></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <div class="smodal" aria-hidden="true">
+        <div class="smh"><div><b>Send to multiple advisors</b><small>HTML post · pick who gets it.</small></div><button class="x" tabindex="-1" aria-hidden="true">×</button></div>
+        <div class="pc"><div class="thumb"></div><div><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+        <div class="steps"><span>1 Advisors</span><span class="now">2 Extras</span><span>3 Review</span></div>
+        <div class="exblock">
+          <div class="exh"><label><input type="checkbox" checked disabled> Send emails with this post</label>
+            <button class="btn o" style="min-height:32px;padding:4px 10px" tabindex="-1">Insert template</button></div>
+          <div class="exbody">
+            <p class="help">To: each advisor’s <b>Send to Email</b> field (Advisor Edit) — not typed per person.</p>
+            <label class="field"><span>Subject</span><input value="" readonly></label>
+            <div class="bodybox">Write the email…</div>
+          </div>
+        </div>
+      </div>
+    
+      <div class="pscrim"></div>
+      <div class="picker" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+        <div class="pth" id="ptitle">Insert email template</div>
+        <div class="pbody">
+          <div data-picker></div>
+        </div>
+        <div data-selnote></div>
+        <div class="pact">
+          <button type="button" class="btn t" data-cancel>Cancel</button>
+          <button type="button" class="btn p" data-insert disabled>Insert</button>
+        </div>
+      </div>
+    </div></div>
+<div class="scene" data-s="typing">
+    <div class="app">
+      <aside class="rail">
+        <div class="logo">Your Firm<br><small>Name</small></div>
+        <div class="ri on">Content</div>
+        <div class="ri">Website</div>
+        <div class="ri">Social</div>
+        <div class="ri">Email</div>
+        <div class="ri">Approvals</div>
+      </aside>
+      <div class="col">
+        <div class="mbar">☰ Content</div>
+        <div class="main">
+          <h1 class="page">Content</h1>
+          <div class="posts">
+            <div class="pcard on"><div class="ph"></div><div class="pb"><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>RRSP deadline reminder</b><p>A reminder that the contribution deadline is coming.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>Estate planning basics</b><p>A plain-language intro for clients.</p></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <div class="smodal" aria-hidden="true">
+        <div class="smh"><div><b>Send to multiple advisors</b><small>HTML post · pick who gets it.</small></div><button class="x" tabindex="-1" aria-hidden="true">×</button></div>
+        <div class="pc"><div class="thumb"></div><div><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+        <div class="steps"><span>1 Advisors</span><span class="now">2 Extras</span><span>3 Review</span></div>
+        <div class="exblock">
+          <div class="exh"><label><input type="checkbox" checked disabled> Send emails with this post</label>
+            <button class="btn o" style="min-height:32px;padding:4px 10px" tabindex="-1">Insert template</button></div>
+          <div class="exbody">
+            <p class="help">To: each advisor’s <b>Send to Email</b> field (Advisor Edit) — not typed per person.</p>
+            <label class="field"><span>Subject</span><input value="" readonly></label>
+            <div class="bodybox">Write the email…</div>
+          </div>
+        </div>
+      </div>
+    
+      <div class="pscrim"></div>
+      <div class="picker" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+        <div class="pth" id="ptitle">Insert email template</div>
+        <div class="pbody">
+          <div data-picker></div>
+        </div>
+        <div data-selnote></div>
+        <div class="pact">
+          <button type="button" class="btn t" data-cancel>Cancel</button>
+          <button type="button" class="btn p" data-insert disabled>Insert</button>
+        </div>
+      </div>
+    </div></div>
+<div class="scene" data-s="one">
+    <div class="app">
+      <aside class="rail">
+        <div class="logo">Your Firm<br><small>Name</small></div>
+        <div class="ri on">Content</div>
+        <div class="ri">Website</div>
+        <div class="ri">Social</div>
+        <div class="ri">Email</div>
+        <div class="ri">Approvals</div>
+      </aside>
+      <div class="col">
+        <div class="mbar">☰ Content</div>
+        <div class="main">
+          <h1 class="page">Content</h1>
+          <div class="posts">
+            <div class="pcard on"><div class="ph"></div><div class="pb"><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>RRSP deadline reminder</b><p>A reminder that the contribution deadline is coming.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>Estate planning basics</b><p>A plain-language intro for clients.</p></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <div class="smodal" aria-hidden="true">
+        <div class="smh"><div><b>Send to multiple advisors</b><small>HTML post · pick who gets it.</small></div><button class="x" tabindex="-1" aria-hidden="true">×</button></div>
+        <div class="pc"><div class="thumb"></div><div><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+        <div class="steps"><span>1 Advisors</span><span class="now">2 Extras</span><span>3 Review</span></div>
+        <div class="exblock">
+          <div class="exh"><label><input type="checkbox" checked disabled> Send emails with this post</label>
+            <button class="btn o" style="min-height:32px;padding:4px 10px" tabindex="-1">Insert template</button></div>
+          <div class="exbody">
+            <p class="help">To: each advisor’s <b>Send to Email</b> field (Advisor Edit) — not typed per person.</p>
+            <label class="field"><span>Subject</span><input value="" readonly></label>
+            <div class="bodybox">Write the email…</div>
+          </div>
+        </div>
+      </div>
+    
+      <div class="pscrim"></div>
+      <div class="picker" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+        <div class="pth" id="ptitle">Insert email template</div>
+        <div class="pbody">
+          <div data-picker></div>
+        </div>
+        <div data-selnote></div>
+        <div class="pact">
+          <button type="button" class="btn t" data-cancel>Cancel</button>
+          <button type="button" class="btn p" data-insert disabled>Insert</button>
+        </div>
+      </div>
+    </div></div>
+<div class="scene" data-s="none">
+    <div class="app">
+      <aside class="rail">
+        <div class="logo">Your Firm<br><small>Name</small></div>
+        <div class="ri on">Content</div>
+        <div class="ri">Website</div>
+        <div class="ri">Social</div>
+        <div class="ri">Email</div>
+        <div class="ri">Approvals</div>
+      </aside>
+      <div class="col">
+        <div class="mbar">☰ Content</div>
+        <div class="main">
+          <h1 class="page">Content</h1>
+          <div class="posts">
+            <div class="pcard on"><div class="ph"></div><div class="pb"><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>RRSP deadline reminder</b><p>A reminder that the contribution deadline is coming.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>Estate planning basics</b><p>A plain-language intro for clients.</p></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <div class="smodal" aria-hidden="true">
+        <div class="smh"><div><b>Send to multiple advisors</b><small>HTML post · pick who gets it.</small></div><button class="x" tabindex="-1" aria-hidden="true">×</button></div>
+        <div class="pc"><div class="thumb"></div><div><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+        <div class="steps"><span>1 Advisors</span><span class="now">2 Extras</span><span>3 Review</span></div>
+        <div class="exblock">
+          <div class="exh"><label><input type="checkbox" checked disabled> Send emails with this post</label>
+            <button class="btn o" style="min-height:32px;padding:4px 10px" tabindex="-1">Insert template</button></div>
+          <div class="exbody">
+            <p class="help">To: each advisor’s <b>Send to Email</b> field (Advisor Edit) — not typed per person.</p>
+            <label class="field"><span>Subject</span><input value="" readonly></label>
+            <div class="bodybox">Write the email…</div>
+          </div>
+        </div>
+      </div>
+    
+      <div class="pscrim"></div>
+      <div class="picker" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+        <div class="pth" id="ptitle">Insert email template</div>
+        <div class="pbody">
+          <div data-picker></div>
+        </div>
+        <div data-selnote></div>
+        <div class="pact">
+          <button type="button" class="btn t" data-cancel>Cancel</button>
+          <button type="button" class="btn p" data-insert disabled>Insert</button>
+        </div>
+      </div>
+    </div></div>
+<div class="scene" data-s="cleared">
+    <div class="app">
+      <aside class="rail">
+        <div class="logo">Your Firm<br><small>Name</small></div>
+        <div class="ri on">Content</div>
+        <div class="ri">Website</div>
+        <div class="ri">Social</div>
+        <div class="ri">Email</div>
+        <div class="ri">Approvals</div>
+      </aside>
+      <div class="col">
+        <div class="mbar">☰ Content</div>
+        <div class="main">
+          <h1 class="page">Content</h1>
+          <div class="posts">
+            <div class="pcard on"><div class="ph"></div><div class="pb"><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>RRSP deadline reminder</b><p>A reminder that the contribution deadline is coming.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>Estate planning basics</b><p>A plain-language intro for clients.</p></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <div class="smodal" aria-hidden="true">
+        <div class="smh"><div><b>Send to multiple advisors</b><small>HTML post · pick who gets it.</small></div><button class="x" tabindex="-1" aria-hidden="true">×</button></div>
+        <div class="pc"><div class="thumb"></div><div><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+        <div class="steps"><span>1 Advisors</span><span class="now">2 Extras</span><span>3 Review</span></div>
+        <div class="exblock">
+          <div class="exh"><label><input type="checkbox" checked disabled> Send emails with this post</label>
+            <button class="btn o" style="min-height:32px;padding:4px 10px" tabindex="-1">Insert template</button></div>
+          <div class="exbody">
+            <p class="help">To: each advisor’s <b>Send to Email</b> field (Advisor Edit) — not typed per person.</p>
+            <label class="field"><span>Subject</span><input value="" readonly></label>
+            <div class="bodybox">Write the email…</div>
+          </div>
+        </div>
+      </div>
+    
+      <div class="pscrim"></div>
+      <div class="picker" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+        <div class="pth" id="ptitle">Insert email template</div>
+        <div class="pbody">
+          <div data-picker></div>
+        </div>
+        <div data-selnote></div>
+        <div class="pact">
+          <button type="button" class="btn t" data-cancel>Cancel</button>
+          <button type="button" class="btn p" data-insert disabled>Insert</button>
+        </div>
+      </div>
+    </div></div>
+<div class="scene" data-s="selected">
+    <div class="app">
+      <aside class="rail">
+        <div class="logo">Your Firm<br><small>Name</small></div>
+        <div class="ri on">Content</div>
+        <div class="ri">Website</div>
+        <div class="ri">Social</div>
+        <div class="ri">Email</div>
+        <div class="ri">Approvals</div>
+      </aside>
+      <div class="col">
+        <div class="mbar">☰ Content</div>
+        <div class="main">
+          <h1 class="page">Content</h1>
+          <div class="posts">
+            <div class="pcard on"><div class="ph"></div><div class="pb"><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>RRSP deadline reminder</b><p>A reminder that the contribution deadline is coming.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>Estate planning basics</b><p>A plain-language intro for clients.</p></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <div class="smodal" aria-hidden="true">
+        <div class="smh"><div><b>Send to multiple advisors</b><small>HTML post · pick who gets it.</small></div><button class="x" tabindex="-1" aria-hidden="true">×</button></div>
+        <div class="pc"><div class="thumb"></div><div><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+        <div class="steps"><span>1 Advisors</span><span class="now">2 Extras</span><span>3 Review</span></div>
+        <div class="exblock">
+          <div class="exh"><label><input type="checkbox" checked disabled> Send emails with this post</label>
+            <button class="btn o" style="min-height:32px;padding:4px 10px" tabindex="-1">Insert template</button></div>
+          <div class="exbody">
+            <p class="help">To: each advisor’s <b>Send to Email</b> field (Advisor Edit) — not typed per person.</p>
+            <label class="field"><span>Subject</span><input value="" readonly></label>
+            <div class="bodybox">Write the email…</div>
+          </div>
+        </div>
+      </div>
+    
+      <div class="pscrim"></div>
+      <div class="picker" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+        <div class="pth" id="ptitle">Insert email template</div>
+        <div class="pbody">
+          <div data-picker></div>
+        </div>
+        <div data-selnote></div>
+        <div class="pact">
+          <button type="button" class="btn t" data-cancel>Cancel</button>
+          <button type="button" class="btn p" data-insert disabled>Insert</button>
+        </div>
+      </div>
+    </div></div>
+<div class="scene" data-s="hidden-sel">
+    <div class="app">
+      <aside class="rail">
+        <div class="logo">Your Firm<br><small>Name</small></div>
+        <div class="ri on">Content</div>
+        <div class="ri">Website</div>
+        <div class="ri">Social</div>
+        <div class="ri">Email</div>
+        <div class="ri">Approvals</div>
+      </aside>
+      <div class="col">
+        <div class="mbar">☰ Content</div>
+        <div class="main">
+          <h1 class="page">Content</h1>
+          <div class="posts">
+            <div class="pcard on"><div class="ph"></div><div class="pb"><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>RRSP deadline reminder</b><p>A reminder that the contribution deadline is coming.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>Estate planning basics</b><p>A plain-language intro for clients.</p></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <div class="smodal" aria-hidden="true">
+        <div class="smh"><div><b>Send to multiple advisors</b><small>HTML post · pick who gets it.</small></div><button class="x" tabindex="-1" aria-hidden="true">×</button></div>
+        <div class="pc"><div class="thumb"></div><div><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+        <div class="steps"><span>1 Advisors</span><span class="now">2 Extras</span><span>3 Review</span></div>
+        <div class="exblock">
+          <div class="exh"><label><input type="checkbox" checked disabled> Send emails with this post</label>
+            <button class="btn o" style="min-height:32px;padding:4px 10px" tabindex="-1">Insert template</button></div>
+          <div class="exbody">
+            <p class="help">To: each advisor’s <b>Send to Email</b> field (Advisor Edit) — not typed per person.</p>
+            <label class="field"><span>Subject</span><input value="" readonly></label>
+            <div class="bodybox">Write the email…</div>
+          </div>
+        </div>
+      </div>
+    
+      <div class="pscrim"></div>
+      <div class="picker" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+        <div class="pth" id="ptitle">Insert email template</div>
+        <div class="pbody">
+          <div data-picker></div>
+        </div>
+        <div data-selnote></div>
+        <div class="pact">
+          <button type="button" class="btn t" data-cancel>Cancel</button>
+          <button type="button" class="btn p" data-insert disabled>Insert</button>
+        </div>
+      </div>
+    </div></div>
+<div class="scene" data-s="empty-lib">
+    <div class="app">
+      <aside class="rail">
+        <div class="logo">Your Firm<br><small>Name</small></div>
+        <div class="ri on">Content</div>
+        <div class="ri">Website</div>
+        <div class="ri">Social</div>
+        <div class="ri">Email</div>
+        <div class="ri">Approvals</div>
+      </aside>
+      <div class="col">
+        <div class="mbar">☰ Content</div>
+        <div class="main">
+          <h1 class="page">Content</h1>
+          <div class="posts">
+            <div class="pcard on"><div class="ph"></div><div class="pb"><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>RRSP deadline reminder</b><p>A reminder that the contribution deadline is coming.</p></div></div>
+            <div class="pcard"><div class="ph"></div><div class="pb"><b>Estate planning basics</b><p>A plain-language intro for clients.</p></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="scrim"></div>
+      <div class="smodal" aria-hidden="true">
+        <div class="smh"><div><b>Send to multiple advisors</b><small>HTML post · pick who gets it.</small></div><button class="x" tabindex="-1" aria-hidden="true">×</button></div>
+        <div class="pc"><div class="thumb"></div><div><b>Market update – December</b><p>A short client note on markets this month.</p></div></div>
+        <div class="steps"><span>1 Advisors</span><span class="now">2 Extras</span><span>3 Review</span></div>
+        <div class="exblock">
+          <div class="exh"><label><input type="checkbox" checked disabled> Send emails with this post</label>
+            <button class="btn o" style="min-height:32px;padding:4px 10px" tabindex="-1">Insert template</button></div>
+          <div class="exbody">
+            <p class="help">To: each advisor’s <b>Send to Email</b> field (Advisor Edit) — not typed per person.</p>
+            <label class="field"><span>Subject</span><input value="" readonly></label>
+            <div class="bodybox">Write the email…</div>
+          </div>
+        </div>
+      </div>
+    
+      <div class="pscrim"></div>
+      <div class="picker" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+        <div class="pth" id="ptitle">Insert email template</div>
+        <div class="pbody">
+          <div data-picker></div>
+        </div>
+        <div data-selnote></div>
+        <div class="pact">
+          <button type="button" class="btn t" data-cancel>Cancel</button>
+          <button type="button" class="btn p" data-insert disabled>Insert</button>
+        </div>
+      </div>
+    </div></div></div></div>
+  <div id="toast" role="status"></div>
+  <script>window.FC1061_TEMPLATES=[{id:"annual-review-invitation",name:'Annual review invitation',subject:"It's time to book your annual review"},{id:"beneficiary-review-reminder",name:'Beneficiary review reminder',subject:'Have your beneficiaries changed?'},{id:"budgeting-basics",name:'Budgeting basics',subject:'A simple way to start a budget'},{id:"charitable-giving-guide",name:'Charitable giving guide',subject:'Giving with a plan'},{id:"client-appreciation-event",name:'Client appreciation event',subject:"You're invited to our client appreciation evening"},{id:"cpp-and-oas-overview",name:'CPP and OAS overview',subject:'A plain-language look at CPP and OAS'},{id:"diversification-explainer",name:'Diversification explainer',subject:'Why diversification still matters'},{id:"estate-planning-basics",name:'Estate planning basics',subject:'Estate planning basics'},{id:"first-time-home-buyer",name:'First-time home buyer',subject:'Saving for a first home'},{id:"how-to-protect-your-estate",name:'How to protect your estate',subject:'How to protect your estate'},{id:"impact-of-recent-events-on-your-estate-plan",name:'Impact of recent events on your estate plan',subject:'Impact of recent events on your estate plan'},{id:"insurance-needs-checkup",name:'Insurance needs checkup',subject:'A quick insurance checkup'},{id:"investment-policy-reminder",name:'Investment policy reminder',subject:'A reminder about your investment policy'},{id:"market-update-april",name:'Market update – April',subject:'Your April market update'},{id:"market-update-august",name:'Market update – August',subject:'Your August market update'},{id:"market-update-december",name:'Market update – December',subject:'Your December market update'},{id:"market-update-february",name:'Market update – February',subject:'Your February market update'},{id:"market-update-january",name:'Market update – January',subject:'Your January market update'},{id:"market-update-july",name:'Market update – July',subject:'Your July market update'},{id:"market-update-june",name:'Market update – June',subject:'Your June market update'},{id:"market-update-march",name:'Market update – March',subject:'Your March market update'},{id:"market-update-may",name:'Market update – May',subject:'Your May market update'},{id:"market-update-november",name:'Market update – November',subject:'Your November market update'},{id:"market-update-october",name:'Market update – October',subject:'Your October market update'},{id:"market-update-september",name:'Market update – September',subject:'Your September market update'},{id:"new-account-welcome",name:'New account welcome',subject:'Welcome to Your Firm Name'},{id:"portfolio-rebalancing-note",name:'Portfolio rebalancing note',subject:"It's time to review your mix"},{id:"required-minimum-distribution",name:'Required minimum distribution',subject:'A reminder about your required withdrawal'},{id:"retirement-income-primer",name:'Retirement income primer',subject:'How retirement income can work'},{id:"rrsp-deadline-reminder",name:'RRSP deadline reminder',subject:'The RRSP contribution deadline is coming'},{id:"tax-loss-harvesting-note",name:'Tax-loss harvesting note',subject:'A year-end tax planning note'},{id:"tfsa-contribution-reminder",name:'TFSA contribution reminder',subject:'Room is available in your TFSA'},{id:"volatility-and-your-plan",name:'Volatility and your plan',subject:'Markets move. Your plan can stay the course.'},{id:"welcome-new-client",name:'Welcome new client',subject:'Welcome to Your Firm Name'},{id:"wills-and-powers-of-attorney",name:'Wills and powers of attorney',subject:'A short checklist for your will and POA'},{id:"year-end-planning-checklist",name:'Year-end planning checklist',subject:'A year-end planning checklist'},{id:"young-family-money-basics",name:'Young family money basics',subject:'Money basics for a young family'}];</script>
+  <script src="mock.js"></script>
+</body>
+</html>

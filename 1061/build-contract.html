@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>#1061 build contract</title>
+  <style>
+    body{font:15px/1.55 Inter,Roboto,system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px 48px;color:#2c3e50}
+    a{color:#1976d2}h1{font-size:26px}h2{font-size:20px;margin-top:28px}h3{font-size:16px}
+    table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+    th,td{border:1px solid #dfe5ec;padding:7px 9px;vertical-align:top;text-align:left}
+    th{background:#f5f8fc;font-weight:600}
+    code{background:#f4f4f5;padding:1px 5px;border-radius:4px;font-size:13px}
+    .rec{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px 12px}
+    li{margin:6px 0}
+  </style>
+</head>
+<body>
+<p><a href="./">Hub</a> · <a href="build-contract.md">Markdown</a></p>
+<h1>#1061 Insert email template dialog: add search</h1>
+<p><b>Status:</b> for review. <b>Not agent-ready.</b> Soft Dev hold until Alex picks a direction.<br>
+<b>Risk:</b> <code>risk:low</code> if the change stays client-side in <code>imports/features/send-to-multiple-advisors/</code> and does not touch <code>imports/ui/EmailCampaigns/**</code> or <code>EmailTemplates.list</code>. Staging track.<br>
+<b>Mocks:</b> <a href="./">hub</a> · <a href="a-search.html">A search box (recommended)</a> · <a href="b-az.html">B search + sticky + A–Z</a><br>
+<b>Research base:</b> <code>kartboy16/content-library</code> staging and main, read-only clones in <code>/tmp</code>. Both branches have the <b>same</b> bytes for the two source files. Staging HEAD used for line numbers: <code>30847e9</code> (1 Dec 2026). Main HEAD at research: <code>0d6a681</code>.</p>
+
+<h2>1. What exists today (research facts)</h2>
+<table>
+<tr><th>Topic</th><th>Fact</th><th>Where</th></tr>
+<tr><td>Surface</td><td>Local <code>TemplatePicker</code> in the Send-to-multiple-advisors modal, opened from Extras › <b>Send emails with this post</b> › <b>Insert template</b>. Dialog title is <b>Insert email template</b>. <code>maxWidth="sm"</code> <code>fullWidth</code>.</td><td><code>imports/features/send-to-multiple-advisors/ui/SendToMultipleAdvisorsModal.jsx</code> lines 415–456 (picker), 562–594 (Extras wiring)</td></tr>
+<tr><td>List today</td><td>On open it calls <code>Meteor.callAsync('EmailTemplates.list', { name: 1 }, null)</code>, shows the full result in a dense <code>List</code>, sorted by <code>name</code>. Each row: <code>primary={t.name}</code>, <code>secondary={t.subject}</code>. <b>Cancel</b> / <b>Insert</b> (Insert disabled until a row is picked). No search. Opening resets the selection (<code>setPicked('')</code>).</td><td>same file, 420–454</td></tr>
+<tr><td>How templates load</td><td><code>EmailTemplates.list</code> does <code>EmailTemplates.find({}, { sort, fields: EMAIL_TEMPLATES_LIST_FIELDS }).fetchAsync()</code> — <b>all templates at once, no skip/limit/paging</b>.</td><td><code>server/api/email-templates-api.js</code> 183–187</td></tr>
+<tr><td>List fields</td><td><code>name</code>, <code>subject</code>, <code>updatedAt</code>, <code>htmlPostId</code>. Body HTML is omitted here and loaded later with <code>EmailTemplates.get</code> on Insert.</td><td><code>imports/collections/email_templates.js</code> 12–17</td></tr>
+<tr><td>Typical count</td><td><b>Not recorded in the repo.</b> Prod is clearly a long, scroll-only list. The mock uses <b>37</b> generic templates as a representative long list. Search can stay client-side because the full list is already in memory after <code>EmailTemplates.list</code>.</td><td>—</td></tr>
+<tr><td>Insert</td><td><code>EmailTemplates.get</code> for the picked id, then <code>onPick</code> fills subject and body on the extras block. Cancel / backdrop close does not insert.</td><td><code>SendToMultipleAdvisorsModal.jsx</code> 428–433, 594</td></tr>
+<tr><td>Not Email Campaigns</td><td>This picker is <b>not</b> reused in Email Campaigns. Campaigns use <code>HeaderFooterTemplatePicker</code> (header/footer templates, a different list). Keep this change out of <code>imports/ui/EmailCampaigns/**</code> so it stays <code>risk:low</code>.</td><td>issue #1061</td></tr>
+<tr><td>Tests</td><td>Existing send-to-multiple tests are server-side only. There is no test for <code>TemplatePicker</code>.</td><td><code>imports/features/send-to-multiple-advisors/tests/</code></td></tr>
+</table>
+
+<h3>Admin notify-advisor dialog (the existing search to copy)</h3>
+<p><code>imports/ui/admin/AdminAdvisorNotifyEmailPanel.jsx</code> — <b>Insert Email Template</b> dialog. Same <code>EmailTemplates.list</code> load (line 99). This is the reference UX. v1 does <b>not</b> have to extract a shared component (issue NG-3).</p>
+<table>
+<tr><th>Behaviour</th><th>What the admin dialog actually does</th><th>Lines</th></tr>
+<tr><td>Control</td><td>MUI <code>TextField</code>, <code>label="Search by name or subject"</code>, <code>size="small"</code>, <code>fullWidth</code>, <code>sx={{ mb: 1.5 }}</code>, <code>autoFocus</code>. <b>No</b> placeholder, <b>no</b> search icon, <b>no</b> clear (×) button, <b>no</b> result count, <b>no</b> match highlighting.</td><td>276–283</td></tr>
+<tr><td>Open / close</td><td>Opening clears <code>templateSearch</code> and <code>selectedTemplateId</code>, then loads the list. Closing also clears both.</td><td>92–113</td></tr>
+<tr><td>Matching</td><td>No debounce. On every <code>onChange</code>: <code>q = templateSearch.trim().toLowerCase()</code>; if <code>q</code> is empty, show all; else keep a row when <code>name.includes(q) || subject.includes(q)</code> (case-insensitive substring on title and subject).</td><td>115–123, 279</td></tr>
+<tr><td>Empty states</td><td>Unfiltered list empty: <b>“No email templates found.”</b> (search field is not shown). Filtered list empty: <b>“No matching templates.”</b> (plain typography, no Clear action).</td><td>270–288</td></tr>
+<tr><td>Selection</td><td><code>selectedTemplateId</code> is independent of the filter. If the selected row is hidden by the query, <b>Insert stays enabled</b>. There is no “selected, hidden by search” note.</td><td>294, 312</td></tr>
+<tr><td>Keyboard</td><td>No special handling. MUI <code>Dialog</code> <code>onClose</code> means <b>Esc closes the dialog immediately</b>, even if the search box has text. Enter does not insert, even when one row matches.</td><td>256–258, 308–316</td></tr>
+</table>
+<p>Direction A <b>copies that filter, autoFocus, and label</b>, and adds the cheap polish called out in the mock brief (clear button, count, highlight, a clearer empty state, and the proposed Esc / Enter behaviour). Those extras are <b>not</b> in the admin dialog today.</p>
+
+<h2>2. Directions</h2>
+<table>
+<tr><th></th><th>A. Search box (recommended)</th><th>B. Search + sticky + A–Z</th></tr>
+<tr><td>Search</td><td>Auto-focused outlined field at the top, label <b>Search by name or subject</b>, search icon, clear (×) when there is text. Filters as you type, no debounce, same matching as the admin dialog.</td><td>Same search as A</td></tr>
+<tr><td>Highlight</td><td>The matching text in the title and subject is highlighted.</td><td>Same</td></tr>
+<tr><td>Count</td><td>Unfiltered: <b>37 templates</b>. Filtered: <b>4 of 37 templates</b>.</td><td>Same</td></tr>
+<tr><td>Empty</td><td><b>No templates match “xyz”</b> with a <b>Clear search</b> action. The unfiltered empty state stays <b>No email templates found.</b> (no search field).</td><td>Same</td></tr>
+<tr><td>Sticky / grouping</td><td>List scrolls under the actions; the search sits at the top of the body (scrolls away if the list is long). No letter headers.</td><td>Search bar is <b>sticky</b> at the top of the list. When the box is empty, rows are grouped under sticky <b>A–Z</b> section headers. While a query is active, the list is flat (same as A) so groups don’t break a short result set.</td></tr>
+<tr><td>Recently used</td><td>Not in A.</td><td><b>Not in B either.</b> <code>EmailTemplates.list</code> does not return a last-used time (only <code>updatedAt</code>), and a new “recently used” store is out of scope.</td></tr>
+</table>
+<p class="rec"><b>Recommendation: A.</b> It is the same interaction admins already have in the notify-advisor dialog, plus a little polish, and it stays a small client-side change in <code>TemplatePicker</code>. B’s sticky bar and A–Z headers help when someone is browsing a long list without a query, but they are extra UI to build and test for a request that was “I need an ability to search through the templates.”</p>
+
+<h2>3. Behaviour (both directions, unless noted)</h2>
+<h3>3.1 Search</h3>
+<ul>
+<li>The box is focused when the dialog opens (<code>autoFocus</code>, same as admin).</li>
+<li>Typing filters the visible list immediately (no debounce). Matching is case-insensitive substring on <code>name</code> (title) and <code>subject</code> (subtitle).</li>
+<li>Clearing the box (×, <b>Clear search</b>, or deleting the text) restores the full list, still alphabetical by <code>name</code>.</li>
+<li>Search state is reset when the dialog opens and when it closes (same as admin).</li>
+</ul>
+<h3>3.2 Selection and Insert</h3>
+<ul>
+<li><b>Cancel</b> / <b>Insert</b> stay as they are. Insert stays disabled until a row is picked. Picking and Insert still call <code>EmailTemplates.get</code> and fill subject and body.</li>
+<li>The selected template <b>stays selected</b> while the list is filtered, including when the selected row is hidden by the current query. Insert stays enabled in that case (same as admin). The mock shows a short note, “Selected: … (hidden by this search). Insert stays available.” — include that note in the product if it is cheap; see open question 3.</li>
+<li>Opening the dialog still clears the previous selection.</li>
+</ul>
+<h3>3.3 Keyboard (proposed; see open questions 1 and 2)</h3>
+<ul>
+<li><b>Esc:</b> if the search box has text, the first Esc <b>clears the search</b> and returns focus to the box. A second Esc (empty box) closes the dialog without inserting. This is <b>new</b> relative to the admin dialog, which closes on the first Esc.</li>
+<li><b>Enter:</b> if exactly one template matches, Enter inserts that template (and closes). If several match and a row is selected, Enter inserts the selected one. Otherwise Enter does nothing. This is <b>new</b> relative to the admin dialog.</li>
+</ul>
+<h3>3.4 Out of scope</h3>
+<ul>
+<li>Email Campaigns and <code>HeaderFooterTemplatePicker</code> (NG-1).</li>
+<li>Changing <code>EmailTemplates.list</code> (no new cap, page, or search param) (NG-2). If someone later wants a server-side search, it must be capped and/or paged; do not add an uncapped new server search.</li>
+<li>Extracting a shared picker with the notify-advisor dialog (NG-3, optional later). A follow-up could bring the polish (clear, count, highlight, Esc/Enter) back to the admin dialog.</li>
+<li>Changing how title / subtitle are displayed, including when the subtitle repeats the title (NG-4).</li>
+<li>Recently-used grouping, server search, or rewriting the extras step.</li>
+</ul>
+<h3>3.5 Desktop and phone</h3>
+<ul>
+<li>Desktop: the picker stays a <code>maxWidth="sm"</code> dialog on top of Send to multiple advisors. The search field and list are in the scrollable content; <b>Cancel</b> / <b>Insert</b> stay in <code>DialogActions</code>.</li>
+<li>Phone (390): the picker is full-screen. The search field and rows use at least 44px targets. Actions stack full-width at the bottom. In B, the sticky search and letter headers still work in the scrolling body.</li>
+</ul>
+<h3>3.6 Copy</h3>
+<table>
+<tr><th>Situation</th><th>Copy</th></tr>
+<tr><td>Field label</td><td>Search by name or subject</td></tr>
+<tr><td>Clear button (aria)</td><td>Clear search</td></tr>
+<tr><td>Count, unfiltered</td><td>N templates</td></tr>
+<tr><td>Count, filtered</td><td>N of M templates</td></tr>
+<tr><td>No matches</td><td>No templates match “{query}” plus a <b>Clear search</b> button</td></tr>
+<tr><td>Empty library</td><td>No email templates found.</td></tr>
+<tr><td>Hidden selection note (if kept)</td><td>Selected: {name} (hidden by this search). Insert stays available.</td></tr>
+</table>
+<p>Generic fixture names only: Jane Advisor, Sam Planner, Your Firm Name, example.com. Template titles in tests and mocks stay generic (e.g. Market update – December, Welcome new client, RRSP deadline reminder).</p>
+
+<h2>4. Files to touch</h2>
+<ul>
+<li><code>imports/features/send-to-multiple-advisors/ui/SendToMultipleAdvisorsModal.jsx</code> — extend <code>TemplatePicker</code> only (around lines 415–456). Reuse MUI <code>TextField</code> as in the admin dialog. A clear <code>IconButton</code> in <code>InputAdornment</code> is fine. Highlight can be a small helper that wraps the match in a <code>&lt;mark&gt;</code> inside <code>ListItemText</code> primary/secondary.</li>
+<li>New tests under <code>imports/features/send-to-multiple-advisors/tests/</code> for <code>TemplatePicker</code>: open focuses the field; filter on name; filter on subject; mixed case; clear restores the full alphabetical list; no-match empty state; unfiltered empty library; selection persists when filtered out; Insert still loads via <code>EmailTemplates.get</code>; Cancel does not insert. Cover Esc and Enter once those questions are decided.</li>
+<li>Do <b>not</b> edit <code>imports/ui/EmailCampaigns/**</code>, <code>server/api/email-templates-api.js</code>, or <code>EMAIL_TEMPLATES_LIST_FIELDS</code>.</li>
+<li>Optional later, not v1: extract a shared “searchable template list” used by <code>AdminAdvisorNotifyEmailPanel.jsx</code>.</li>
+</ul>
+
+<h2>5. States to implement and test</h2>
+<table>
+<tr><th>State</th><th>What to show</th></tr>
+<tr><td>Today (reference)</td><td>Current dialog, no search, long alphabetical list</td></tr>
+<tr><td>Open / default</td><td>Search focused, full alphabetical list, count “37 templates”, Insert disabled</td></tr>
+<tr><td>Typing with results</td><td>e.g. “estate” — matching rows only, highlights, “N of 37 templates”, clear (×) visible</td></tr>
+<tr><td>One match</td><td>e.g. “rrsp” — a single row; Enter would insert it</td></tr>
+<tr><td>No match</td><td>e.g. “xyz” — “No templates match “xyz”” and <b>Clear search</b></td></tr>
+<tr><td>Cleared</td><td>Full list restored, field focused</td></tr>
+<tr><td>Selected</td><td>A row highlighted, Insert enabled</td></tr>
+<tr><td>Selected, hidden by search</td><td>Query hides the selected row; Insert stays enabled; optional note</td></tr>
+<tr><td>Empty library</td><td>“No email templates found.” No search field</td></tr>
+</table>
+
+<h2>6. Test checklist (FC Tester)</h2>
+<ol>
+<li>Open Send to multiple advisors › Extras › check <b>Send emails with this post</b> › <b>Insert template</b>.</li>
+<li>The search box is focused on open. The full alphabetical list is shown when the box is empty. Count is visible.</li>
+<li>Type a partial title and a partial subject, including mixed case. Only matching rows remain, with the matching text highlighted.</li>
+<li>Type a string that matches nothing. Confirm the empty state and <b>Clear search</b>. Clear (button, ×, or deleting the text) restores the full list.</li>
+<li>Pick a row in the filtered list and <b>Insert</b>. Subject and body fill. <b>Cancel</b> (and backdrop click) close without inserting.</li>
+<li>Pick a row, then type a query that hides it. Confirm Insert stays enabled (or follow Alex’s answer to question 3). Clear the query; the same row is still selected.</li>
+<li>Keyboard: confirm the agreed Esc and Enter behaviour (questions 1 and 2).</li>
+<li>Repeat on a narrow viewport (~390px): full-screen picker, 44px targets, actions usable, list scrolls under a sticky search if B is picked.</li>
+<li>Empty library still shows “No email templates found.” with no search field.</li>
+<li>Confirm no change to Email Campaigns header/footer template pickers.</li>
+</ol>
+
+<h2>7. Open questions for Alex</h2>
+<ol>
+<li><b>Esc:</b> should the first Esc clear the search (recommended), with a second Esc closing the dialog, or should Esc always close immediately (what the admin dialog and MUI Dialog do today)?</li>
+<li><b>Enter:</b> when exactly one template matches, should Enter insert it (recommended)? When several match, Enter inserts only if a row is already selected?</li>
+<li><b>Hidden selection:</b> if a selected template is hidden by the current filter, should Insert stay enabled (recommended, and what the admin dialog does)? And should we show the short “Selected: … (hidden by this search)” note?</li>
+<li><b>Admin dialog follow-up:</b> after A (or B) ships, should the same polish (clear, count, highlight, and the agreed keyboard) be copied to the notify-advisor <b>Insert Email Template</b> dialog? Out of scope for this issue.</li>
+</ol>
+
+<h2>8. Estimates (agent time only: cloud build + FC Tester + fix loop)</h2>
+<p>Do not put these numbers on the mock pages.</p>
+<ul>
+<li><b>A (recommended):</b> 2.5–4 hours</li>
+<li><b>B:</b> 3.5–5.5 hours (A, plus sticky positioning and A–Z headers, including the “flat list while typing” behaviour)</li>
+</ul>
+</body>
+</html>

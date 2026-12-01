@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>#1061 Insert email template search: mocks</title>
+  <style>
+    body{font:15px/1.55 Inter,Roboto,system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px;color:#2c3e50}
+    a{color:#1976d2}h1{font-size:26px}h2{font-size:20px;margin-top:28px}li{margin:6px 0}
+    .rec{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px 12px}
+    .dc{border:1px solid #dfe5ec;border-radius:8px;padding:12px 14px;margin:12px 0}
+    .dc.r{border-color:#66bb6a;box-shadow:0 0 0 2px #e8f5e9}
+    .dc h3{margin:0 0 4px;font-size:17px}.sc{font-size:13.5px}
+    code{background:#f4f4f5;padding:1px 5px;border-radius:4px;font-size:13px}
+  </style>
+</head>
+<body>
+<p><a href="../">All mocks</a></p>
+<h1>#1061 Search in the Insert email template dialog</h1>
+<p><b>Problem:</b> in Send to multiple advisors › Extras › Send emails with this post › <b>Insert template</b>, the list is long and scroll-only. There is no way to filter as you type. Alex asked for “an ability to search through the templates.”</p>
+<p>These mocks add a search box to that dialog. It filters as you type, case-insensitive, on the template title and subject. The list is already loaded on the client (<code>EmailTemplates.list</code> returns every template, with no paging), so search stays client-side and out of Email Campaigns. Fixture names are generic (Jane Advisor, Your Firm Name, Market update – December, RRSP deadline reminder). Every page has a Desktop / 390 toggle, or add <code>&amp;phone=1</code> to any link.</p>
+<p class="rec"><b>Recommended: A, a search box that matches the existing admin “Insert Email Template” dialog</b>, with a clear button, a “4 of 37 templates” count, highlighted matches, and a clearer empty state. B is the same search, plus a sticky search bar and A–Z section headers for browsing when you are not typing. This is a small <b>risk:low</b> change if it stays in <code>TemplatePicker</code>.</p>
+<h2>Directions</h2>
+<div class="dc r">
+  <h3><a href="a-search.html">A. Search box</a> (recommended)</h3>
+  <p>An auto-focused <b>Search by name or subject</b> field at the top of the dialog. It filters as you type on title and subject, highlights the match, shows a count, and has a clear (×) button. Empty state: “No templates match “xyz”” with <b>Clear search</b>. Esc clears the search first; Enter inserts when only one template matches (both are open questions). The selected row stays selected while you filter, even if it is hidden.</p>
+  <div class="sc"><a href="a-search.html?s=today">Today (no search)</a> · <a href="a-search.html?s=open">Open / default</a> · <a href="a-search.html?s=typing">Typing “estate”</a> · <a href="a-search.html?s=one">One match</a> · <a href="a-search.html?s=none">No match</a> · <a href="a-search.html?s=cleared">Cleared</a> · <a href="a-search.html?s=selected">Row selected</a> · <a href="a-search.html?s=hidden-sel">Selected, hidden by search</a> · <a href="a-search.html?s=empty-lib">Empty library</a></div>
+</div>
+<div class="dc">
+  <h3><a href="b-az.html">B. Search + sticky + A–Z</a></h3>
+  <p>Everything in A, plus a sticky search bar and A–Z section headers when the box is empty, so a long list is easier to browse. While you type, the list stays flat (same as A). Recently-used grouping is not included: the list API has no last-used time, and a new store is out of scope.</p>
+  <div class="sc"><a href="b-az.html?s=open">Open / A–Z</a> · <a href="b-az.html?s=sticky">Scrolled (sticky search)</a> · <a href="b-az.html?s=typing">Typing “estate”</a> · <a href="b-az.html?s=one">One match</a> · <a href="b-az.html?s=none">No match</a> · <a href="b-az.html?s=cleared">Cleared</a> · <a href="b-az.html?s=selected">Row selected</a> · <a href="b-az.html?s=hidden-sel">Selected, hidden by search</a> · <a href="b-az.html?s=empty-lib">Empty library</a></div>
+</div>
+<p><a href="build-contract.html">Build contract</a> · <a href="build-contract.md">.md</a> (exact behaviour, files to touch, keyboard questions, estimates)</p>
+<h2>What the admin search already does</h2>
+<p>The notify-advisor <b>Insert Email Template</b> dialog already has this filter. Direction A copies its label, auto-focus, and matching logic (trim, case-insensitive substring on name and subject, no debounce) from <code>imports/ui/admin/AdminAdvisorNotifyEmailPanel.jsx</code>. That dialog does not have a clear button, a count, highlights, or special Esc / Enter handling — A adds those as cheap polish. Details and line numbers are in the contract.</p>
+</body>
+</html>
