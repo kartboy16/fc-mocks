@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>#1062 Mailchimp Subscribers search by name: mocks</title>
+  <style>
+    body{font:15px/1.55 Inter,Roboto,system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px;color:#2c3e50}
+    a{color:#1976d2}h1{font-size:26px}h2{font-size:20px;margin-top:28px}li{margin:6px 0}
+    .rec{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px 12px}
+    .dc{border:1px solid #dfe5ec;border-radius:8px;padding:12px 14px;margin:12px 0}
+    .dc.r{border-color:#66bb6a;box-shadow:0 0 0 2px #e8f5e9}
+    .dc h3{margin:0 0 4px;font-size:17px}.sc{font-size:13.5px}
+    code{background:#f4f4f5;padding:1px 5px;border-radius:4px;font-size:13px}
+    .note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px}
+  </style>
+</head>
+<body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1062">#1062</a></p>
+<h1>#1062 Mailchimp Subscribers search should match first and last name</h1>
+<p><b>Problem:</b> on an advisor’s Mailchimp Subscribers page, search only keeps rows whose <em>email</em> contains the query. Advisors often send removal requests with just a name, so support has to sign in to Mailchimp to find people. This follows #908, which shipped email-only search.</p>
+<p>The Mailchimp <code>GET /search-members</code> call already accepts a name or an email. FC then drops any result whose email does not contain the query, so name matches never appear. These mocks keep one search box, change the copy, and keep name matches. Fixture names are generic (Jane Advisor, John Sample, Robin Guest, client1@example.com, Your Firm Name). Every page has a Desktop / 390 toggle, or add <code>&amp;phone=1</code> to any link.</p>
+<p class="rec"><b>Recommended: A, one search box that says “Search by name or email.”</b> Typing a first name, last name, full name, or email returns matches with the matched text highlighted, a result count, a clear no-matches state, and a loading state. Status stays on each row. B is the same search, plus a notice when Mailchimp’s search returns only a truncated set (common last names). This is a small, read-only change in <code>imports/features/mailchimp-subscribers/</code>. On main, that folder is already a <b>risk:high</b> path floor.</p>
+<div class="note">The box is still a type-ahead to Mailchimp (3+ characters, 350 ms debounce). Search is not paged, and it never loads the whole audience. Unsubscribe, Remove and Permanently delete stay in the Edit drawer, as locked in #908.</div>
+<h2>Directions</h2>
+<div class="dc r">
+  <h3><a href="a-name.html">A. Search by name or email</a> (recommended, 4–6 agent hours)</h3>
+  <p>The placeholder becomes <b>Search by name or email</b>. Typing <code>jane</code>, <code>sample</code>, <code>John Sample</code>, or <code>guest</code> returns name matches, including Robin Guest at client1@example.com, whose email does not contain the name. Email search still works. Matches are highlighted. The count reads “4 matches” / “1 match”. Empty state: “No subscribers match “xyz”. Try a first name, last name or email.” with <b>Clear search</b>.</p>
+  <div class="sc">
+    <a href="a-name.html?s=today">Today (email-only: “guest” finds no one)</a> ·
+    <a href="a-name.html?s=list">Default</a> ·
+    <a href="a-name.html?s=jane">First name “jane”</a> ·
+    <a href="a-name.html?s=guest">Name only, “guest”</a> ·
+    <a href="a-name.html?s=sample">Last name “sample”</a> ·
+    <a href="a-name.html?s=full">Full name “John Sample”</a> ·
+    <a href="a-name.html?s=email">Email “client1@example.com”</a> ·
+    <a href="a-name.html?s=none">No matches</a> ·
+    <a href="a-name.html?s=hint">2 characters (hint)</a> ·
+    <a href="a-name.html?s=loading">Loading</a> ·
+    <a href="a-name.html?s=guest&amp;phone=1">390, name only</a>
+  </div>
+</div>
+<div class="dc">
+  <h3><a href="b-cap.html">B. Same search, plus a cap notice</a> (5–7.5 agent hours)</h3>
+  <p>Everything in A, plus a banner when Mailchimp’s search returns fewer members than its own <code>total_items</code> (a common last name like “Client”). The count reads “Showing 20 of 36 matches”, and the banner tells the advisor to narrow with a first name plus last name, or an email. There is still no next page, and the whole audience is never loaded. The 20 / 36 figures in the mock are a stand-in; the real cap is an open question.</p>
+  <div class="sc">
+    <a href="b-cap.html?s=list">Default</a> ·
+    <a href="b-cap.html?s=jane">First name</a> ·
+    <a href="b-cap.html?s=guest">Name only</a> ·
+    <a href="b-cap.html?s=sample">Last name</a> ·
+    <a href="b-cap.html?s=full">Full name</a> ·
+    <a href="b-cap.html?s=email">Email</a> ·
+    <a href="b-cap.html?s=none">No matches</a> ·
+    <a href="b-cap.html?s=loading">Loading</a> ·
+    <a href="b-cap.html?s=cap">Capped results, “client”</a> ·
+    <a href="b-cap.html?s=cap&amp;phone=1">390, capped</a>
+  </div>
+</div>
+<p><a href="build-contract.html">Build contract</a> · <a href="build-contract.md">.md</a> (how search works today, matching rules, API notes, files, estimates, open questions)</p>
+</body>
+</html>

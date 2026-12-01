@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1062 Mailchimp Subscribers search by name: build contract</title>
+<style>
+body{font:15px/1.55 Inter,Roboto,system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px 48px;color:#2c3e50}
+a{color:#1976d2}
+h1{font-size:26px;line-height:1.25}
+h2{font-size:20px;margin-top:28px}
+h3{font-size:16px;margin-top:22px}
+code{background:#f4f4f5;padding:1px 5px;border-radius:4px;font-size:13px}
+pre{background:#f4f4f5;padding:12px 14px;border-radius:8px;overflow:auto}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:12px 0 18px}
+th,td{border:1px solid #dfe5ec;padding:7px 8px;vertical-align:top;text-align:left}
+th{background:#f6f8fa;font-weight:600}
+blockquote{border-left:3px solid #ffe0a3;background:#fff8e1;margin:12px 0;padding:8px 12px}
+hr{border:0;border-top:1px solid #e0e5eb;margin:28px 0}
+</style>
+</head>
+<body>
+<p><a href="../">All mocks</a> · <a href="index.html">#1062 hub</a> · <a href="a-name.html">A</a> · <a href="b-cap.html">B</a> · <a href="build-contract.md">.md</a></p>
+<h1>#1062 Mailchimp Subscribers search should match first and last name: build contract</h1>
+<p><strong>Status:</strong> for review. <strong>Not agent-ready.</strong> Soft Dev hold until Alex picks a direction.
+<strong>Risk:</strong> <code>risk:high</code> on main, because <code>.github/risk-paths.txt</code> on main includes <code>imports/features/mailchimp-subscribers/**</code> (added in #995). The change itself is small and read-only (copy, a post-filter, highlight, empty state). Staging’s copy of <code>risk-paths.txt</code> is missing that line (drift) and would not force the floor. Label the PR <code>risk:high</code> to match the path floor; Alex merges the main port. Do not treat this as a daily low-risk batch item.
+<strong>Mocks:</strong> <a href="./">hub</a> · <a href="a-name.html">A search by name or email (recommended)</a> · <a href="b-cap.html">B same search plus a cap notice</a>
+<strong>Research base:</strong> <code>kartboy16/content-library</code> staging and main, read-only via <code>gh api</code> into <code>/tmp/cl-1062</code>. Never git-wrote in <code>/workspace/content-library</code>. Staging HEAD used for line numbers: <code>30847e98</code> (#1056 follow-up, 1 Dec 2026). Main HEAD at research: <code>0d6a6810</code>. The feature files listed below are the same idea on both branches (shipped via #914 / #959 / #966).</p>
+<h2>1. What exists today (research facts)</h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Fact</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Surface</td>
+<td><strong>Mailchimp Subscribers</strong> tab on the Mailchimp hub (Email Campaigns), only for advisors still on Mailchimp. Paged table, 50 per page, rows show <strong>Edit</strong> and <strong>History</strong> only. Unsubscribe / Remove / Permanently delete live in the Edit drawer (#908 lock).</td>
+<td><code>imports/features/mailchimp-subscribers/ui/MailchimpSubscribersTab.jsx</code> (rendered by <code>MailchimpHub</code>)</td>
+</tr>
+<tr>
+<td>List (no search)</td>
+<td><code>mailchimpSubscribers.list</code> with no (or short) search calls <code>GET /lists/{listId}/members?count=50&amp;offset=…&amp;fields=…&amp;sort_field=last_changed&amp;sort_dir=DESC</code>. Archived members are dropped.</td>
+<td><code>server/methods.js</code> 226–246; <code>server/mailchimpApi.js</code> <code>fetchMemberPage</code> 45–54</td>
+</tr>
+<tr>
+<td>Search API</td>
+<td>When <code>cleanSearch(search)</code> is non-empty, the same method calls Mailchimp <strong><code>GET /search-members?query={q}&amp;list_id={listId}&amp;fields={SEARCH_FIELDS}</code></strong>. There is <strong>no</strong> <code>count</code> / <code>offset</code> on this endpoint. Results are merged from <code>exact_matches.members</code> then <code>full_search.members</code>, deduped by email, archived dropped, cut to <code>PAGE_SIZE</code> (50). Offset in the response is always <code>0</code>. The UI hides Previous / Next while searching.</td>
+<td><code>mailchimpApi.js</code> <code>searchMembers</code> 56–77; <code>methods.js</code> 237–239; <code>MailchimpSubscribersTab.jsx</code> 193–200</td>
+</tr>
+<tr>
+<td><strong>Why names fail</strong></td>
+<td>After mapping each Mailchimp member, the server keeps a row only when <code>m.email.includes(query)</code>. Name-only hits from <code>search-members</code> are discarded. This is the bug.</td>
+<td><code>mailchimpApi.js</code> line 70: <code>if (!m.email \|\| m.status === 'archived' \|\| seen.has(m.email) \|\| !m.email.includes(query)) continue;</code></td>
+</tr>
+<tr>
+<td>Query cleanup</td>
+<td><code>cleanSearch</code> trims, lowercases, slices to 254 chars, and returns <code>''</code> unless length ≥ <code>MIN_SEARCH_CHARS</code> (3). A 1–2 character box is “no search” (the first page is listed instead). The UI debounces 350 ms before sending.</td>
+<td><code>shared/subscribers.js</code> 8–9, 127–131; <code>MailchimpSubscribersTab.jsx</code> 90–100, 189</td>
+</tr>
+<tr>
+<td>Names in the row</td>
+<td><code>mapMember</code> reads <code>merge_fields.FNAME</code> and <code>merge_fields.LNAME</code> into <code>firstName</code> / <code>lastName</code>. The table shows <code>[firstName, lastName].join(' ')</code>. Other merge fields (PHONE, CITY) and tags are displayed, not searched.</td>
+<td><code>shared/subscribers.js</code> 203–217; <code>MailchimpSubscribersTab.jsx</code> 33, 249–250</td>
+</tr>
+<tr>
+<td>Copy today</td>
+<td>Placeholder <strong>Search by email</strong>. Hint: <strong>Type at least 3 characters of an email address.</strong> Empty search: <strong>No Mailchimp subscribers match that email.</strong> Loading: <strong>Loading Mailchimp subscribers…</strong> Status chips: Subscribed / Unsubscribed / Pending / Cleaned.</td>
+<td><code>shared/subscribers.js</code> 59–67; tab 185–216, 250–251</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>Advisor-scoped: caller must be that advisor or an admin acting as them, and <code>provider === 'mailchimp'</code>. Search is read-only (no Mailchimp writes). No Mailchimp ↔ FTT Mail sync.</td>
+<td><code>methods.js</code> <code>authorize</code> 81–122; README</td>
+</tr>
+<tr>
+<td>Tests</td>
+<td><code>#908 search by email uses search-members…</code> asserts the path, a 50-cap, and <code>res.items.every((m) =&gt; m.email.includes('subscriber'))</code> — that last assertion encodes the email-only post-filter and must be rewritten.</td>
+<td><code>tests/server.test.js</code> 352–370; <code>tests/shared.test.js</code> 37–39 for <code>cleanSearch</code></td>
+</tr>
+<tr>
+<td>Mailchimp docs</td>
+<td>Official <code>GET /3.0/search-members</code>: <code>query</code> “should be a valid email, or a string representing a contact's first or last name.” Optional <code>list_id</code>. Response: <code>exact_matches</code> and <code>full_search</code>, each with <code>members</code> and <code>total_items</code> (“the total number of items matching the query regardless of pagination”). <strong>No page parameters are documented.</strong> Official docs do <strong>not</strong> state a 10 + 10 numeric cap. That cap is a hunch from the issue and from common reports; it is unverified here.</td>
+<td><a href="https://mailchimp.com/developer/marketing/api/search-members/list">Search members</a></td>
+</tr>
+</tbody>
+</table>
+<h3>What it takes to support each query shape</h3>
+<p>Do not invent a second strategy (do not walk <code>/lists/{id}/members</code> for a local filter, and do not raise the 50 cap).</p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>What we know</th>
+<th>What to build</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Partial first name, e.g. <code>jane</code></td>
+<td>Mailchimp <code>full_search</code> is documented as partial matches. FC already requires 3+ characters. How short/fuzzy Mailchimp really is (e.g. <code>jan</code> → Jane) is unverified on a test audience.</td>
+<td>Send <code>query=jane</code>. After removing the email post-filter, keep Mailchimp’s rows (minus archived / duplicates / 50-cap).</td>
+</tr>
+<tr>
+<td>Partial or full last name, e.g. <code>sample</code> or <code>advisor</code></td>
+<td>Official query is “a contact's first or last name.” Last-name-only should work once the post-filter is gone.</td>
+<td>Same: send the string as-is.</td>
+</tr>
+<tr>
+<td>Full name, e.g. <code>Jane Advisor</code> or <code>John Sample</code></td>
+<td>Docs say “first <strong>or</strong> last name,” not clearly a two-word phrase. Whether Mailchimp matches <code>John Sample</code> as a unit is an <strong>open question</strong>. <code>cleanSearch</code> will send <code>john sample</code> (lowercased).</td>
+<td>Send the full string as one <code>query</code>. If a test audience shows zero hits for a known full name, see open question 1 — do not invent a whole-audience scan. A safe optional fallback (only if verification fails): two <code>search-members</code> calls for the first token and the last token, intersect by email, still cap at 50, still no list walk.</td>
+</tr>
+<tr>
+<td>Email, e.g. <code>client1@example.com</code> or <code>client1</code></td>
+<td>Already works today because of the email post-filter. Must keep working.</td>
+<td>Unchanged path; just stop dropping non-email hits.</td>
+</tr>
+</tbody>
+</table>
+<h2>2. Directions</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>A. Search by name or email (recommended)</th>
+<th>B. Same search, plus a cap notice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Box</td>
+<td>One field, placeholder <strong>Search by name or email</strong>, aria-label the same. Clear (×) when there is text. 350 ms debounce, 3+ character minimum, max 254. Hint under the box when 1–2 characters are typed: <strong>Type at least 3 characters of a first name, last name or email.</strong></td>
+<td>Same</td>
+</tr>
+<tr>
+<td>Matching</td>
+<td>Server: keep using <code>search-members</code> restricted to this audience, with the existing field projection. <strong>Remove</strong> <code>!m.email.includes(query)</code>. Keep archived-out, email dedupe, and the 50 safety cut. Client: highlight the matched text in the <strong>Name</strong> and <strong>Email</strong> cells (and in the phone cards).</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>Count</td>
+<td>While searching: <strong>4 matches</strong> / <strong>1 match</strong> / <strong>0 matches</strong>. Previous / Next stay hidden (the endpoint has no paging). The unfiltered list still uses <strong>1–50 of 1,284</strong>.</td>
+<td>Same, except when truncated (below).</td>
+</tr>
+<tr>
+<td>Empty</td>
+<td><strong>No subscribers match “xyz”. Try a first name, last name or email.</strong> with a <strong>Clear search</strong> action that empties the box and restores the first page.</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>Loading</td>
+<td>Existing spinner + <strong>Loading Mailchimp subscribers…</strong> (keep).</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>Unchanged status column / chips (Subscribed, Unsubscribed, Pending, Cleaned). Row actions stay <strong>Edit</strong> and <strong>History</strong> only.</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>Truncated results</td>
+<td>If <code>exact_matches.total_items</code> or <code>full_search.total_items</code> is greater than the members actually returned (after dedupe / archived filter / 50 cut), add a short count line: <strong>Showing 20 of 36 matches.</strong> No banner. (If totals are missing or equal, just show <strong>N matches</strong>.)</td>
+<td>Same rule, plus a visible info banner: title <strong>Showing the first matches only.</strong> Body: <strong>Mailchimp’s search returns a limited set and has no next page. Try a first name plus last name, or an email, to narrow it.</strong> The mock’s 20 of 36 is a stand-in; use Mailchimp’s <code>total_items</code> in the product.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommendation: A.</strong> It is the smallest change that fixes the removal-request case: one box, honest copy, name matches kept, email still works. Put a quiet “Showing N of M matches” on the count when totals are higher, so a common last name is not silently truncated. Pick B if you want that limit explained in a banner.</p>
+<h2>3. Behaviour (both directions, unless noted)</h2>
+<h3>3.1 Search rules</h3>
+<ul>
+<li>Unchanged: 3-character minimum, 350 ms debounce, <code>cleanSearch</code> trim + lowercase + 254 cap, advisor-scoped <code>mailchimpSubscribers.list</code>, read-only.</li>
+<li>Send the cleaned query to <code>GET /search-members?query=&amp;list_id=</code> with the existing <code>SEARCH_FIELDS</code> projection. Do not add a new server method. Do not page search by walking the member list.</li>
+<li><strong>Remove the <code>m.email.includes(query)</code> keep-filter.</strong> Keep: skip empty email, skip <code>archived</code>, dedupe by email, stop at 50.</li>
+<li>Do not locally re-filter Mailchimp’s hits against FNAME/LNAME either — that could drop matches whose matching rules we do not fully know (e.g. punctuation). Trust the API, then project with <code>mapMember</code>.</li>
+<li>Highlighting is client-side and case-insensitive, on the query tokens, in the name and email only.</li>
+<li>A multi-word query is sent as one string (e.g. <code>john sample</code>). See open question 1.</li>
+<li>Previous / Next remain hidden during search. Do not invent search paging.</li>
+</ul>
+<h3>3.2 Copy</h3>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Copy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Placeholder / aria-label</td>
+<td>Search by name or email</td>
+</tr>
+<tr>
+<td>Hint (1–2 characters typed)</td>
+<td>Type at least 3 characters of a first name, last name or email.</td>
+</tr>
+<tr>
+<td>Count, unfiltered</td>
+<td>1–50 of 1,284 (unchanged)</td>
+</tr>
+<tr>
+<td>Count, search</td>
+<td>4 matches / 1 match / 0 matches</td>
+</tr>
+<tr>
+<td>Count, truncated</td>
+<td>Showing 20 of 36 matches (use real totals)</td>
+</tr>
+<tr>
+<td>Empty search</td>
+<td>No subscribers match “{query}”. Try a first name, last name or email.</td>
+</tr>
+<tr>
+<td>Empty search action</td>
+<td>Clear search</td>
+</tr>
+<tr>
+<td>Loading</td>
+<td>Loading Mailchimp subscribers… (unchanged)</td>
+</tr>
+<tr>
+<td>B banner title</td>
+<td>Showing the first matches only</td>
+</tr>
+<tr>
+<td>B banner body</td>
+<td>Mailchimp’s search returns a limited set and has no next page. Try a first name plus last name, or an email, to narrow it.</td>
+</tr>
+</tbody>
+</table>
+<h3>3.3 Out of scope</h3>
+<ul>
+<li>Changing #908 locked row actions, or putting Unsubscribe / Remove / Permanently delete on the list (including “inline on results because this is a removal request”).</li>
+<li>A Name | Email scope toggle.</li>
+<li>FTT Mail contact search, or any Mailchimp ↔ FTT Mail sync.</li>
+<li>Searching tags, PHONE, CITY, or other merge fields.</li>
+<li>Walking the whole audience, raising PAGE_SIZE, or adding a new Mailchimp write.</li>
+<li>Changing Add / Edit / History / consent behaviour.</li>
+</ul>
+<h3>3.4 Desktop and phone</h3>
+<ul>
+<li>Desktop: same table as today (Email, Name, Status, Tags, Last changed, Edit / History). Search field in the existing toolbar, min width ~280px.</li>
+<li>Phone (390): existing card list. Search is full width, 44px targets, Clear and empty-state action included. Highlighting and count work the same.</li>
+</ul>
+<h3>3.5 Files to touch</h3>
+<ul>
+<li><code>imports/features/mailchimp-subscribers/server/mailchimpApi.js</code> — remove the email-only post-filter in <code>searchMembers</code>; optionally return <code>total</code> from Mailchimp <code>total_items</code> (max of the two groups, or a documented sum after dedupe — see open question 2) so the UI can show “Showing N of M”.</li>
+<li><code>imports/features/mailchimp-subscribers/server/methods.js</code> — pass through any new total if needed; no auth change.</li>
+<li><code>imports/features/mailchimp-subscribers/shared/subscribers.js</code> — <code>COPY.searchPlaceholder</code>, <code>searchHint</code>, <code>emptySearch</code>; maybe a small <code>highlight</code> helper if it stays pure and is tested.</li>
+<li><code>imports/features/mailchimp-subscribers/ui/MailchimpSubscribersTab.jsx</code> — new copy (already bound to <code>COPY</code>), highlight in name/email, empty state + Clear search, search count wording, B banner if picked.</li>
+<li><code>imports/features/mailchimp-subscribers/README.md</code> — search is no longer “email type-ahead.”</li>
+<li><code>imports/features/mailchimp-subscribers/tests/server.test.js</code> and <code>tests/shared.test.js</code> — rewrite the email-only assertion; add cases: first name, last name, full name (once verified), email still works, archived still excluded, 50-cap still held, short text still lists the page. Generic fixtures only (Jane Advisor, John Sample, client1@example.com).</li>
+<li>Do <strong>not</strong> need to touch <code>imports/ui/EmailCampaigns/**</code> unless wiring copy there; keep the change in the feature folder. (<code>MailchimpHub</code> already renders this tab.)</li>
+</ul>
+<h3>3.6 API notes for the builder</h3>
+<ul>
+<li>Confirm on a <strong>test Mailchimp audience only</strong>: (1) <code>query=jane</code> and <code>query=sample</code> return name matches; (2) <code>query=john sample</code> (full name) does or does not return John Sample; (3) what <code>exact_matches.members.length</code>, <code>full_search.members.length</code>, and both <code>total_items</code> look like for a common last name. Record the numbers in the PR. Do not assume 10 + 10 until measured.</li>
+<li><code>fields=</code> must keep <code>merge_fields</code> on both groups so FNAME/LNAME still project (already in <code>SEARCH_FIELDS</code>).</li>
+<li>Searched text is already redacted from error logs (<code>query=</code>). Keep that.</li>
+<li>Never load the whole audience to “make paging work.”</li>
+</ul>
+<h2>4. Test checklist (FC Tester)</h2>
+<p>Use a <strong>test Mailchimp audience only</strong>. Generic names in any new fixtures. Wait for the staging tip gate (about 6 minutes) before testing.</p>
+<ul>
+<li>[ ] Placeholder reads <strong>Search by name or email</strong>. Hint appears only when 1–2 characters are typed.</li>
+<li>[ ] Typing a first name (partial and full, case-insensitive) returns people whose FNAME matches, including someone whose email does <strong>not</strong> contain that string. Matched text is highlighted. Status is visible.</li>
+<li>[ ] Typing a last name (partial and full) returns LNAME matches, same rules.</li>
+<li>[ ] Typing a full name like <strong>John Sample</strong> either returns that person, or matches the decided fallback from open question 1. Record what Mailchimp actually returned.</li>
+<li>[ ] Email search still works (<code>client1@example.com</code> and a partial local-part).</li>
+<li>[ ] No matches: the empty copy includes the query, and <strong>Clear search</strong> restores the first page of the list (with Previous / Next back).</li>
+<li>[ ] Loading: spinner and existing loading copy while the request is in flight.</li>
+<li>[ ] Under 3 characters does not call <code>search-members</code>; the first page stays up.</li>
+<li>[ ] Search results stay ≤ 50, field-projected, advisor-scoped, and do not include archived members. Previous / Next are hidden while searching.</li>
+<li>[ ] If Mailchimp’s totals are higher than the returned rows, A shows “Showing N of M matches.” B also shows the banner. There is no control that pages further or fetches the rest of the audience.</li>
+<li>[ ] Row actions are still only Edit and History. Opening Edit still has Unsubscribe / Remove / Permanently delete as today.</li>
+<li>[ ] Desktop and phone (390): search is usable, 44px targets on phone, highlight and empty state work.</li>
+<li>[ ] FTT Mail advisors still do not see this tab. Log in as / support login still authorized as today. No Mailchimp writes from search.</li>
+<li>[ ] Existing add / edit / unsubscribe / remove / delete and history still work (no regression on #908).</li>
+</ul>
+<h2>5. Open questions</h2>
+<ol>
+<li><strong>Full name (<code>John Sample</code>).</strong> Official docs describe the query as an email or “a contact's first or last name.” Please confirm on a test audience whether a two-word query returns the person. If it does not, should v1 tell the advisor to try a first or last name alone, or should the server make two <code>search-members</code> calls (first token, last token) and intersect? Do not scan the audience.</li>
+<li><strong>Result cap and <code>total_items</code>.</strong> Official docs do not document a 10 exact + 10 full-search cap, but they do give <code>total_items</code> “regardless of pagination” and no page parameters. What does a common last name actually return? Use those measured totals for “Showing N of M.” How should M be computed if both groups have <code>total_items</code> (max, or sum minus overlap)? </li>
+<li><strong>How partial is partial?</strong> Does <code>jan</code> match Jane? Does a typo match? v1 should not invent fuzzy/typo search; ship whatever <code>search-members</code> returns after the post-filter is removed.</li>
+<li><strong>Hyphenated or accented names</strong> (e.g. Mary-Anne, José) are unverified. Flag what the test audience does; don’t special-case unless it fails a real advisor case.</li>
+</ol>
+<h2>6. Estimates (agent time only; not on the mock pages)</h2>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Cloud build</th>
+<th>FC Tester</th>
+<th>Fix loop</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A (recommended)</td>
+<td>2–3 h</td>
+<td>1–1.5 h</td>
+<td>1–1.5 h</td>
+<td><strong>4–6 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>2.5–3.5 h</td>
+<td>1–2 h</td>
+<td>1.5–2 h</td>
+<td><strong>5–7.5 h</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Build covers the post-filter removal, copy, highlight, empty/clear, tests, and a test-audience check of full-name + cap behaviour. Tester includes desktop, phone, and the #908 regression pass. The fix loop covers mismatches between Mailchimp’s real search and the assumptions above.</p>
+<h2>7. Acceptance (from the issue, mapped)</h2>
+<ul>
+<li>[ ] Search matches email, FNAME and LNAME, partial and case-insensitive; full name works or is answered by question 1.</li>
+<li>[ ] Results stay capped (≤ 50) with field projection; the whole audience is never loaded. Search is not paged.</li>
+<li>[ ] Search box copy says it searches name or email.</li>
+<li>[ ] Clear “no matches” state.</li>
+<li>[ ] Advisor-scoped auth unchanged; search is read-only.</li>
+<li>[ ] Generic names only in mocks and tests.</li>
+</ul>
+</body>
+</html>
