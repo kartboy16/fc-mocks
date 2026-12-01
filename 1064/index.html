@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>#1064 Highlight Profile on Profile-menu pages: mocks</title>
+  <style>
+    body{font:15px/1.55 Inter,Roboto,system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px;color:#2c3e50}
+    a{color:#1976d2}h1{font-size:26px}h2{font-size:20px;margin-top:28px}li{margin:6px 0}
+    .rec{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px 12px}
+    .dc{border:1px solid #dfe5ec;border-radius:8px;padding:12px 14px;margin:12px 0}
+    .dc.r{border-color:#66bb6a;box-shadow:0 0 0 2px #e8f5e9}
+    .dc h3{margin:0 0 4px;font-size:17px}.sc{font-size:13.5px}
+    code{background:#f4f4f5;padding:1px 5px;border-radius:4px;font-size:13px}
+  </style>
+</head>
+<body>
+<p><a href="../">All mocks</a></p>
+<h1>#1064 Highlight Profile on Profile-menu pages</h1>
+<p><b>Problem:</b> the Profile avatar on the left rail is never highlighted. After you open a page from the Profile menu — View Profile, Billing &amp; plan, Help &amp; Support, View User List, or any other ADMIN or SUPPORT page — the last rail item you used stays selected. Billing &amp; plan is worse: the URL sync maps it to Settings, so Settings &amp; Branding is highlighted even on a refresh. Settings &amp; Branding is also a rail destination, so <code>/content-library/settings</code> should keep highlighting that rail item, not Profile.</p>
+<p>These mocks add a selected state to the Profile control (the same <code>#e3f0fd</code> row, left bar, <code>#bbdefb</code> chip, and bold label that the other rail items already use). Fixture names are generic (Jane Advisor, JA avatar, Sam Support, Your Firm Name). Every page has Desktop, iPad (820), and Phone (390) toggles, or add <code>&amp;ipad=1</code> / <code>&amp;phone=1</code> to any link. On phone, <code>&amp;nav=1</code> opens the nav drawer; <code>&amp;menu=1</code> opens the Profile menu.</p>
+<p class="rec"><b>Recommended: A, a selected state on the Profile avatar</b> for every Profile-menu route except Settings. B is the same rail treatment, plus a mark on the current item inside the open Profile menu. This is a small <b>risk:low</b> change in <code>imports/ui/ContentLibrary.jsx</code>. It does not touch Email Campaigns.</p>
+<h2>Directions</h2>
+<div class="dc r">
+  <h3><a href="a-profile.html">A. Profile selected</a> (recommended)</h3>
+  <p>On View Profile, Billing, Help, View User List, child admin pages, and support Website setup, Profile is the selected rail item and nothing else is. The avatar sits in a <code>#bbdefb</code> chip, the row uses the <code>#e3f0fd</code> fill and a 3px left bar, and the Profile label is bold. The button gets <code>aria-current="page"</code>. On phone, the header avatar gets a blue ring and a light chip; the open drawer uses the same Profile selected treatment. On Settings, Settings &amp; Branding stays selected and Profile does not. On Content, only Content is selected.</p>
+  <div class="sc">
+    <a href="a-profile.html?s=today">Today: User List (stale Email)</a> ·
+    <a href="a-profile.html?s=today-billing">Today: Billing (wrong Settings)</a> ·
+    <a href="a-profile.html?s=profile">View Profile</a> ·
+    <a href="a-profile.html?s=billing">Billing</a> ·
+    <a href="a-profile.html?s=help">Help</a> ·
+    <a href="a-profile.html?s=users">User List</a> ·
+    <a href="a-profile.html?s=user-edit">Edit user (child)</a> ·
+    <a href="a-profile.html?s=website-setup">Website setup</a> ·
+    <a href="a-profile.html?s=support-setup">Support Website setup</a> ·
+    <a href="a-profile.html?s=settings">Settings (contrast)</a> ·
+    <a href="a-profile.html?s=home">Content (contrast)</a> ·
+    <a href="a-profile.html?s=users&amp;menu=1">Menu open</a> ·
+    <a href="a-profile.html?s=users&amp;phone=1">Phone</a> ·
+    <a href="a-profile.html?s=users&amp;phone=1&amp;nav=1">Phone drawer</a> ·
+    <a href="a-profile.html?s=users&amp;ipad=1">iPad 820</a>
+  </div>
+</div>
+<div class="dc">
+  <h3><a href="b-menu-mark.html">B. Profile selected, plus a mark in the open menu</a></h3>
+  <p>Everything in A, and when the Profile menu is open the current destination is highlighted (<code>#e3f0fd</code>, bold, <code>aria-current="page"</code>) — for example View User List, Billing &amp; plan, or Branding &amp; settings when you are on Settings. The rail rule is unchanged: Settings still selects Settings &amp; Branding, not Profile. Useful if “Profile” alone is not enough context on admin pages.</p>
+  <div class="sc">
+    <a href="b-menu-mark.html?s=users&amp;menu=1">User List, menu marked</a> ·
+    <a href="b-menu-mark.html?s=billing&amp;menu=1">Billing, menu marked</a> ·
+    <a href="b-menu-mark.html?s=settings&amp;menu=1">Settings, Branding marked in the menu</a> ·
+    <a href="b-menu-mark.html?s=support-setup&amp;menu=1">Support menu, Website setup marked</a> ·
+    <a href="b-menu-mark.html?s=user-edit&amp;menu=1">Edit user (View User List marked)</a> ·
+    <a href="b-menu-mark.html?s=today&amp;menu=1">Today (no mark)</a> ·
+    <a href="b-menu-mark.html?s=users&amp;phone=1&amp;menu=1">Phone menu</a> ·
+    <a href="b-menu-mark.html?s=users&amp;ipad=1&amp;menu=1">iPad menu</a>
+  </div>
+</div>
+<p><a href="build-contract.html">Build contract</a> · <a href="build-contract.md">.md</a> (route mapping, files, accessibility, test checklist, estimates)</p>
+<h2>What the rail does today</h2>
+<p>The URL → <code>activeSection</code> sync only maps Website, Settings (and, on prod, Billing → Settings), Social, Email, Calendar, and exact <code>/content-library</code> to Home. Unmatched paths, including View Profile, Help, Notifications, and every <code>/admin/*</code> page, leave the previous section selected. The Profile control hardcodes <code>background: 'transparent'</code>, so it never looks selected, even on <code>/content-library/profile</code>. Phone uses the same <code>activeSection</code> in the drawer, and the header avatar also has no selected state. Details and line numbers are in the contract. The mocks follow prod (left rail on iPad 820, Billing &amp; plan in the Profile menu).</p>
+</body>
+</html>
