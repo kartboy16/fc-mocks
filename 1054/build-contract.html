@@ -1,0 +1,377 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1054 Report CSV export: build contract</title><style>body{font:15px/1.55 Roboto,Inter,system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#2c3e50}a{color:#1976d2}table{border-collapse:collapse;width:100%;margin:8px 0;display:block;overflow-x:auto}th,td{border:1px solid #dfe5ec;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f5f8fc}code{background:#f1f3f6;padding:1px 4px;border-radius:3px;word-break:break-word}h2{margin-top:28px}</style></head><body><p><a href="../">All mocks</a> · <a href="./">#1054 hub</a> · <a href="build-contract.md">.md</a></p><h1>#1054 Export campaign report stats as CSV: build contract</h1>
+<p><strong>Status:</strong> for review. <strong>Not agent-ready.</strong> Soft Dev hold until Alex picks a direction.
+<strong>Risk:</strong> risk:high (Email Campaigns UI, <code>imports/ui/EmailCampaigns/**</code>). Staging track. Alex picks the direction and merges to main.
+<strong>Mocks:</strong> <a href="./">hub</a> · <a href="a-export-button.html">A one Export button + picker (recommended)</a> · <a href="b-section-links.html">B link on each section</a> · <a href="c-export-menu.html">C Export menu + API tease</a>
+<strong>Research base:</strong> <code>kartboy16/content-library</code> staging @ <code>fd2620d</code> (Dec 1 2026), read-only clone. <code>SESReports.jsx</code> differs on main, but the report data, share and public-report code are the same on both branches.</p>
+<h2>1. What exists today (research facts)</h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Fact</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Providers</td>
+<td>Each advisor uses one of two providers. <strong>FTT Mail (Amazon SES)</strong> is the default (<code>provider || 'ses'</code>), or <strong>Mailchimp</strong>. Mailgun is not in the Email Campaigns report path. Each provider has its own Reports UI.</td>
+<td><code>imports/ui/EmailCampaigns/EmailCampaigns.jsx:116</code>, <code>SESReports.jsx</code>, <code>mailchimp/MailchimpReports.jsx</code></td>
+</tr>
+<tr>
+<td>SES summary stats</td>
+<td>Stored on the campaign doc <code>stats</code>: <code>sent, delivered, opens, uniqueOpens, clicks, uniqueClicks, bounces, complaints</code> (plus <code>failed</code>, <code>skippedAtSend</code>). The Reports list shows Recipients, Delivered, Open Rate, Click Rate and Bounces. The report window shows Sent, Delivered, Unique Opens, Unique Clicks and Bounces. Rates = unique / (delivered or sent).</td>
+<td><code>server/ses-methods.js:1016</code>, <code>server/api/ses-sns-webhook.js:400-430</code>, <code>SESReports.jsx:349-420, 505-530</code></td>
+</tr>
+<tr>
+<td>SES per-recipient</td>
+<td><code>campaign.recipientEmails</code> (who actually received it, capped at <strong>10,000</strong>) plus <code>sesEvents</code> rows per email: <code>Send, Delivery, Open, Click (clickUrl), Bounce (bounceType, bounceSubType), Complaint</code> with <code>timestamp</code>. Indexed on <code>campaignId+email+timestamp</code>.</td>
+<td><code>server/ses-methods.js:390</code>, <code>imports/collections/ses_events.js</code>, <code>server/ses-delivery-details.js:19-36</code></td>
+</tr>
+<tr>
+<td>SES per-link</td>
+<td>Not shown as a per-link table today. It can be computed from <code>Click</code> events (<code>clickUrl</code>): total clicks and unique emails per URL.</td>
+<td><code>server/ses-methods.js:898-935</code> (<code>getCampaignReportData</code>)</td>
+</tr>
+<tr>
+<td>SES unsubscribes</td>
+<td><strong>Not recorded per campaign.</strong> The <code>Unsubscribe</code> event has <code>advisorId, email, timestamp, source</code> and <strong>no <code>campaignId</code></strong>. There is no <code>stats.unsubscribes</code>.</td>
+<td><code>server/api/ses-unsubscribe.js:60-67</code></td>
+</tr>
+<tr>
+<td>Mailchimp data</td>
+<td>Read live from the Mailchimp API with the advisor's passphrase-unlocked key: <code>reports.getCampaignReport</code> (emails_sent, opens, clicks, bounces hard/soft, <code>unsubscribed</code>, industry averages), <code>getCampaignOpenDetails</code> and <code>getCampaignClickDetails</code> (count 1,000, <code>urls_clicked</code> with total_clicks, unique_clicks, click_percentage). Per-member email activity (<code>getEmailActivityForCampaign</code>, 100 per call) is <strong>admin-only</strong> today.</td>
+<td><code>server/mailchimp/reports-methods.js:33-82</code>, <code>mailchimp/MailchimpReportDetail.jsx</code></td>
+</tr>
+<tr>
+<td>Bounced CSV (only CSV today)</td>
+<td><strong>Mailchimp only.</strong> Built in the browser from the Bounced tab rows. Header <code>Email,Type,Bounced at</code>, file <code>bounced-&lt;campaign-slug&gt;.csv</code>, via a Blob download. SES has no CSV in Reports (its Bounces tab is <code>CampaignBounceGuidance</code>).</td>
+<td><code>imports/utils/mailchimpCampaignBounces.js:76-96</code>, <code>mailchimp/MailchimpBouncedList.jsx:45-95, 209</code></td>
+</tr>
+<tr>
+<td>30-day report link (SES)</td>
+<td>"Email report link" calls <code>ses.createReportShare</code> (the owner only, not admin), then <code>sendCampaignReportShareInternal</code>: a random 20-char password, a salted sha256 hash, <code>expiresAt = now + 30 days</code> stored in <code>SESReportShares</code>, and the link <code>/public/ses-report/&lt;campaignId&gt;</code>. The public page checks <code>expiresAt</code> and shows "This report link has expired."</td>
+<td><code>server/ses-methods.js:153-200, 2508-2522</code>, <code>server/api/ses-report-public.js:248-275</code></td>
+</tr>
+<tr>
+<td>30-day report link (Mailchimp)</td>
+<td>Same pattern: <code>expiresAt = now + 30 days</code>, a password-gated public page.</td>
+<td><code>server/mailchimp/report-share.js:43-82</code>, <code>mailchimp/MailchimpCampaignReportPublic.jsx</code></td>
+</tr>
+<tr>
+<td>Signed-in data lifetime</td>
+<td>The signed-in Reports page reads the campaign doc and <code>sesEvents</code>. There is no TTL index on <code>sesEvents</code>, so the data outlives the 30-day link. <strong>The expiry applies only to the shared link.</strong></td>
+<td><code>imports/collections/ses_events.js</code></td>
+</tr>
+<tr>
+<td>Unbounded read to avoid</td>
+<td><code>getCampaignReportData</code> loads <strong>all</strong> <code>sesEvents</code> for a campaign. Export must not reuse it as-is: it needs a capped, paged, projected query.</td>
+<td><code>server/ses-methods.js:898-902</code></td>
+</tr>
+<tr>
+<td>Background-job precedent</td>
+<td>The Mailchimp import runs as a server background job (#916). The Delivery tab uses capped, paged reads (limit 25/50, recipient cap 10,000, <code>maxTimeMS</code> 20 s).</td>
+<td><code>server/mailchimp/import-job.js</code>, <code>server/ses-delivery-details.js:6-26</code></td>
+</tr>
+<tr>
+<td>Admin-only detail</td>
+<td>The Delivery tab and delivery timeline are admin or Log in as only (<code>ses.canViewDeliveryDetails</code>, #890). The advisor already sees bounces with type, and opens and clicks per email.</td>
+<td><code>server/ses-delivery-details.js:439-451</code></td>
+</tr>
+</tbody>
+</table>
+<h2>2. Directions</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>A. One Export button + picker (recommended)</th>
+<th>B. Download link per section</th>
+<th>C. Export menu + API tease</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entry point</td>
+<td>"⬇ Export" on each Reports row, plus an Export button in the report window header</td>
+<td>A link on each section: Summary (above the stat cards), Recipients, Links (<strong>new tab</strong> for SES), Bounces</td>
+<td>An "Export ▾" menu button in the report window header</td>
+</tr>
+<tr>
+<td>Choose type</td>
+<td>Radio picker: Summary / Per recipient / Per link / Bounced addresses, with a live CSV preview and file name</td>
+<td>Each link downloads one file</td>
+<td>Menu items, then a preview</td>
+</tr>
+<tr>
+<td>API</td>
+<td>none</td>
+<td>none</td>
+<td>Menu item "API access · Coming soon · Ask us" opens an info dialog (no API built)</td>
+</tr>
+<tr>
+<td>Phone (390)</td>
+<td>Picker is a full-screen dialog</td>
+<td>Links in each tab; tabs scroll</td>
+<td>Menu renders inline under the button</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommendation: A.</strong> One control, the same four file types for both providers, and the exact columns visible before download. It also folds today's Mailchimp-only bounced CSV into one place. B means 4 entry points × 2 provider UIs plus a new SES Links tab, with more to build and test. C sets an API expectation we haven't scoped (key management and auth review).</p>
+<h2>3. Screens and states (all directions)</h2>
+<table>
+<thead>
+<tr>
+<th>Scene</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reports list</td>
+<td>The existing table. "Report emailed" shows "link expires <date>" or <strong>"Link expired <date>"</strong> (orange).</td>
+</tr>
+<tr>
+<td>Report with export</td>
+<td>The existing report window with the direction's export control</td>
+</tr>
+<tr>
+<td>Picker / section / menu</td>
+<td>Choosing the export type, with a CSV preview (header plus sample rows) and the generic file name</td>
+</tr>
+<tr>
+<td>Per recipient</td>
+<td>Adds the personal-data note (placeholder copy) and who can export</td>
+</tr>
+<tr>
+<td>Emailed link expired</td>
+<td>The signed-in report for a campaign whose shared link expired. A banner says the expiry only affects the shared link, and export still works.</td>
+</tr>
+<tr>
+<td>Empty (no sends)</td>
+<td>The real empty copy "No sent campaigns yet. Send a campaign to see reports here." No export control (C shows it disabled).</td>
+</tr>
+<tr>
+<td>Preparing file</td>
+<td>A spinner and progress bar, the file name and row count. Buttons are disabled.</td>
+</tr>
+<tr>
+<td>Large file (background)</td>
+<td>Over the threshold (proposed: 5,000 rows): a background job, with "Recent exports" and an email to the advisor's account address containing a sign-in link only (<strong>no file or data in the email</strong>)</td>
+</tr>
+<tr>
+<td>Error</td>
+<td>"We couldn't prepare the file. Nothing was downloaded." with Try again</td>
+</tr>
+<tr>
+<td>Downloaded</td>
+<td>A snackbar with the file name and row count</td>
+</tr>
+<tr>
+<td>Log in as (admin)</td>
+<td>A red support-session bar and "Exporting for: Jane Advisor". The export is logged to the support user.</td>
+</tr>
+</tbody>
+</table>
+<p>Every export screen carries: "Export works any time from your Reports page while you're signed in. It doesn't depend on the emailed report link, so it still works after that link expires."</p>
+<h2>4. CSV files (exact columns)</h2>
+<p>File names: <code>your-firm-name_&lt;campaign-slug&gt;_&lt;sent-date YYYY-MM-DD&gt;_&lt;type&gt;.csv</code>, where the firm slug comes from the advisor's firm name (e.g. <code>your-firm-name_november-market-update_2026-11-15_recipients.csv</code>). Encoding UTF-8 with BOM (so Excel opens it cleanly), RFC 4180 quoting. Timestamps are ISO 8601 with an offset in the advisor's time zone. Counts must equal the Reports screen.</p>
+<h3>4.1 Summary (1 row)</h3>
+<p><code>campaign_name, subject, sent_at, sent_to, sent, delivered, unique_opens, total_opens, open_rate, unique_clicks, total_clicks, click_rate, bounces, complaints, failed_to_send</code></p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>SES source</th>
+<th>Mailchimp source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>campaign_name / subject / sent_at</td>
+<td><code>name</code>, <code>subject</code>, <code>sentAt</code></td>
+<td><code>campaign_title</code>, <code>subject_line</code>, <code>send_time</code></td>
+</tr>
+<tr>
+<td>sent_to</td>
+<td>the list or tag label shown on Reports</td>
+<td><code>list_name</code></td>
+</tr>
+<tr>
+<td>sent</td>
+<td><code>stats.sent</code></td>
+<td><code>emails_sent</code></td>
+</tr>
+<tr>
+<td>delivered</td>
+<td><code>stats.delivered</code></td>
+<td>emails_sent − bounces (open question)</td>
+</tr>
+<tr>
+<td>unique_opens / total_opens</td>
+<td><code>stats.uniqueOpens</code> / <code>stats.opens</code></td>
+<td><code>opens.unique_opens</code> / <code>opens.opens_total</code></td>
+</tr>
+<tr>
+<td>open_rate / click_rate</td>
+<td>unique ÷ (delivered or sent), same as the Reports list</td>
+<td><code>opens.open_rate</code> / <code>clicks.click_rate</code></td>
+</tr>
+<tr>
+<td>unique_clicks / total_clicks</td>
+<td><code>stats.uniqueClicks</code> / <code>stats.clicks</code></td>
+<td><code>clicks.unique_subscriber_clicks</code> / <code>clicks.clicks_total</code></td>
+</tr>
+<tr>
+<td>bounces</td>
+<td><code>stats.bounces</code></td>
+<td><code>bounces.hard_bounces + soft_bounces + syntax_errors</code></td>
+</tr>
+<tr>
+<td>complaints</td>
+<td><code>stats.complaints</code></td>
+<td><code>abuse_reports</code></td>
+</tr>
+<tr>
+<td>failed_to_send</td>
+<td><code>stats.failed</code></td>
+<td>blank</td>
+</tr>
+<tr>
+<td><em>(unsubscribed)</em></td>
+<td><strong>not recorded per campaign, so omitted</strong> (open question 1)</td>
+<td><code>unsubscribed</code> exists. Add the column only if SES gets it too.</td>
+</tr>
+</tbody>
+</table>
+<h3>4.2 Per recipient (1 row per recipient, cap 10,000)</h3>
+<p><code>email, delivered, delivered_at, opens, first_opened_at, last_opened_at, clicks, last_clicked_at, clicked_links, bounced, bounce_type, bounced_at, complained</code></p>
+<ul>
+<li>SES: rows come from <code>campaign.recipientEmails</code>, joined to <code>sesEvents</code> by <code>campaignId+email</code> (index <code>campaignId_email_timestamp</code>). Read in pages of 500 recipients with a projection of <code>email, eventType, timestamp, clickUrl, bounceType</code> only. <code>clicked_links</code> holds the unique URLs joined with <code>|</code>. <code>bounce_type</code> is <code>Permanent</code> or <code>Transient</code> (SES <code>bounceType</code>).</li>
+<li>Mailchimp: built from <code>reports/{id}/email-activity</code>, paged at 100 per call (today that method is admin-only, so it needs an owner-or-admin variant).</li>
+</ul>
+<h3>4.3 Per link (1 row per URL)</h3>
+<p><code>url, total_clicks, unique_clicks, share_of_clicks</code>
+- SES: aggregate <code>Click</code> events by <code>clickUrl</code> in Mongo (<code>$group</code>: count and distinct email). B also needs a new Links tab for this.
+- Mailchimp: <code>urls_clicked[]</code> with <code>url, total_clicks, unique_clicks, click_percentage</code>.</p>
+<h3>4.4 Bounced addresses</h3>
+<p><code>Email, Type, Bounced at</code>, the <strong>same header as today's Mailchimp bounced CSV</strong> (<code>campaignBouncesToCsv</code>), so existing users aren't broken. SES gets the same file from <code>Bounce</code> events (Type: Hard = Permanent, Soft = Transient).</p>
+<h2>5. Scope</h2>
+<p><strong>In scope:</strong> CSV export of one sent campaign's Summary, Per recipient, Per link and Bounced addresses, for both providers, from the signed-in Reports page (list row and report window). Includes the states above, a server method that is owner-or-admin, capped, paged and projected, the CSV util with tests, and the expired-link banner and chip on Reports.</p>
+<p><strong>Out of scope:</strong> API or API keys (C shows only a "Coming soon" tease), multi-campaign or date-range exports, scheduled exports, changes to the public password report page, unsubscribe-per-campaign tracking (unless Alex says yes to open question 1), and XLSX.</p>
+<h2>6. Permissions</h2>
+<table>
+<thead>
+<tr>
+<th>Who</th>
+<th>Can export</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Advisor (owner)</td>
+<td>Their own campaigns only</td>
+<td><code>assertAdvisorOrAdmin(this.userId, advisorId)</code>, and the campaign must match <code>advisorId</code></td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>Any advisor's campaigns, via Log in as</td>
+<td>The support-session bar shows. The export is written to an audit log (actor, advisor, campaign, type, rows, time).</td>
+</tr>
+<tr>
+<td>Log in as (support session)</td>
+<td>Same as admin, inside the session</td>
+<td>The impersonation token is checked like <code>ses.canViewDeliveryDetails</code></td>
+</tr>
+<tr>
+<td>Report-link recipient (no account)</td>
+<td><strong>No</strong></td>
+<td>The public password page stays view-only</td>
+</tr>
+</tbody>
+</table>
+<p>Per-recipient data is personal data. The placeholder note shows only on that type: "This file has personal information… Only you, and our support team when they sign in to help you, can export it." <strong>The wording is a placeholder for Alex.</strong></p>
+<h2>7. Desktop vs mobile</h2>
+<ul>
+<li>Desktop 1280: a dialog at max 820–980 px over Reports, and a scrollable CSV preview.</li>
+<li>Phone 390: the dialog is full screen, the stat cards go 2-up, the Reports table hides the numeric columns, and actions stay visible. Buttons are 44 px tall. In C the menu renders inline. The snackbar sits at the top of the dialog.</li>
+<li>Downloads on iOS Safari open in the Files share sheet, and FC Tester must check this.</li>
+</ul>
+<h2>8. Build notes (for the cloud agent)</h2>
+<ul>
+<li>New server method, e.g. <code>reports.exportCampaignCsv(campaignId, advisorId, type, impersonationToken?)</code>. It is owner-or-admin, <code>check()</code> on all args, returns <code>{ filename, csv }</code> when rows ≤ 5,000, and otherwise queues a job and returns <code>{ jobId }</code>.</li>
+<li>Never call <code>getCampaignReportData</code> for export (it's unbounded). Use paged, indexed queries with <code>maxTimeMS</code>. Hard cap at 10,000 recipients.</li>
+<li>Shared CSV util next to <code>imports/utils/mailchimpCampaignBounces.js</code> (reuse <code>csvCell</code>, <code>slugifyCampaignTitle</code>). Unit-test the headers, quoting and file names.</li>
+<li>Mailchimp needs the passphrase that the Reports page already holds in the session. Never store it in the job.</li>
+<li>Background job email: send it to the advisor's account email with a sign-in link to Reports › Recent exports. No attachment and no data. Keep a ready file for 7 days (open question 4).</li>
+<li>Test fixtures must use generic data only (Jane Advisor, client1@example.com).</li>
+</ul>
+<h2>9. Open questions for Alex</h2>
+<ol>
+<li><strong>Unsubscribes per campaign:</strong> FTT Mail (SES) doesn't record which campaign an unsubscribe came from. Should we start recording it (add <code>campaignId</code> to the unsubscribe token and event, going forward only, with no backfill) and add an <code>unsubscribed</code> column? Or ship without it?</li>
+<li><strong>Mailchimp parity:</strong> do both providers in the first cut, or FTT Mail (SES) first? Mailchimp per-recipient needs a non-admin version of the email-activity call.</li>
+<li><strong>Delivered per recipient:</strong> advisors don't see per-recipient delivery today (the Delivery tab is admin-only, #890). Is it OK to include <code>delivered</code> and <code>delivered_at</code> in the advisor's per-recipient CSV?</li>
+<li><strong>Large files:</strong> use a background job above 5,000 rows, keep the file for 7 days, and email a sign-in link? Or keep everything synchronous under the 10,000 cap?</li>
+<li><strong>Privacy copy:</strong> what wording should go on the per-recipient export (placeholder in the mocks)? Should there be an "I'll keep this safe" tick?</li>
+<li><strong>Expired public link page:</strong> should the public "This report link has expired." page add a line like "If you sent this report, sign in to view and export it"? (Not in scope unless you want it.)</li>
+<li><strong>C only:</strong> if C is picked, does "Let me know" log an API interest request for the team, or only show text?</li>
+<li><strong>Timestamps:</strong> advisor's local time with offset (proposed), or UTC?</li>
+</ol>
+<h2>10. Estimates (real agent hours: cloud agent build + FC Tester + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Build</th>
+<th>FC Tester</th>
+<th>Fix loop</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A</strong> (both providers, sync ≤ 5,000 rows)</td>
+<td>5–7 h</td>
+<td>1.5–2 h</td>
+<td>1–2 h</td>
+<td><strong>7.5–11 h</strong></td>
+</tr>
+<tr>
+<td><strong>B</strong> (adds the SES Links tab and 4 links × 2 UIs)</td>
+<td>7–9 h</td>
+<td>2–2.5 h</td>
+<td>1.5–2 h</td>
+<td><strong>10.5–13.5 h</strong></td>
+</tr>
+<tr>
+<td><strong>C</strong> (A + menu + API tease dialog)</td>
+<td>6–8 h</td>
+<td>1.5–2 h</td>
+<td>1–2 h</td>
+<td><strong>8.5–12 h</strong></td>
+</tr>
+<tr>
+<td>Add-on: background job + Recent exports + email</td>
+<td>+3–4 h</td>
+<td>+1 h</td>
+<td>+1 h</td>
+<td><strong>+5–6 h</strong></td>
+</tr>
+<tr>
+<td>Add-on: per-campaign unsubscribe tracking (Q1)</td>
+<td>+2–3 h</td>
+<td>+0.5 h</td>
+<td>+0.5–1 h</td>
+<td><strong>+3–4.5 h</strong></td>
+</tr>
+<tr>
+<td>Saving: FTT Mail (SES) only (Q2)</td>
+<td>−2 h</td>
+<td>−0.5 h</td>
+<td>−0.5 h</td>
+<td><strong>−3 h</strong></td>
+</tr>
+</tbody>
+</table>
+<p>risk:high, so Alex reviews and merges to main after FC Tester passes on staging.</p></body></html>
