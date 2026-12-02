@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1090 Send to multiple advisors table pagination: build contract</title>
+<style>
+body{font:15px/1.55 Inter,Roboto,system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px 48px;color:#2c3e50}
+a{color:#1976d2}
+h1{font-size:26px;line-height:1.25}
+h2{font-size:20px;margin-top:28px}
+h3{font-size:16px;margin-top:22px}
+code{background:#f4f4f5;padding:1px 5px;border-radius:4px;font-size:13px}
+pre{background:#f4f4f5;padding:12px 14px;border-radius:8px;overflow:auto}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:12px 0 18px}
+th,td{border:1px solid #dfe5ec;padding:7px 8px;vertical-align:top;text-align:left}
+th{background:#f6f8fa;font-weight:600}
+blockquote{border-left:3px solid #ffe0a3;background:#fff8e1;margin:12px 0;padding:8px 12px}
+hr{border:0;border-top:1px solid #e0e5eb;margin:28px 0}
+</style>
+</head>
+<body>
+<p><a href="../">All mocks</a> · <a href="index.html">#1090 hub</a> · <a href="a-pages.html">A</a> · <a href="b-load-more.html">B</a> · <a href="build-contract.md">.md</a></p>
+<h1>#1090 Build contract — paginate the Send to multiple advisors table</h1>
+<p><strong>Issue:</strong> <a href="https://github.com/kartboy16/content-library/issues/1090">kartboy16/content-library#1090</a><br>
+<strong>Recommended direction:</strong> A (page controls + 25 / 50 / 100 page size)<br>
+<strong>Status:</strong> for review. <strong>Not agent-ready.</strong> Soft Dev hold until Alex picks.<br>
+<strong>Risk:</strong> high — <code>imports/features/send-to-multiple-advisors/**</code> is already a high path, and Select all of the matching set changes who can be sent to (today the UI can only send the first 50).<br>
+<strong>Mocks:</strong> <a href="https://kartboy16.github.io/fc-mocks/1090/">https://kartboy16.github.io/fc-mocks/1090/</a><br>
+<strong>Research:</strong> read-only worktree of <code>kartboy16/content-library</code> at <code>origin/main</code> <code>017a1b4</code> in <code>/tmp/cl-1090</code>. Never git-wrote in <code>/workspace/content-library</code>.</p>
+
+<h2>1. Problem</h2>
+<p>The advisor table in Send to multiple advisors step 1 stops at 50 and has no next page. Admins cannot reach or select the rest.</p>
+<p>This is a UI gap, not a missing list API:</p>
+<ul>
+<li><code>shared/advisorList.js</code> — <code>LIST_PAGE_SIZE = 50</code>. <code>clampListPage</code> will not return a <code>limit</code> above 50.</li>
+<li><code>sendToMultipleAdvisors.listAdvisors</code> already accepts <code>skip</code> / <code>limit</code> and returns <code>{ advisors, hasMore, skip, limit }</code>. It does <strong>not</strong> return a total.</li>
+<li>The modal (<code>ui/SendToMultipleAdvisorsModal.jsx</code>) never passes <code>skip</code>. <code>loadAdvisors</code> always requests the first page.</li>
+<li>When <code>hasMore</code> is true, copy is: “Showing the first 50 matching advisors. Type a name, email, firm or tag to find others.”</li>
+<li>The header checkbox aria-label is “Select all”, but <code>toggleAll</code> only adds or removes the current page’s rows.</li>
+<li>The footer is “N selected of M shown”, and <code>selectedIds</code> (what Next / review / confirm use) is computed only from <code>visibleAdvisors</code> on the loaded page. Off-page selection would be dropped even if the Set kept it.</li>
+<li>AC-6 prunes the selection to advisors on the loaded page when filters change. Once paging exists, prune only advisors who fall out of the <strong>current search + include/exclude set</strong>, not anyone who is merely off the current page.</li>
+</ul>
+
+<h2>2. In scope</h2>
+<ul>
+<li>Page the step 1 table through the whole matching set.</li>
+<li>Direction A (recommended): Previous / Next, “Page N of M”, page-size selector 25 / 50 / 100 (default 50).</li>
+<li>Direction B (if picked): a Load more button that appends the next page (50, or the current default page size) until the set is exhausted. No page-size selector required.</li>
+<li>“Showing X of Y” count, using the filtered matching total. For A use a range: “Showing 1–50 of 214”. For B: “Showing 50 of 214”.</li>
+<li>Honest Select all (see §4).</li>
+<li>Search + include/exclude (#827 / #1067) interact with paging (see §5).</li>
+<li>Selection persists across pages. Footer “N selected” counts the whole selection, not just the current page. Clear selection clears the whole selection. Next stays disabled when N is 0.</li>
+<li>Loading, empty search, empty filters, and a short last page.</li>
+<li>Desktop and 390px (existing modal already collapses Products / This send under the name).</li>
+<li>Return a total (or a clearly labeled lower bound) from <code>listAdvisors</code>.</li>
+<li>Raise the clamp max so a 100-row page is legal if A is picked. Default page size stays 50.</li>
+<li>A server-side “ids for this filter” path for Select all matching, capped at <code>MAX_ADVISORS_PER_SEND</code> (200), with field projection (<code>_id</code> only). Do not ship every matching id just to tick a box, and do not walk the list page-by-page on the client to build the set.</li>
+</ul>
+
+<h2>3. Out of scope</h2>
+<ul>
+<li>Redesigning include/exclude, changing Include ALL (#1067), or changing “search skips include”.</li>
+<li>Changing extras, review, confirm, or send processing, except that <code>advisorIds</code> passed to review/confirm may now include off-page ids (still capped at 200).</li>
+<li>Raising <code>MAX_ADVISORS_PER_SEND</code> above 200.</li>
+<li>Loading every advisor into the browser, or removing <code>LIST_SCAN_CAP</code> (500) on the unfiltered / search path.</li>
+<li>MAP’s own category filters, one-post-suggestion, or other advisor pickers.</li>
+<li>A full page-number strip (1 2 3 …). Page N of M plus Previous / Next is enough.</li>
+</ul>
+
+<h2>4. Select all</h2>
+<p>Default: the header checkbox covers <strong>the current page only</strong> (A) or <strong>the rows already loaded</strong> (B). It must be labeled that way.</p>
+<table>
+<thead><tr><th>Situation</th><th>Header</th><th>Banner / action</th></tr></thead>
+<tbody>
+<tr><td>No rows selected</td><td>Unchecked. Aria: “Select the 50 on this page” (or “Select the 50 loaded advisors” in B).</td><td>None</td></tr>
+<tr><td>Some of the page selected</td><td>Indeterminate</td><td>None</td></tr>
+<tr><td>Every row on this page (or loaded set) selected, but not the whole matching set</td><td>Checked</td><td>“All 50 on this page selected. <strong>Select all 214 matching advisors</strong>” (B: “All 50 loaded advisors selected. …”)</td></tr>
+<tr><td>Whole matching set selected, and it is ≤ 200</td><td>Checked</td><td>“All 187 matching advisors selected.” + Clear selection</td></tr>
+<tr><td>Matching set &gt; 200 and Select all matching was used</td><td>Checked on pages whose rows are in the first 200 (name-sorted); unchecked on the remainder</td><td>“This send is limited to 200 advisors. The first 200 of 214 matching advisors were selected.” If the current page has leftover rows: “14 on this page were not included because this send is limited to 200.” + Clear selection</td></tr>
+</tbody>
+</table>
+<p>Unchecking one row after Select all matching leaves select-all-matching mode and keeps the other selected rows.</p>
+<p><strong>Server:</strong> add something like <code>sendToMultipleAdvisors.idsForFilter</code> with the same <code>search</code>, <code>includeSlugs</code>, <code>excludeSlugs</code>, <code>includeMatch: 'all'</code>, and <code>postId</code> (for private-post scoping) as the list method. Return <code>{ ids, total, capped }</code> where <code>ids</code> is at most 200, name-sorted, <code>_id</code> only. The client uses that list as the selection. review / confirm still receive an explicit <code>advisorIds</code> array, already capped by <code>checkAdvisorIds</code>.</p>
+<p>Do not ask the client to request every page to collect ids. Do not return tens of thousands of ids if the cap were ever raised; the cap of 200 makes a single projected id list safe today.</p>
+
+<h2>5. Search, include, exclude, and paging</h2>
+<ul>
+<li>Any change to search, include, or exclude <strong>resets to page 1</strong> (A) or back to the first page of loaded rows (B).</li>
+<li>The count, the banner, and Select all matching all use the <strong>filtered</strong> matching set, not the unfiltered catalog.</li>
+<li>Keep #1067 Include ALL: an advisor must have every selected include category. Exclude stays ANY.</li>
+<li>Keep today’s search exception: a non-empty search skips include, but not exclude or archive (<code>pickerIncludeSlugsForQuery</code>).</li>
+<li>Archive stays always hidden. Filter summary uses the matching total, e.g. “214 matching (archive always hidden)”, not the page length.</li>
+<li>Selection that still matches the new filter is kept, including off-page rows. Selection that no longer matches is pruned (updated AC-6).</li>
+<li>Changing page size in A also resets to page 1 and does not clear the selection.</li>
+<li>Debounce search as today (300 ms when non-empty). Keep the search box mounted while a request is in flight.</li>
+</ul>
+
+<h2>6. Server-side vs client-side paging</h2>
+<p><strong>Server-side paging, with a cap and a field projection. Do not load all advisors at once.</strong> This is already the list method’s job; wire the UI to it.</p>
+<ul>
+<li>Keep paging the table with <code>skip</code> / <code>limit</code>. If A is picked, allow <code>limit</code> of 25, 50, or 100. Introduce <code>LIST_MAX_PAGE_SIZE = 100</code> and keep <code>LIST_PAGE_SIZE = 50</code> as the default. <code>clampListPage</code> should cap at the max, not the default.</li>
+<li>Return <code>total</code> when the server knows the exact matching count. The ALL-include path (<code>pageCompleteMatchAdvisorIds</code>) already materializes the complete name-sorted match set, so <code>total</code> is <code>matched.length</code> and is cheap.</li>
+<li>On the unfiltered / search path, <code>LIST_SCAN_CAP</code> (500) still applies. If the scan is exhausted, <code>total</code> is exact. If the cap is hit with more users to scan, return a lower bound (<code>totalAtLeast</code>) plus <code>hasMore: true</code>, and show “Showing 1–50 of 500+”. Select all matching then applies only to the known matching set, with a short notice that more may exist — do not walk the rest of the collection in that request (Nov 13 rule).</li>
+<li>Facts loaded for the visible page stay on the existing <code>publicFacts</code> projection (<code>deep: false</code>). Do not refresh social tokens on list.</li>
+<li>Select all matching is a separate, projected id query, capped at 200 — see §4.</li>
+</ul>
+
+<h2>7. Copy</h2>
+<table>
+<thead><tr><th>Situation</th><th>Copy</th></tr></thead>
+<tbody>
+<tr><td>Count, A</td><td>Showing 1–50 of 214 (use the real range and total)</td></tr>
+<tr><td>Count, B</td><td>Showing 50 of 214</td></tr>
+<tr><td>Filter summary</td><td>214 matching (archive always hidden)</td></tr>
+<tr><td>Loading</td><td>Loading advisors… (unchanged)</td></tr>
+<tr><td>Empty search</td><td>No advisors match that search / Try a different name, email, firm or tag. / Clear search</td></tr>
+<tr><td>Empty filters</td><td>No advisors match these filters / Widen include, clear exclude, or reset to defaults. / Reset filters</td></tr>
+<tr><td>Header, page</td><td>Select the 50 on this page</td></tr>
+<tr><td>Header, B</td><td>Select the 50 loaded advisors</td></tr>
+<tr><td>Banner, page selected</td><td>All 50 on this page selected. Select all 214 matching advisors</td></tr>
+<tr><td>Banner, B loaded selected</td><td>All 50 loaded advisors selected. Select all 214 matching advisors</td></tr>
+<tr><td>Banner, all matching ≤ 200</td><td>All 187 matching advisors selected.</td></tr>
+<tr><td>Banner, over cap</td><td>This send is limited to 200 advisors. The first 200 of 214 matching advisors were selected.</td></tr>
+<tr><td>Footer</td><td>N selected · Clear selection · Next (keep the existing Next label; do not rename to Continue)</td></tr>
+<tr><td>Load more (B)</td><td>Load more / All matching advisors loaded</td></tr>
+</tbody>
+</table>
+<p>Drop “Showing the first 50 matching advisors. Type a name…” once paging is in place.</p>
+
+<h2>8. Files to touch (expected)</h2>
+<ul>
+<li><code>imports/features/send-to-multiple-advisors/ui/SendToMultipleAdvisorsModal.jsx</code> — page controls or Load more, banners, footer, selection, <code>skip</code> / <code>limit</code> / <code>total</code> on <code>loadAdvisors</code>.</li>
+<li><code>imports/features/send-to-multiple-advisors/shared/advisorList.js</code> — <code>LIST_MAX_PAGE_SIZE</code>, <code>unwrapAdvisorList</code> grows a <code>total</code> (and optional <code>totalAtLeast</code>), copy helpers if useful.</li>
+<li><code>imports/features/send-to-multiple-advisors/server/methods.js</code> — return <code>total</code>; new <code>idsForFilter</code> method.</li>
+<li><code>imports/features/send-to-multiple-advisors/server/advisorFacts.js</code> — <code>listAdvisorIdsForPicker</code> returns <code>total</code> / <code>totalAtLeast</code>; reuse for ids-only.</li>
+<li><code>imports/features/send-to-multiple-advisors/tests/listCap.test.js</code> and new coverage for paging, total, select-all cap, and AC-6 off-page keep.</li>
+<li>README: note that the list now pages in the UI, and that Select all matching is server-resolved and capped at 200.</li>
+</ul>
+
+<h2>9. Open questions (proposed defaults)</h2>
+<ol>
+<li><strong>Matching set larger than 200.</strong> Proposed: Select all matching takes the first 200 in the current name sort and shows the cap banner. Do not raise <code>MAX_ADVISORS_PER_SEND</code> in this issue.</li>
+<li><strong>Page size 100.</strong> Proposed: yes, raise the clamp max to 100. Default stays 50.</li>
+<li><strong>Exact total when <code>LIST_SCAN_CAP</code> is hit.</strong> Proposed: show “500+” (or the real lower bound) and limit Select all matching to the known set, with a notice. Do not scan the rest of the users table in that request.</li>
+<li><strong>Footer label.</strong> Proposed: keep “Next”. The mocks put “N selected” and Clear selection in the footer beside it.</li>
+<li><strong>Select all matching IDs.</strong> Proposed: a new <code>idsForFilter</code> method as in §4, not a filter object passed through to confirm (that would be a larger change to the send pipeline).</li>
+<li><strong>Search vs include.</strong> Proposed: keep today’s “search skips include” behavior. Do not hitch a filter-semantics change to this paging fix.</li>
+</ol>
+
+<h2>10. Estimate (real agent time)</h2>
+<p>Includes cloud agent build, FC Tester, and a fix loop. Not human days.</p>
+<table>
+<thead><tr><th>Work</th><th>A (recommended)</th><th>B</th></tr></thead>
+<tbody>
+<tr><td>Server total + clamp max + <code>idsForFilter</code></td><td>45–75 min</td><td>45–75 min (no clamp-max change unless a page size is added)</td></tr>
+<tr><td>Modal UI, selection, banners, footer, tests</td><td>60–90 min</td><td>45–75 min</td></tr>
+<tr><td>FC Tester (desktop + 390, filters, search, cap, last page, persist)</td><td>30–45 min</td><td>30–45 min</td></tr>
+<tr><td>Fix loop</td><td>20–45 min</td><td>20–45 min</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>2.5–4.5 hours</strong></td><td><strong>2–4 hours</strong></td></tr>
+</tbody>
+</table>
+<p>The list method already pages, so this should be a short build once the direction is picked. It is not literally a few minutes, because Select all matching, the 200 cap, a real total, and the AC-6 / <code>selectedIds</code> fixes have to be tested. If Alex wants the smallest possible A, ship Previous / Next at a fixed 50 plus the Select all banners and <code>idsForFilter</code>, and leave the 25 / 100 page sizes for a follow-up — that trims about 20–30 minutes.</p>
+
+<h2>11. Tester notes</h2>
+<ul>
+<li>Generic names only in fixtures and screenshots (Jane Advisor, John Sample, Your Firm Name, example.com).</li>
+<li>Default include Content, default exclude No longer a client, archive always hidden.</li>
+<li>Confirm Next / review / confirm actually send the off-page selection, not only the visible page.</li>
+<li>Confirm a 214-match Select all results in 200 ids, name-sorted, and that the leftover rows stay unchecked.</li>
+<li>Private-post scoping and draft exclusion stay in place on both list and <code>idsForFilter</code>.</li>
+<li>White-label: this is an admin modal, not a client-facing Insights page.</li>
+</ul>
+</body>
+</html>

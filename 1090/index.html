@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>#1090 Send to multiple advisors: table pagination mocks</title>
+  <style>
+    body{font:15px/1.55 Inter,Roboto,system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px;color:#2c3e50}
+    a{color:#1976d2}h1{font-size:26px}h2{font-size:20px;margin-top:28px}li{margin:6px 0}
+    .rec{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px 12px}
+    .dc{border:1px solid #dfe5ec;border-radius:8px;padding:12px 14px;margin:12px 0}
+    .dc.r{border-color:#66bb6a;box-shadow:0 0 0 2px #e8f5e9}
+    .dc h3{margin:0 0 4px;font-size:17px}.sc{font-size:13.5px}
+    code{background:#f4f4f5;padding:1px 5px;border-radius:4px;font-size:13px}
+    .note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px}
+  </style>
+</head>
+<body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1090">#1090</a></p>
+<h1>#1090 Advisor table stops at 50 with no pagination</h1>
+<p><b>Problem:</b> in <b>Send to multiple advisors</b> (step 1), <code>sendToMultipleAdvisors.listAdvisors</code> already caps the page at 50 and returns <code>hasMore</code> plus <code>skip</code>, but the UI never passes <code>skip</code>. Admins only see the first 50 matching advisors. The header checkbox is labeled “Select all” and only toggles the current page. The footer says “N selected of 50 shown.” When there are more, the only hint is “Showing the first 50 matching advisors. Type a name, email, firm or tag to find others.”</p>
+<p>These mocks add paging, a real “Showing X of Y” count, and honest Select all. The include/exclude category filters (#827 / #1067) and search stay as they are today. Fixture names are generic (Jane Advisor, John Sample, Sam Planner, Your Firm Name, jane.advisor1@example.com). Every page has a Desktop / 390 toggle, or add <code>&amp;phone=1</code> to any link. The default filtered set is 214 advisors (include Content, exclude No longer a client).</p>
+<p class="rec"><b>Recommended: A, page controls with a 25 / 50 / 100 page-size selector.</b> Server paging already exists, so this is mostly UI: Previous / Next, “Page 2 of 5”, and “Showing 1–50 of 214.” B (Load more) also works, but jumping to the last page or changing page size is clumsier, and “all loaded selected” is easier to confuse with “all matching selected.” Both directions share the same Select all rules, filter/search reset, and the existing 200-advisor send cap.</p>
+<div class="note"><b>What is already on the server.</b> <code>LIST_PAGE_SIZE = 50</code> in <code>shared/advisorList.js</code>. <code>listAdvisors</code> accepts <code>skip</code> / <code>limit</code> and returns <code>hasMore</code>, but no total count. <code>clampListPage</code> will not serve more than 50 in one request today, so page size 100 needs the clamp max raised to 100. Include is ALL (#1067). A non-empty search still skips include (not exclude). <code>MAX_ADVISORS_PER_SEND</code> is 200, so “Select all 214 matching advisors” must be capped. Select all of a matching set should be resolved server-side by filter (ids only, capped at 200), not by shipping every id or paging the client through the whole list.</div>
+
+<h2>Directions</h2>
+<div class="dc r">
+  <h3><a href="a-pages.html">A. Page controls + page size</a> (recommended)</h3>
+  <p>Previous / Next, “Page N of M”, and a 25 / 50 / 100 rows-per-page control. Count is “Showing 1–50 of 214.” The header checkbox selects only the current page and is labeled that way. After it is ticked: “All 50 on this page selected. Select all 214 matching advisors.” Changing search, include, exclude, or page size resets to page 1. Selection persists across pages. Footer: “N selected” plus Clear selection, next to Next.</p>
+  <div class="sc">
+    <a href="a-pages.html">Page 1</a> ·
+    <a href="a-pages.html?s=page2">Page 2</a> ·
+    <a href="a-pages.html?s=partial">Last (partial) page</a> ·
+    <a href="a-pages.html?s=selpage">This page selected</a> ·
+    <a href="a-pages.html?s=persist">Selection across pages</a> ·
+    <a href="a-pages.html?s=selall">All matching (under cap)</a> ·
+    <a href="a-pages.html?s=capped">Over the 200 cap</a> ·
+    <a href="a-pages.html?s=search">Search “Jane”</a> ·
+    <a href="a-pages.html?s=empty">No matches</a> ·
+    <a href="a-pages.html?s=nofilter">Empty filters</a> ·
+    <a href="a-pages.html?s=loading">Loading</a> ·
+    <a href="a-pages.html?phone=1">390</a>
+  </div>
+</div>
+<div class="dc">
+  <h3><a href="b-load-more.html">B. Load more</a></h3>
+  <p>Same Select all rules, count, filters, and footer. The table starts with 50 rows and a <b>Load more</b> button appends the next 50 until “Showing 214 of 214.” The header checkbox selects only the rows already loaded: “All 50 loaded advisors selected. Select all 214 matching advisors.” Search or filter resets to the first 50.</p>
+  <div class="sc">
+    <a href="b-load-more.html">First 50</a> ·
+    <a href="b-load-more.html?s=page2">Loaded 100</a> ·
+    <a href="b-load-more.html?s=partial">All loaded</a> ·
+    <a href="b-load-more.html?s=selpage">Loaded selected</a> ·
+    <a href="b-load-more.html?s=persist">Selection kept</a> ·
+    <a href="b-load-more.html?s=selall">All matching (under cap)</a> ·
+    <a href="b-load-more.html?s=capped">Over the 200 cap</a> ·
+    <a href="b-load-more.html?s=search">Search “Jane”</a> ·
+    <a href="b-load-more.html?s=empty">No matches</a> ·
+    <a href="b-load-more.html?s=nofilter">Empty filters</a> ·
+    <a href="b-load-more.html?s=loading">Loading</a> ·
+    <a href="b-load-more.html?phone=1">390</a>
+  </div>
+</div>
+<p><a href="build-contract.html">Build contract</a> · <a href="build-contract.md">.md</a> (screens, copy, server vs client paging, open questions, estimates)</p>
+</body>
+</html>
