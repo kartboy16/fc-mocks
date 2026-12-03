@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>#1105 Suggestion email: replace Insights wording</title>
+  <style>
+    body{font:15px/1.55 Inter,Roboto,system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px 48px;color:#2c3e50}
+    a{color:#1976d2}
+    h1{font-size:26px;line-height:1.25}
+    h2{font-size:20px;margin-top:28px}
+    li{margin:6px 0}
+    .rec{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px 12px}
+    .note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px}
+    .dc{border:1px solid #dfe5ec;border-radius:8px;padding:12px 14px;margin:12px 0}
+    .dc.r{border-color:#66bb6a;box-shadow:0 0 0 2px #e8f5e9}
+    .dc h3{margin:0 0 4px;font-size:17px}
+    .sc{font-size:13.5px}
+    code{background:#f4f4f5;padding:1px 5px;border-radius:4px;font-size:13px}
+    table{border-collapse:collapse;width:100%;font-size:13px;margin:12px 0 18px}
+    th,td{border:1px solid #dfe5ec;padding:7px 8px;vertical-align:top;text-align:left}
+    th{background:#f6f8fa;font-weight:600}
+    .old{background:#fff4d6}
+    .a{background:#eaf7ee}
+    .b{background:#eef4fb}
+  </style>
+</head>
+<body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1105">#1105</a></p>
+<h1>#1105 Replace “Insights” wording in the suggestion email flow</h1>
+<p><b>Problem:</b> the “send a post suggestion by email” flow still labels the website channel as Insights. That word was specific to one advisor’s site and must not appear for others. Alex asked for generic wording such as “news page” or “latest news page.” The URL path <code>/insights/&lt;slug&gt;</code> stays as it is — that is a route, not the UI label.</p>
+<p>These mocks are a wording change only. Every screen that currently says Insights is shown before and after. Fixture names are generic (Jane Advisor, Your Firm Name, jane.advisor@example.com, example-advisor.ca). Every direction page has a Desktop / 390 toggle, or add <code>&amp;phone=1</code> to any link. Changed phrases are highlighted on the screens.</p>
+<p class="rec"><b>Recommended: A, “news page.”</b> It matches the standing generic copy already used on website connect (“View my news page”, “posts will stop going to my news page”). It is shorter in the channel label — “Website (news page)” — and is the same build as B: swap the user-facing strings and update the tests. B (“latest news page”) is the wording suggested in the issue. There is no real product difference besides the words.</p>
+<div class="note"><b>No per-advisor page name today.</b> A third option — a custom page name per advisor, with a generic fallback — was considered and dropped. There is no display-name field for this page (website connect has a news-page URL, not a label). Adding a field would mean new settings UI and storage, not a minutes-scale copy change. If a later request wants custom names, it should be a separate issue.</div>
+
+<h2>Before vs after</h2>
+<p>Today’s strings are from <code>main</code> (<code>f0dde4a</code>). The <code>/insights/…</code> URL in the “Publishes to …” helper and in “Your … page: {url}” is unchanged in every direction.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Surface</th>
+      <th>Today</th>
+      <th>A. News page (recommended)</th>
+      <th>B. Latest news page</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Channel label</td>
+      <td class="old">Website (Insights)</td>
+      <td class="a">Website (news page)</td>
+      <td class="b">Website (latest news page)</td>
+    </tr>
+    <tr>
+      <td>Drawer helper</td>
+      <td class="old">Website (Insights) is required. Social and Email are included by default and can be edited or removed before you send.</td>
+      <td class="a">Website (news page) is required. Social and Email are included by default and can be edited or removed before you send.</td>
+      <td class="b">Website (latest news page) is required. Social and Email are included by default and can be edited or removed before you send.</td>
+    </tr>
+    <tr>
+      <td>Drawer fallback (no site URL, not WordPress-ready)</td>
+      <td class="old">Publishes to the advisor’s Insights page</td>
+      <td class="a">Publishes to the advisor’s news page</td>
+      <td class="b">Publishes to the advisor’s latest news page</td>
+    </tr>
+    <tr>
+      <td>Preview line</td>
+      <td class="old">Approving will: Publish to Insights · Post to social · Send the email</td>
+      <td class="a">Approving will: Publish to your news page · Post to social · Send the email</td>
+      <td class="b">Approving will: Publish to your latest news page · Post to social · Send the email</td>
+    </tr>
+    <tr>
+      <td>Email / confirm notice</td>
+      <td class="old">…Approving puts this post on {your/their} website’s Insights page, posts it to social, and sends the email.</td>
+      <td class="a">…Approving puts this post on {your/their} website’s news page, posts it to social, and sends the email.</td>
+      <td class="b">…Approving puts this post on {your/their} website’s latest news page, posts it to social, and sends the email.</td>
+    </tr>
+    <tr>
+      <td>Email channel detail (with URL)</td>
+      <td class="old">Your Insights page: {url}</td>
+      <td class="a">Your news page: {url}</td>
+      <td class="b">Your latest news page: {url}</td>
+    </tr>
+    <tr>
+      <td>Email channel detail (no URL)</td>
+      <td class="old">Your website’s Insights page</td>
+      <td class="a">Your website’s news page</td>
+      <td class="b">Your website’s latest news page</td>
+    </tr>
+    <tr>
+      <td>Preview banner</td>
+      <td class="old">Preview only — this post is not on your Insights page yet.</td>
+      <td class="a">Preview only — this post is not on your news page yet.</td>
+      <td class="b">Preview only — this post is not on your latest news page yet.</td>
+    </tr>
+    <tr>
+      <td>Approve result lead</td>
+      <td class="old">This post is going on your website’s Insights page.</td>
+      <td class="a">This post is going on your website’s news page.</td>
+      <td class="b">This post is going on your website’s latest news page.</td>
+    </tr>
+    <tr>
+      <td>Schedule result lead</td>
+      <td class="old">This post will publish to your website’s Insights page on {date}.</td>
+      <td class="a">This post will publish to your website’s news page on {date}.</td>
+      <td class="b">This post will publish to your website’s latest news page on {date}.</td>
+    </tr>
+    <tr>
+      <td>Result button</td>
+      <td class="old">View on your Insights page</td>
+      <td class="a">View on your news page</td>
+      <td class="b">View on your latest news page</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>Directions</h2>
+<div class="dc">
+  <h3><a href="today.html">Today</a> (current Insights wording)</h3>
+  <p>The live copy, so you can compare. Not a direction to build.</p>
+  <div class="sc">
+    <a href="today.html">Drawer</a> ·
+    <a href="today.html?s=fallback">Drawer, no URL</a> ·
+    <a href="today.html?s=will">Preview line</a> ·
+    <a href="today.html?s=email">Email</a> ·
+    <a href="today.html?s=preview">Preview</a> ·
+    <a href="today.html?s=confirm">Approve confirm</a> ·
+    <a href="today.html?s=approved">Approved</a> ·
+    <a href="today.html?s=schedule">Schedule</a> ·
+    <a href="today.html?s=scheduled">Scheduled</a> ·
+    <a href="today.html?phone=1">390</a>
+  </div>
+</div>
+<div class="dc r">
+  <h3><a href="a-news.html">A. News page</a> (recommended)</h3>
+  <p>Fixed generic wording, aligned with website-connect copy. Channel label is “Website (news page).” The preview line becomes “Publish to your news page.” The result button is “View on your news page.”</p>
+  <div class="sc">
+    <a href="a-news.html">Drawer</a> ·
+    <a href="a-news.html?s=fallback">Drawer, no URL</a> ·
+    <a href="a-news.html?s=will">Preview line</a> ·
+    <a href="a-news.html?s=email">Email</a> ·
+    <a href="a-news.html?s=preview">Preview</a> ·
+    <a href="a-news.html?s=confirm">Approve confirm</a> ·
+    <a href="a-news.html?s=approved">Approved</a> ·
+    <a href="a-news.html?s=schedule">Schedule</a> ·
+    <a href="a-news.html?s=scheduled">Scheduled</a> ·
+    <a href="a-news.html?phone=1">390</a>
+  </div>
+</div>
+<div class="dc">
+  <h3><a href="b-latest.html">B. Latest news page</a></h3>
+  <p>The same screens as A, using “latest news page” everywhere, which is the wording suggested in the issue. Channel label is “Website (latest news page).”</p>
+  <div class="sc">
+    <a href="b-latest.html">Drawer</a> ·
+    <a href="b-latest.html?s=fallback">Drawer, no URL</a> ·
+    <a href="b-latest.html?s=will">Preview line</a> ·
+    <a href="b-latest.html?s=email">Email</a> ·
+    <a href="b-latest.html?s=preview">Preview</a> ·
+    <a href="b-latest.html?s=confirm">Approve confirm</a> ·
+    <a href="b-latest.html?s=approved">Approved</a> ·
+    <a href="b-latest.html?s=schedule">Schedule</a> ·
+    <a href="b-latest.html?s=scheduled">Scheduled</a> ·
+    <a href="b-latest.html?phone=1">390</a>
+  </div>
+</div>
+<p><a href="build-contract.html">Build contract</a> · <a href="build-contract.md">.md</a> (exact replacements, files, already-sent emails, open questions)</p>
+</body>
+</html>

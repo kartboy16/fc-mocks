@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1105 Suggestion email Insights wording: build contract</title>
+<style>
+body{font:15px/1.55 Inter,Roboto,system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px 48px;color:#2c3e50}
+a{color:#1976d2}
+h1{font-size:26px;line-height:1.25}
+h2{font-size:20px;margin-top:28px}
+h3{font-size:16px;margin-top:22px}
+code{background:#f4f4f5;padding:1px 5px;border-radius:4px;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:12px 0 18px}
+th,td{border:1px solid #dfe5ec;padding:7px 8px;vertical-align:top;text-align:left}
+th{background:#f6f8fa;font-weight:600}
+hr{border:0;border-top:1px solid #e0e5eb;margin:28px 0}
+</style>
+</head>
+<body>
+<p><a href="../">All mocks</a> · <a href="index.html">#1105 hub</a> · <a href="today.html">Today</a> · <a href="a-news.html">A</a> · <a href="b-latest.html">B</a> · <a href="build-contract.md">.md</a></p>
+<h1>#1105 Build contract — replace “Insights” wording in the suggestion email flow</h1>
+<p><strong>Issue:</strong> <a href="https://github.com/kartboy16/content-library/issues/1105">kartboy16/content-library#1105</a><br>
+<strong>Recommended direction:</strong> A (“news page”)<br>
+<strong>Status:</strong> for review. <strong>Not agent-ready.</strong> Soft Dev hold until Alex picks.<br>
+<strong>Risk:</strong> high — the same strings appear in the outbound suggestion email and on the advisor-facing approve / confirm / preview pages, so this is email-sending copy. Alex merges the main port after FC Tester PASS on staging.<br>
+<strong>Mocks:</strong> https://kartboy16.github.io/fc-mocks/1105/<br>
+<strong>Research:</strong> read-only clone of <code>kartboy16/content-library</code> at <code>origin/main</code> <code>f0dde4a</code> in <code>/tmp/content-library-ro</code>. Never git-wrote in <code>/workspace/content-library</code>.</p>
+<h2>1. Problem</h2>
+<p>The “send a post suggestion by email” flow still labels the website channel and related copy as Insights. That word was specific to one advisor’s site and must not appear for others. Replace every user-facing Insights string in this flow with the approved generic wording.</p>
+<p>Do not rename the PHP site route <code>/insights/&lt;slug&gt;</code>. That is a URL path, not the UI label.</p>
+<h2>2. Research</h2>
+<p>User-facing Insights strings on <code>main</code> (<code>f0dde4a</code>), confirmed in the read-only clone:</p>
+<table>
+<tr><th>Location</th><th>File:line</th><th>Current string</th></tr>
+<tr><td>Channel label</td><td><code>imports/features/one-post-suggestion-email/shared/channels.js:17</code></td><td><code>Website (Insights)</code></td></tr>
+<tr><td>Channel label (COPY)</td><td><code>.../shared/constants.js:86</code></td><td><code>websiteLabel: &#x27;Website (Insights)&#x27;</code></td></tr>
+<tr><td>Helper text</td><td><code>.../shared/constants.js:85</code></td><td><code>Website (Insights) is required. Social and Email are included...</code></td></tr>
+<tr><td>Preview / “Approving will” line</td><td><code>.../shared/previewCopy.js:9</code></td><td><code>Publish to Insights</code></td></tr>
+<tr><td>Drawer fallback helper</td><td><code>.../ui/SendSuggestionDrawer.jsx:489</code></td><td><code>Publishes to the advisor’s Insights page</code> (only when there is no white-label URL and the advisor is not WordPress-ready)</td></tr>
+<tr><td>Approve-notice sentence</td><td><code>.../shared/channels.js:132</code></td><td><code>puts this post on {your/their} website’s Insights page</code></td></tr>
+<tr><td>Channel detail in the email</td><td><code>.../shared/channels.js:150</code></td><td><code>Your Insights page: {url}</code> or <code>Your website’s Insights page</code></td></tr>
+<tr><td>Preview banner</td><td><code>.../shared/constants.js:99</code></td><td><code>Preview only — this post is not on your Insights page yet.</code></td></tr>
+<tr><td>Confirm-page button</td><td><code>.../shared/constants.js:101</code></td><td><code>View on your Insights page</code> (<code>COPY.viewOnInsights</code>)</td></tr>
+<tr><td>Approve result page</td><td><code>.../shared/pages.js:148</code></td><td><code>This post is going on your website’s Insights page.</code> (fallback if <code>model.resultLead</code> is missing)</td></tr>
+<tr><td>Schedule result page</td><td><code>.../shared/pages.js:159</code></td><td><code>This post will publish to your website’s Insights page on {date}.</code></td></tr>
+</table>
+<p><code>emailHtml.js</code> does not hard-code Insights. It pulls the strings above from <code>channels.js</code> / <code>constants.js</code> / <code>previewCopy.js</code>. The drawer helper when a white-label URL exists is <code>Publishes to {url}</code> and does not say Insights. The WordPress-ready fallback is <code>Publishes to the advisor’s WordPress site</code> and also does not say Insights. Leave both of those as they are.</p>
+<p>Tests that assert the current wording (must be updated): <code>imports/features/one-post-suggestion-email/tests/shared.test.js</code> (for example 87, 90, 92, 317–321, 346–349) and <code>tests/server.test.js:551</code> (preview banner). Matches of <code>/insights/</code> in tests are URL paths and must stay.</p>
+<p>Comments and docs only (not user-facing, optional cleanup in the same change): <code>channels.js</code> lines 2 and 125, <code>previewCopy.js</code> line 14, <code>README.md</code> line 45. <code>README.md</code> line 71 describes the URL path <code>&lt;site&gt;/insights/&lt;slug&gt;</code> and should be left alone.</p>
+<p><strong>No per-advisor page name field exists today.</strong> Searches for a display-name / page-title field on the advisor website turned up nothing relevant. <code>newsPageUrl</code> in <code>WordpressConnectCard.jsx</code> is a URL, not a label. Other <code>pageName</code> hits in the repo are Facebook page names. A third direction (custom name with a generic fallback) is therefore not cheap and is out of scope.</p>
+<p><strong>Existing generic copy to match (direction A).</strong> Website connect already uses “news page” as the standing advisor-facing phrase, and never Insights:</p>
+<ul>
+<li><code>imports/ui/components/website-publishing/wpConnectCopy.js</code> — “your news page”, “View my news page” tick copy, “posts will stop going to my news page”</li>
+<li><code>imports/ui/components/website-publishing/WordpressConnectCard.jsx</code> — button “View my news page”</li>
+<li><code>imports/ui/WordpressSettingsPanel.jsx:131</code> — “publish full articles to your news page”</li>
+</ul>
+<h2>3. Recommended direction</h2>
+<p><strong>A, “news page.”</strong> Same build cost as B. Shorter channel label. Consistent with the website-connect copy already in the product.</p>
+<p>B, “latest news page,” is the wording suggested in the issue. If Alex prefers that phrase, use the B column below with no other product change.</p>
+<h2>4. Exact string replacements</h2>
+<p>Keep a single source of truth in <code>COPY</code> / <code>CHANNEL_LABELS</code> / <code>previewCopy</code> so the drawer, the email, and the confirm pages cannot drift. Prefer reading the channel label from <code>COPY.websiteLabel</code> (or have <code>CHANNEL_LABELS.website</code> equal <code>COPY.websiteLabel</code>) so the two current copies of <code>Website (Insights)</code> cannot diverge again.</p>
+<p>If <code>COPY.viewOnInsights</code> is renamed (for example to <code>viewOnNewsPage</code>), update every caller. Behavior is unchanged: the button still links to <code>whiteLabelUrl</code>.</p>
+<p>Apostrophes in the live strings are typographic (<code>’</code>, U+2019). Keep them that way.</p>
+<h3>Direction A (recommended)</h3>
+<table>
+<tr><th>Key</th><th>After</th></tr>
+<tr><td>Channel label</td><td><code>Website (news page)</code></td></tr>
+<tr><td>Helper text</td><td><code>Website (news page) is required. Social and Email are included by default and can be edited or removed before you send.</code></td></tr>
+<tr><td>Fallback helper</td><td><code>Publishes to the advisor’s news page</code></td></tr>
+<tr><td>Preview step</td><td><code>Publish to your news page</code></td></tr>
+<tr><td>Approve clause</td><td><code>puts this post on {your/their} website’s news page</code></td></tr>
+<tr><td>Detail with URL</td><td><code>Your news page: {url}</code></td></tr>
+<tr><td>Detail without URL</td><td><code>Your website’s news page</code></td></tr>
+<tr><td>Preview banner</td><td><code>Preview only — this post is not on your news page yet.</code></td></tr>
+<tr><td>Result button</td><td><code>View on your news page</code></td></tr>
+<tr><td>Approve lead</td><td><code>This post is going on your website’s news page.</code></td></tr>
+<tr><td>Schedule lead</td><td><code>This post will publish to your website’s news page on {date}.</code></td></tr>
+</table>
+<h3>Direction B (if picked)</h3>
+<p>Same table, with “news page” replaced by “latest news page”, and “Publish to your latest news page” / “View on your latest news page” / “Your latest news page: {url}”.</p>
+<p>The composed sentences stay as they are today, for example:</p>
+<ul>
+<li><code>Nothing publishes, posts, or sends until you approve. Approving puts this post on your website’s news page, posts it to social, and sends the email.</code></li>
+<li><code>Approving will: Publish to your news page · Post to social · Send the email</code></li>
+</ul>
+<p>Social and Email clauses still drop when those channels are removed. The “their” variant (<code>until the advisor approves</code> / <code>their website’s … page</code>) stays.</p>
+<h2>5. Files to change</h2>
+<ul>
+<li><code>imports/features/one-post-suggestion-email/shared/constants.js</code></li>
+<li><code>imports/features/one-post-suggestion-email/shared/channels.js</code></li>
+<li><code>imports/features/one-post-suggestion-email/shared/previewCopy.js</code></li>
+<li><code>imports/features/one-post-suggestion-email/shared/pages.js</code> (hard-coded fallback leads on the approve and schedule result pages)</li>
+<li><code>imports/features/one-post-suggestion-email/ui/SendSuggestionDrawer.jsx</code> (fallback helper only)</li>
+<li><code>imports/features/one-post-suggestion-email/tests/shared.test.js</code></li>
+<li><code>imports/features/one-post-suggestion-email/tests/server.test.js</code> (preview banner assertion)</li>
+<li>Optional: comments in <code>channels.js</code> and <code>previewCopy.js</code>, and the user-facing wording mention in <code>README.md</code> line 45. Do not change <code>README.md</code> line 71 or any <code>/insights/</code> URL construction.</li>
+</ul>
+<p>After the copy is centralized, grep the feature folder for <code>Insights</code> and confirm the only remaining hits are comments you chose to leave, tests of the URL path, or <code>README.md</code> line 71.</p>
+<h2>6. In scope</h2>
+<ul>
+<li>Every user-facing Insights string in the table in §2.</li>
+<li>Updating tests that assert those strings.</li>
+<li>Optional comment / README cleanup as above.</li>
+<li>Desktop and 390 already work on these surfaces; no layout work is required beyond checking that longer B labels still wrap cleanly (“Website (latest news page)”, “View on your latest news page”).</li>
+</ul>
+<h2>7. Out of scope</h2>
+<ul>
+<li>The PHP renderer path <code>/insights/</code>, zip name <code>fc-insights.zip</code>, and any other technical route.</li>
+<li>Changing the advisor website itself, or renaming the page on the advisor’s site.</li>
+<li>Adding a per-advisor custom page name.</li>
+<li>Email Campaigns, website-connect copy (already generic), social-network “page name”, or any Insights mention outside this feature.</li>
+<li>The service-message footer on the suggestion email (vendor name and mailing address). Leave it as it is.</li>
+<li>Rewriting suggestion emails that have already been sent (see §8).</li>
+<li>Changing channel behavior, tokens, buttons, or schedule rules.</li>
+</ul>
+<h2>8. Already-sent emails</h2>
+<p>Do not attempt to edit mail that is already in inboxes. Those messages will keep the old Insights wording.</p>
+<p>New sends use the new copy.</p>
+<p>Confirm, preview, approve, and schedule pages are rendered at request time from the shared copy. After deploy they will show the new wording even if the advisor arrived from an older email that still says Insights. That is the intended default: one source of truth, no per-token copy version. Call this out to Alex (question 2). If he wants landing pages to stay in sync with the email the advisor already has, that would need stored copy or a generation stamp — do not build that unless he asks.</p>
+<h2>9. States to keep working</h2>
+<p>Unchanged behavior, still to check:</p>
+<ul>
+<li>Drawer with a white-label URL (<code>Publishes to {url}</code>).</li>
+<li>Drawer fallback with no URL, not WordPress-ready (new wording).</li>
+<li>WordPress-ready fallback (<code>Publishes to the advisor’s WordPress site</code>) — unchanged.</li>
+<li>Email with and without a white-label URL in the website channel detail.</li>
+<li>Social removed / Email removed (notice and “Approving will” drop those clauses).</li>
+<li>Preview banner, approve confirm, approve result (including “View on your … page”), schedule picker, schedule result.</li>
+<li>Expired, already used, skipped, and the other existing result pages, which do not say Insights today.</li>
+</ul>
+<h2>10. Open questions for Alex</h2>
+<p>1. <strong>A or B?</strong> Proposed default / recommendation: <strong>A, “news page”</strong>, because it matches website-connect copy. B if he prefers the issue’s “latest news page.”</p>
+<p>2. <strong>Already-sent emails.</strong> Proposed default: leave old emails as they are; landing pages switch to the new wording on deploy, including clicks from old emails. Confirm this is acceptable.</p>
+<p>3. <strong>Optional docs cleanup.</strong> Proposed default: yes, update the non-user-facing comments and the wording mention in <code>README.md</code> line 45 in the same change. Leave URL-path docs alone.</p>
+<h2>11. Estimate (real agent time)</h2>
+<p>Same for A or B. Copy change only; no new screens or API.</p>
+<table>
+<tr><th>Step</th><th>Time</th></tr>
+<tr><td>String replacements, single source of truth, test updates</td><td>45–75 min</td></tr>
+<tr><td>FC Tester on staging (drawer, sent email, preview, approve, schedule, leftover Insights scan, <code>/insights/</code> URLs unchanged)</td><td>45–75 min</td></tr>
+<tr><td>Fix loop</td><td>15–45 min</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>2–3.5 hours</strong></td></tr>
+</table>
+<p>This is cloud build + FC Tester + the fix loop, not human days.</p>
+</body>
+</html>
