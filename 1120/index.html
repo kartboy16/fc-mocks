@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>#1120 Send to multiple advisors: Review tab bar overflow mocks</title>
+  <style>
+    body{font:15px/1.55 Inter,Roboto,system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px;color:#2c3e50}
+    a{color:#1976d2}h1{font-size:26px}h2{font-size:20px;margin-top:28px}li{margin:6px 0}
+    .rec{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px 12px}
+    .dc{border:1px solid #dfe5ec;border-radius:8px;padding:12px 14px;margin:12px 0}
+    .dc.r{border-color:#66bb6a;box-shadow:0 0 0 2px #e8f5e9}
+    .dc h3{margin:0 0 4px;font-size:17px}.sc{font-size:13.5px}
+    code{background:#f4f4f5;padding:1px 5px;border-radius:4px;font-size:13px}
+    .note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px}
+  </style>
+</head>
+<body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1120">#1120</a></p>
+<h1>#1120 Review tab bar overflows the dialog</h1>
+<p><b>Problem:</b> in <b>Send to multiple advisors</b> (Review step), the per-advisor tab bar (first names, in capitals) keeps growing when many advisors are selected. It runs past the dialog edge, so later advisors can’t be reached and the Preview / Advisor email / Compliance cards can be cut off.</p>
+<p>Alex wants the tab bar to stop at the dialog’s maximum width and scroll sideways. The dialog, those cards, and the footer (Back, Send to advisors) keep their normal width. The active tab scrolls into view. Touch and trackpad swipe should work on iPad and phone. Fixture names are generic (Jane Advisor, John Sample, Your Firm Name, example.com). Every page has a Desktop / 390 toggle, or add <code>&amp;phone=1</code> to any link. Use the <b>3 advisors</b> / <b>32 advisors</b> toggle to compare the “fits already” case with the overflow case.</p>
+<p class="rec"><b>Recommended: A, capped tab bar with an edge fade and no arrow buttons.</b> The strip is clipped to the left Review card (which itself stays inside the dialog). A hidden scrollbar, trackpad / touch swipe, and Left / Right / Home / End move through the tabs. Soft fades on the ends hint that more tabs are off-screen. B is the same cap and swipe, with MUI-style arrow buttons at each end instead of a fade. With 3 or fewer advisors, both directions look like today — no fade, no arrows.</p>
+<div class="note"><b>What is already in the code.</b> <code>ReviewStep</code> in <code>imports/features/send-to-multiple-advisors/ui/SendToMultipleAdvisorsModal.jsx</code> (around lines 966–987) already renders MUI <code>Tabs</code> with <code>variant="scrollable"</code> and <code>scrollButtons="auto"</code>. Scrollable tabs only work when the parent has a bounded width. The Tabs sit in a CSS grid cell (<code>grid-template-columns: 1fr 1.2fr</code>) whose default <code>min-width: auto</code> lets the tab labels grow the column, then the dialog. The likely fix is <code>minWidth: 0</code> (and <code>overflow: 'hidden'</code> or <code>maxWidth: '100%'</code>) on that left card — not a new tab component. Direction A then turns scroll buttons off and adds a fade. Direction B can keep <code>scrollButtons="auto"</code> and add <code>allowScrollButtonsMobile</code> so the arrows also show on iPad (where this was reported).</div>
+
+<h2>Directions</h2>
+<div class="dc">
+  <h3><a href="today.html">Today (the bug)</a></h3>
+  <p>The tab bar is not capped. With 32 advisors on desktop, first-name tabs run past the dialog edge and later names can’t be reached. With 3 advisors it already fits, which is the “leave it alone” case.</p>
+  <div class="sc">
+    <a href="today.html">Desktop, 32 advisors</a> ·
+    <a href="today.html?n=3">Desktop, 3 advisors</a> ·
+    <a href="today.html?phone=1">390, 32 advisors</a>
+  </div>
+</div>
+<div class="dc r">
+  <h3><a href="a-fade.html">A. Capped bar + edge fade</a> (recommended)</h3>
+  <p>The tab bar never exceeds the dialog’s content width. Horizontal scroll (trackpad, touch, shift+wheel). Hidden scrollbar. Left and right fades appear only when there are more tabs in that direction. Clicking a tab, using the arrow keys, or “Select last advisor” in the mock bar scrolls that tab into view. Preview, Advisor email and Compliance cards, and the footer stay inside the dialog.</p>
+  <div class="sc">
+    <a href="a-fade.html">Desktop, 32 advisors</a> ·
+    <a href="a-fade.html?n=3">Desktop, 3 advisors</a> ·
+    <a href="a-fade.html?phone=1">390, 32 advisors</a>
+  </div>
+</div>
+<div class="dc">
+  <h3><a href="b-arrows.html">B. Capped bar + arrow buttons</a></h3>
+  <p>Same cap, same swipe and keyboard behaviour as A, but with arrow buttons at each end instead of a fade. Arrows disable (and, when every tab already fits, hide) at the ends. This is the smaller product change because the file already asks for <code>scrollButtons="auto"</code>.</p>
+  <div class="sc">
+    <a href="b-arrows.html">Desktop, 32 advisors</a> ·
+    <a href="b-arrows.html?n=3">Desktop, 3 advisors</a> ·
+    <a href="b-arrows.html?phone=1">390, 32 advisors</a>
+  </div>
+</div>
+
+<p><a href="build-contract.html">Build contract</a> · <a href="build-contract.md">Markdown</a>. Estimates are in real agent minutes, including FC Tester and a fix loop. Not agent-ready until Alex picks.</p>
+</body>
+</html>

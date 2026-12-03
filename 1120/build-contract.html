@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>#1120 Build contract</title>
+  <style>
+    body{font:15px/1.55 Inter,Roboto,system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#2c3e50}
+    a{color:#1976d2}h1{font-size:24px}h2{font-size:18px;margin-top:28px}
+    code,pre{background:#f4f4f5;border-radius:4px;font-size:13px}
+    code{padding:1px 5px}pre{padding:12px 14px;overflow:auto}
+    table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0}
+    th,td{border:1px solid #dfe5ec;padding:6px 8px;text-align:left;vertical-align:top}
+    th{background:#f7f9fb}
+    .rec{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px 12px}
+    .note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px}
+  </style>
+</head>
+<body>
+<p><a href="./">Hub</a> · <a href="build-contract.md">Markdown</a> · <a href="https://github.com/kartboy16/content-library/issues/1120">#1120</a></p>
+<h1>#1120 Build contract — Review step tab bar should scroll, not overflow</h1>
+<p><b>Issue:</b> <a href="https://github.com/kartboy16/content-library/issues/1120">kartboy16/content-library#1120</a><br>
+<b>Recommended direction:</b> A (capped tab bar, edge fade, no arrow buttons)<br>
+<b>Status:</b> for review. <b>Not agent-ready.</b> Soft Dev hold until Alex picks.<br>
+<b>Risk:</b> low — CSS / MUI Tabs containment only. No change to send logic, review planning, or selection.<br>
+<b>Mocks:</b> <a href="https://kartboy16.github.io/fc-mocks/1120/">https://kartboy16.github.io/fc-mocks/1120/</a><br>
+<b>Research:</b> read-only clone of <code>kartboy16/content-library</code> at <code>origin/main</code> <code>9efd373</code> in <code>/tmp/content-library-1120</code>. Never git-wrote in <code>/workspace/content-library</code>.</p>
+
+<h2>1. Problem</h2>
+<p>On the Review step of <b>Send to multiple advisors</b>, the per-advisor tab bar (one tab per selected advisor, first name, MUI default capitals) grows with the number of advisors. With many selected it runs past the dialog edge, later tabs can’t be reached, and the Preview / Advisor email / Compliance cards can be cut off.</p>
+<p>Expected: the tab bar stops at the dialog’s maximum content width and scrolls sideways. The dialog itself does not get a horizontal scrollbar. Footer buttons (Back, Send to advisors) stay visible. The active tab scrolls into view. Touch and trackpad swipe work on iPad and phone. With 3 or fewer advisors the bar looks the same as today.</p>
+
+<h2>2. Research</h2>
+<p>File: <code>imports/features/send-to-multiple-advisors/ui/SendToMultipleAdvisorsModal.jsx</code></p>
+<table>
+  <thead><tr><th>Item</th><th>Location</th><th>Today</th></tr></thead>
+  <tbody>
+    <tr><td>Dialog shell</td><td>1380</td><td><code>fullWidth maxWidth="lg"</code>; <code>fullScreen</code> under 640px. Footer in <code>DialogActions</code> at 1427–1457 (<code>Back</code>, <code>Send to advisors</code> / <code>Schedule for advisors</code>).</td></tr>
+    <tr><td><code>ReviewStep</code></td><td>966–987</td><td>Local <code>tab</code> state. Tab label is <code>(p.name || '').split(' ')[0] || p.name</code> (first name only). MUI <code>Tab</code> default is <code>text-transform: uppercase</code>.</td></tr>
+    <tr><td>Tabs</td><td><b>984</b></td><td>Already <code>&lt;Tabs variant="scrollable" scrollButtons="auto" sx={{ mb: 1 }}&gt;</code>.</td></tr>
+    <tr><td>Parent</td><td>983–984</td><td>Left card: <code>&lt;Box sx={{ border, borderRadius: 2, p: 1.5 }}&gt;</code> inside a <code>grid-template-columns: 1fr 1.2fr</code> grid. <b>No <code>minWidth: 0</code>, no <code>overflow</code>, no <code>maxWidth</code>.</b></td></tr>
+  </tbody>
+</table>
+<p>MUI scrollable Tabs only clip and scroll when their parent has a bounded width. CSS grid items default to <code>min-width: auto</code>, so the tab labels set the column’s minimum width, the grid grows, and the dialog overflows. <code>variant="scrollable"</code> and <code>scrollButtons="auto"</code> never get a chance to kick in. This is a containment bug, not a missing Tabs variant.</p>
+<p><code>scrollButtons="auto"</code> is already what direction B shows, once the parent is constrained. MUI hides those buttons on mobile unless <code>allowScrollButtonsMobile</code> is set — worth adding in B, because the report came from iPad Safari.</p>
+
+<h2>3. States</h2>
+<ul>
+  <li><b>3 or fewer advisors:</b> tabs fit. No fade (A), no arrow buttons (B). Looks like today.</li>
+  <li><b>Many advisors (30+, up to the existing 200 send cap):</b> tab bar width equals the left Review card, which stays inside the dialog. Horizontal scroll only on the tab strip. Preview / Advisor email / Compliance cards and the “Who gets what” column keep their normal width. No horizontal scrollbar on the dialog. Footer stays visible.</li>
+  <li><b>Active tab:</b> clicking a tab, changing it with Left / Right / Home / End, or landing on Review with a selected tab, scrolls that tab into view.</li>
+  <li><b>Overflow affordance:</b> A shows a soft fade on the left and/or right when more tabs exist in that direction. B shows arrow buttons at each end; they disable at the ends and hide when every tab fits.</li>
+  <li><b>Pointer / keyboard:</b> trackpad and touch swipe work in both directions (native overflow-x). Keyboard is the existing MUI Tabs behaviour (Left, Right, Home, End).</li>
+  <li><b>Scrollbar:</b> hidden by default (A and B). The fade or the arrows are the hint. A thin scrollbar is a one-line alternate if Alex prefers it.</li>
+  <li><b>Narrow / phone (<code>fullScreen</code> under 640px):</b> the Review grid already stacks to one column. The same cap-and-scroll rules apply at 390.</li>
+</ul>
+
+<h2>4. In scope</h2>
+<ul>
+  <li>Constrain the Review tab strip (and its grid cell) so it cannot exceed the dialog content width: <code>minWidth: 0</code> on the grid and the left card, plus <code>maxWidth: '100%'</code> / <code>overflow: 'hidden'</code> as needed so MUI scrollable Tabs actually scroll.</li>
+  <li>Prevent a horizontal scrollbar on the dialog. Keep footer buttons visible.</li>
+  <li>Scroll the active tab into view (MUI scrollable Tabs already do this once contained; verify, and call <code>scrollIntoView</code> if not).</li>
+  <li>Direction A: <code>scrollButtons={false}</code>, hidden (or thin) scrollbar, CSS edge fades driven by scroll position.</li>
+  <li>Direction B: keep <code>scrollButtons="auto"</code>, add <code>allowScrollButtonsMobile</code>, no fade required.</li>
+  <li>Tests: 3 advisors (no chrome change), 30+ advisors (no overflow, swipe, keyboard, active tab in view), phone 390 / iPad width, footer visible. Fixture names only.</li>
+  <li>Update or add a unit / component assertion if one already covers <code>ReviewStep</code>; don’t invent a large new suite.</li>
+</ul>
+
+<h2>5. Out of scope</h2>
+<ul>
+  <li>Changing who is selected, the send plan, extras, or the “Who gets what” table.</li>
+  <li>Renaming tabs, dropping uppercase, or adding last names / avatars to the tab label.</li>
+  <li>A new “Advisor N of M” jumper, search-in-tabs, or a compact select for the 200-advisor cap. Horizontal scroll of first-name tabs is enough unless Alex asks otherwise.</li>
+  <li>Sticky tab bar (today it scrolls away with <code>DialogContent</code>; leave it).</li>
+  <li>Step 1 paging (#1090), category filters, or other Review-step copy.</li>
+  <li>Send logic, scheduling, or API changes.</li>
+</ul>
+
+<h2>6. Proposed change (after the pick)</h2>
+<p><b>Shared, either direction</b> — on the left Review card (line 983) and, if needed, the grid (line 982):</p>
+<pre><code>&lt;Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1.2fr' }, gap: 2, minWidth: 0 }}&gt;
+  &lt;Box sx={{ border: `1px solid ${BORDER}`, borderRadius: 2, p: 1.5, minWidth: 0, overflow: 'hidden' }}&gt;</code></pre>
+<p><b>A (recommended):</b></p>
+<pre><code>&lt;Tabs value={...} onChange={...} variant="scrollable" scrollButtons={false} sx={{ mb: 1, maxWidth: '100%' }}&gt;</code></pre>
+<p>Plus a short wrapper for the left/right fade (CSS mask or <code>::before</code> / <code>::after</code> toggled from the tab scroller’s <code>scrollLeft</code>). Hide the scrollbar (<code>scrollbarWidth: 'none'</code>).</p>
+<p><b>B:</b></p>
+<pre><code>&lt;Tabs value={...} onChange={...} variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile sx={{ mb: 1, maxWidth: '100%' }}&gt;</code></pre>
+<p>If the dialog itself still overflows, add <code>overflowX: 'hidden'</code> on <code>DialogContent</code> only after confirming the tab strip is the sole cause — don’t clip other Review content.</p>
+
+<h2>7. Questions for Alex (with defaults)</h2>
+<ol>
+  <li><b>A (fade, no arrows) or B (arrow buttons)?</b> Default: <b>A</b>. Swipe is what iPad users will do, and a fade hints at more tabs without stealing width. B is the smaller code change, because <code>scrollButtons="auto"</code> is already on the component.</li>
+  <li><b>Hidden or thin scrollbar?</b> Default: <b>hidden</b>. The fade (A) or arrows (B) are the affordance.</li>
+  <li><b>On B, show arrows on phone / iPad too (<code>allowScrollButtonsMobile</code>)?</b> Default: <b>yes</b>, if B is picked. The bug was reported on iPad Safari.</li>
+  <li><b>Keep first-name, uppercase labels?</b> Default: <b>yes</b>. No label change in this fix.</li>
+  <li><b>Add a jumper once 200 advisors are selected?</b> Default: <b>no</b>, not in this change. Horizontal scroll is enough.</li>
+</ol>
+
+<h2>8. Estimate (real agent time)</h2>
+<p>Includes cloud agent build, FC Tester, and a fix loop. Not human days. Minutes, not a multi-hour feature.</p>
+<table>
+  <thead><tr><th>Work</th><th>A (fade)</th><th>B (arrows)</th></tr></thead>
+  <tbody>
+    <tr><td>Contain the tab parent + confirm scroll / scroll-into-view / no dialog overflow</td><td>20–30 min</td><td>15–25 min</td></tr>
+    <tr><td>Fade CSS + scroll listener (A) or <code>allowScrollButtonsMobile</code> (B)</td><td>15–25 min</td><td>5–10 min</td></tr>
+    <tr><td>FC Tester (3 vs 30+, keyboard, swipe, 390, footer, generic names)</td><td>20–30 min</td><td>20–30 min</td></tr>
+    <tr><td>Fix loop</td><td>10–20 min</td><td>10–20 min</td></tr>
+    <tr><td><b>Total</b></td><td><b>65–105 minutes</b></td><td><b>50–85 minutes</b></td></tr>
+  </tbody>
+</table>
+<p>The shared containment fix is the actual bug. A is a little more CSS. B may be a one-line follow-up after <code>minWidth: 0</code>. Neither should need a long build once the direction is picked.</p>
+</body>
+</html>
