@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>#1106 Manage Advisor Posts shows a different website than View User List</title>
+  <style>
+    body{font:15px/1.55 Inter,Roboto,system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px;color:#2c3e50}
+    a{color:#1976d2}h1{font-size:26px}h2{font-size:20px;margin-top:28px}li{margin:6px 0}
+    .rec{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px 12px}
+    .dc{border:1px solid #dfe5ec;border-radius:8px;padding:12px 14px;margin:12px 0}
+    .dc.r{border-color:#66bb6a;box-shadow:0 0 0 2px #e8f5e9}
+    .dc.warn{border-color:#ffcc80;background:#fffdf7}
+    .dc h3{margin:0 0 4px;font-size:17px}.sc{font-size:13.5px}
+    code{background:#f4f4f5;padding:1px 5px;border-radius:4px;font-size:13px}
+    .note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px}
+    table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+    th,td{border:1px solid #e0e5eb;padding:6px 8px;text-align:left;vertical-align:top}
+    th{background:#f3f6f9}
+  </style>
+</head>
+<body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1106">#1106</a></p>
+<h1>#1106 Manage Advisor Posts shows a different website than View User List</h1>
+<p><b>Problem:</b> for the same advisor, the website under the Advisor column on <b>Manage Advisor Posts</b> can disagree with the website on <b>View User List</b>, and both can disagree with <b>Edit advisor → Website URL</b>. Each screen uses a different field or a different fallback order.</p>
+<p>These mocks use one generic advisor, Jane Advisor, whose three stored websites differ. Every page has a Desktop / 390 toggle, or add <code>&amp;phone=1</code> to any link. Switch the three screens from the top bar, or use <code>&amp;screen=users</code> / <code>&amp;screen=edit</code>.</p>
+
+<div class="note"><b>Jane Advisor’s stored fields (same in every direction).</b>
+<table>
+  <tr><th>Field</th><th>Value</th></tr>
+  <tr><td><code>AdvisorConfigs.wordpressSetup.siteUrl</code> (live site)</td><td>https://janefirm.ca</td></tr>
+  <tr><td><code>AdvisorConfigs.websiteAddress</code> (config website)</td><td>https://old-site.example</td></tr>
+  <tr><td><code>users.profile.websiteAddress</code> (profile website)</td><td>https://profile-site.example</td></tr>
+  <tr><td><code>AdvisorPreferences.sendToWordpressUrl</code></td><td>(empty — used only by the publish-URL helper, not by View User List)</td></tr>
+</table>
+A fourth lookup, <code>resolveAdvisorSiteUrl</code>, also considers <code>sendToWordpressUrl</code> and prefers config website over the live site. That helper builds live publish / white-label URLs. The recommended fix does <b>not</b> change it.
+</div>
+
+<h2>What each screen shows</h2>
+<table>
+  <tr><th>Screen</th><th>Today</th><th>A — single field</th><th>B — shared list fallback (rec.)</th><th>C — fallback + flag</th></tr>
+  <tr><td>Manage Advisor Posts, Advisor column</td><td>old-site.example</td><td>janefirm.ca</td><td>janefirm.ca</td><td>janefirm.ca, plus a mismatch flag</td></tr>
+  <tr><td>View User List, Website (in the Name column)</td><td>https://janefirm.ca</td><td>https://janefirm.ca</td><td>https://janefirm.ca</td><td>https://janefirm.ca, plus a mismatch flag</td></tr>
+  <tr><td>Edit advisor, Website URL</td><td>https://profile-site.example</td><td>https://janefirm.ca (loads and saves the live site)</td><td>https://profile-site.example, plus a read-only “Live site: janefirm.ca” line</td><td>https://profile-site.example, with all three values labeled</td></tr>
+</table>
+
+<p class="rec"><b>Recommended: B, a shared list fallback that already matches View User List.</b> Make Manage Advisor Posts use the same projection View User List already uses: live site, then config website, then profile website. Extract one helper so the two lists cannot drift again. Leave Edit Website URL as the editable profile/config field (today’s save already writes both of those, and does not write the live site). Do not change <code>resolveAdvisorSiteUrl</code>. A is a real choice only if you also want Edit to load and save the live site, which can change where posts publish. C is useful if you want staff to see and clean up mismatches, but it is more than the bug needs.</p>
+
+<h2>Directions</h2>
+<div class="dc">
+  <h3><a href="today.html">Today</a> — the three screens disagree</h3>
+  <p>One-line rule: each screen uses a different field or order, so they can disagree.</p>
+  <div class="sc">
+    <a href="today.html">Manage Advisor Posts</a> ·
+    <a href="today.html?screen=users">View User List</a> ·
+    <a href="today.html?screen=edit">Edit advisor</a> ·
+    <a href="today.html?phone=1">390</a>
+  </div>
+</div>
+<div class="dc warn">
+  <h3><a href="a-single-source.html">A. Single source of truth</a> (not recommended)</h3>
+  <p>One-line rule: all three screens read, and Edit saves, the live site (<code>wordpressSetup.siteUrl</code>), then the config website if there is no live site.</p>
+  <p>This is the parent “single field” option. The code does not cleanly support it: the live site is also the publish URL, and Edit today writes profile and config website only. I do not recommend this unless you explicitly want Website URL to change the live site.</p>
+  <div class="sc">
+    <a href="a-single-source.html">Manage Advisor Posts</a> ·
+    <a href="a-single-source.html?screen=users">View User List</a> ·
+    <a href="a-single-source.html?screen=edit">Edit advisor</a> ·
+    <a href="a-single-source.html?phone=1">390</a>
+  </div>
+</div>
+<div class="dc r">
+  <h3><a href="b-fallback.html">B. Shared list fallback</a> (recommended)</h3>
+  <p>One-line rule: advisor lists show live site, then config website, then profile website. Edit Website URL stays the profile/config field and does not overwrite the live site.</p>
+  <p>When the live site differs, Edit shows a read-only “Live site (shown on advisor lists): janefirm.ca” line under the field. That line can be dropped if you want the smallest change.</p>
+  <div class="sc">
+    <a href="b-fallback.html">Manage Advisor Posts</a> ·
+    <a href="b-fallback.html?screen=users">View User List</a> ·
+    <a href="b-fallback.html?screen=edit">Edit advisor</a> ·
+    <a href="b-fallback.html?phone=1">390</a>
+  </div>
+</div>
+<div class="dc">
+  <h3><a href="c-mismatch.html">C. Shared list value plus a mismatch flag</a></h3>
+  <p>One-line rule: lists show the same value as B, and flag the other stored websites when they differ.</p>
+  <div class="sc">
+    <a href="c-mismatch.html">Manage Advisor Posts</a> ·
+    <a href="c-mismatch.html?screen=users">View User List</a> ·
+    <a href="c-mismatch.html?screen=edit">Edit advisor</a> ·
+    <a href="c-mismatch.html?phone=1">390</a>
+  </div>
+</div>
+
+<p><a href="build-contract.html">Build contract</a> · <a href="build-contract.md">.md</a></p>
+
+<h2>Research (main <code>f0dde4a</code>, read-only clone)</h2>
+<ul>
+  <li><b>View User List</b> (the reference): <code>admin.listAdvisors</code> in <code>server/admin-methods.js</code> L464–468 projects <code>wordpressSetup.siteUrl || config.websiteAddress || profile.websiteAddress</code>. The UI renders <code>user.websiteAddress</code> in <code>imports/ui/AdminUserList.jsx</code> L635–639, L885, L963. On desktop this sits in the “Name / Company / Email / Website” column, not a separate column.</li>
+  <li><b>Manage Advisor Posts</b> (the wrong list): <code>admin.listAdvisorsWithPostActivity</code> at L611–616 sets <code>websiteUrl: resolveAdvisorSiteUrl(...)</code>. That helper (<code>imports/utils/advisorSiteUrl.js</code> L23–30) prefers <code>config.websiteAddress</code> over the live site, then <code>sendToWordpressUrl</code>, then profile. <code>getAdvisorWebsiteLink</code> (L37–51) is used at <code>ManageAdvisorPosts.jsx</code> L1703–1736.</li>
+  <li><b>Edit advisor</b>: load in <code>loadAdvisorDetailsForAdmin</code> L124 is <code>profile.websiteAddress || config.websiteAddress</code> — profile first, and it never considers the live site. The field is <code>AdminUserEdit.jsx</code> L572. Save writes <b>both</b> <code>profile.websiteAddress</code> (L842) and <code>AdvisorConfigs.websiteAddress</code> (L906). It does not write <code>wordpressSetup.siteUrl</code>. The issue text that said “profile only” is incomplete.</li>
+</ul>
+</body>
+</html>

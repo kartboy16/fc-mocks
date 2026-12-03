@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>#1106 Build contract — advisor list website should match View User List</title>
+  <style>
+    body{font:15px/1.55 Inter,Roboto,system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px;color:#2c3e50}
+    a{color:#1976d2}h1{font-size:26px}h2{font-size:20px;margin-top:28px}h3{font-size:16px}
+    code{background:#f4f4f5;padding:1px 5px;border-radius:4px;font-size:13px}
+    pre{background:#f6f8fa;border:1px solid #e0e5eb;border-radius:8px;padding:12px 14px;overflow:auto;font-size:13px}
+    table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+    th,td{border:1px solid #e0e5eb;padding:6px 8px;text-align:left;vertical-align:top}
+    th{background:#f3f6f9}
+    .note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px}
+    .rec{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:10px 12px}
+    li{margin:6px 0}
+  </style>
+</head>
+<body>
+<p><a href="index.html">#1106 hub</a> · <a href="build-contract.md">Markdown</a> · <a href="https://github.com/kartboy16/content-library/issues/1106">#1106</a></p>
+<h1>#1106 Build contract — advisor list website should match View User List</h1>
+<p><strong>Issue:</strong> <a href="https://github.com/kartboy16/content-library/issues/1106">kartboy16/content-library#1106</a><br>
+<strong>Recommended direction:</strong> B (shared list fallback, same order as View User List)<br>
+<strong>Status:</strong> for review. <strong>Not agent-ready.</strong> Soft Dev hold until a direction is picked.<br>
+<strong>Risk:</strong> <code>risk:low</code> for B or C, if the change is limited to the admin <em>list display</em> (the Manage Advisor Posts <code>websiteUrl</code> projection, a shared helper, tests, and an optional Edit helper line). Raise to <code>risk:high</code> if the work also changes <code>resolveAdvisorSiteUrl</code> or publish / white-label URL construction, or if A is picked and Edit starts writing <code>wordpressSetup.siteUrl</code>. Do not include a <code>resolveAdvisorSiteUrl</code> change in a daily low-risk release.<br>
+<strong>Path floors:</strong> this does <strong>not</strong> touch <code>imports/ui/EmailCampaigns/**</code>, so the Oct 31 Email Campaigns UI path floor does not apply.<br>
+<strong>Mocks:</strong> <a href="https://kartboy16.github.io/fc-mocks/1106/">https://kartboy16.github.io/fc-mocks/1106/</a><br>
+<strong>Research:</strong> read-only clone of <code>kartboy16/content-library</code> at <code>origin/main</code> <code>f0dde4a</code> in <code>/tmp/content-library-1106</code>. Never git-wrote in <code>/workspace/content-library</code>.</p>
+
+<h2>1. Problem</h2>
+<p>For the same advisor, the website shown on Manage Advisor Posts can disagree with View User List, and both can disagree with Edit advisor → Website URL. The three admin surfaces do not share one resolver.</p>
+<p>Jane Advisor fixture used in the mocks (generic only):</p>
+<table>
+  <tr><th>Field</th><th>Value</th></tr>
+  <tr><td><code>AdvisorConfigs.wordpressSetup.siteUrl</code> (live site)</td><td><code>https://janefirm.ca</code></td></tr>
+  <tr><td><code>AdvisorConfigs.websiteAddress</code> (config website)</td><td><code>https://old-site.example</code></td></tr>
+  <tr><td><code>Meteor.users.profile.websiteAddress</code> (profile website)</td><td><code>https://profile-site.example</code></td></tr>
+  <tr><td><code>AdvisorPreferences.sendToWordpressUrl</code></td><td>empty</td></tr>
+</table>
+<p>Today that yields:</p>
+<ul>
+  <li>View User List shows <code>https://janefirm.ca</code></li>
+  <li>Manage Advisor Posts shows <code>old-site.example</code></li>
+  <li>Edit advisor → Website URL shows <code>https://profile-site.example</code></li>
+</ul>
+<p>Expected for the bug: Manage Advisor Posts shows the same website as View User List. Whether Edit should join that same source is a product choice (see directions).</p>
+
+<h2>2. Exact sources (file:line on main <code>f0dde4a</code>)</h2>
+<h3>View User List — the reference display</h3>
+<ul>
+  <li>Route: <code>/content-library/admin/users</code></li>
+  <li>UI: <code>imports/ui/AdminUserList.jsx</code>. Heading “View User List” (L781–782). <code>renderWebsite(user.websiteAddress)</code> at L635–639, compact cards at L885, desktop first column at L963. On desktop the website is in the “Name / Company / Email / Website” column, not a separate column.</li>
+  <li>Server: <code>admin.listAdvisors</code> in <code>server/admin-methods.js</code> L464–468:</li>
+</ul>
+<pre>websiteAddress:
+  config?.wordpressSetup?.siteUrl
+  || config?.websiteAddress
+  || p.websiteAddress
+  || ''</pre>
+<p>(<code>p</code> is <code>user.profile</code>. This does not use <code>prefs.sendToWordpressUrl</code>.)</p>
+
+<h3>Manage Advisor Posts — the wrong list</h3>
+<ul>
+  <li>Route: <code>/content-library/admin/advisor-posts</code></li>
+  <li>UI: <code>imports/ui/admin/ManageAdvisorPosts.jsx</code> L1703–1736. The Advisor-column link is built by <code>getAdvisorWebsiteLink(advisor)</code>.</li>
+  <li>Server: <code>admin.listAdvisorsWithPostActivity</code> in <code>server/admin-methods.js</code> L611–616 sets <code>websiteUrl: resolveAdvisorSiteUrl({ config, prefs, profile })</code>.</li>
+  <li><code>resolveAdvisorSiteUrl</code> in <code>imports/utils/advisorSiteUrl.js</code> L23–30:</li>
+</ul>
+<pre>config?.websiteAddress
+|| config?.wordpressSetup?.siteUrl
+|| prefs?.sendToWordpressUrl
+|| profile?.websiteAddress</pre>
+<p><code>getAdvisorWebsiteLink</code> (<code>advisorSiteUrl.js</code> L37–51) then displays <code>advisor.websiteUrl</code> first. So the live site loses to <code>config.websiteAddress</code> on this list, which is the opposite of View User List.</p>
+
+<h3>Edit advisor — a third precedence, and a two-field save</h3>
+<ul>
+  <li>Route: <code>/content-library/admin/users/:userId</code></li>
+  <li>UI: <code>imports/ui/AdminUserEdit.jsx</code>. Heading “Edit advisor” (L445). “Website URL” field is <code>form.websiteAddress</code> at L572, loaded from <code>admin.getAdvisorDetails</code> (L161).</li>
+  <li>Load: <code>loadAdvisorDetailsForAdmin</code> in <code>server/admin-methods.js</code> L124: <code>websiteAddress: p.websiteAddress || config?.websiteAddress || ''</code>. Profile first, and it never considers <code>wordpressSetup.siteUrl</code>.</li>
+  <li>Save: <code>admin.updateAdvisorDetails</code> in <code>server/admin-methods.js</code>. L832 trims <code>payload.websiteAddress</code>. L842 writes <code>profile.websiteAddress</code>. L897–906 also <code>$set</code>s <code>AdvisorConfigs.websiteAddress</code> to the same value. It does <strong>not</strong> write <code>wordpressSetup.siteUrl</code>.</li>
+</ul>
+<p>The issue text that said save writes <code>profile.websiteAddress</code> only is incomplete. A no-op Save on a mismatched advisor will overwrite <code>config.websiteAddress</code> with the loaded profile value. It still will not change the live site, so View User List will keep showing <code>wordpressSetup.siteUrl</code> when that is set.</p>
+
+<h3>Out of scope unless explicitly asked</h3>
+<ul>
+  <li><code>resolveAdvisorSiteUrl</code> itself. It is also used to build live white-label / publish URLs, including Send to multiple advisors. Do not change that helper as part of this display fix.</li>
+  <li>The Send-to-multiple-advisors table from #1090 / #1092. That table has no Website column.</li>
+  <li>Other projections that are not these three screens (for example branding status at L1264, AFA import at L1457).</li>
+</ul>
+
+<h2>3. Directions</h2>
+<div class="rec">
+<h3>B — Shared list fallback (recommended)</h3>
+<p><strong>One-line rule:</strong> Advisor lists show live site, then config website, then profile website. Edit Website URL stays the profile/config field and does not overwrite the live site.</p>
+<ul>
+  <li>Extract a shared <strong>display</strong> helper, for example <code>displayAdvisorWebsiteForAdminList({ config, profile })</code>, with the View User List order: live site, then config website, then profile website. Do not put <code>sendToWordpressUrl</code> in this helper. Do not reuse or rewrite <code>resolveAdvisorSiteUrl</code>.</li>
+  <li><code>admin.listAdvisorsWithPostActivity</code> should set <code>websiteUrl</code> from this helper, not from <code>resolveAdvisorSiteUrl</code>.</li>
+  <li><code>admin.listAdvisors</code> should use the same helper so the inline chain at L464–468 cannot drift again. Display must stay the same as today for View User List.</li>
+  <li><code>getAdvisorWebsiteLink</code> can stay as it is: it already prefers the projected <code>advisor.websiteUrl</code>.</li>
+  <li>Edit load and save stay as they are today (profile first on load; write profile + <code>config.websiteAddress</code>; never write the live site).</li>
+  <li>Recommended small add: when <code>wordpressSetup.siteUrl</code> is set and differs from the Website URL field, show a read-only line under the field: “Live site (shown on advisor lists): &lt;host&gt;.” Drop this line if the smallest possible change is preferred.</li>
+</ul>
+</div>
+<h3>A — Single source of truth (not recommended)</h3>
+<p><strong>One-line rule:</strong> All three screens read, and Edit saves, the live site (<code>wordpressSetup.siteUrl</code>), then the config website if there is no live site.</p>
+<p>The code does not cleanly support a single field. The “correct” list value is already a fallback, and the live site is also the publish URL. Picking A means Edit Website URL loads and saves <code>wordpressSetup.siteUrl</code> when a live site exists, which can change where posts are published. Only build this if that is an explicit product choice. Risk becomes <code>risk:high</code>.</p>
+<h3>C — Shared list value plus a mismatch flag</h3>
+<p><strong>One-line rule:</strong> Lists show the same value as B, and flag the other stored websites when they differ.</p>
+<p>Same helper and list projection as B. On Manage Advisor Posts and View User List, if another stored website differs, show a “Mismatch” chip and the other values (config / profile). On Edit, keep the editable Website URL as the profile/config field, and show labeled live-site and config values with a “These don’t match” notice. More UI than the bug needs; useful if staff should clean up stale fields.</p>
+
+<h2>4. Files to change (B)</h2>
+<ul>
+  <li><code>imports/utils/advisorSiteUrl.js</code> — add the display helper next to, but separate from, <code>resolveAdvisorSiteUrl</code>. Do not change the existing helper’s order.</li>
+  <li><code>server/admin-methods.js</code> — <code>listAdvisorsWithPostActivity</code> (L611–616) and <code>listAdvisors</code> (L464–468) use the new helper.</li>
+  <li><code>tests/advisor-site-url.test.js</code> — today L87 asserts <code>websiteUrl: resolveAdvisorSiteUrl</code> in <code>admin-methods.js</code>. That assertion must change. Add unit cases for the new helper (live site wins over config website; config wins over profile; empty <code>sendToWordpressUrl</code> is ignored).</li>
+  <li><code>imports/ui/AdminUserEdit.jsx</code> — only if the live-site helper line is included.</li>
+  <li>New or extended tests for the two list projections and, if built, the Edit helper line.</li>
+</ul>
+<p>No UI change is required in <code>ManageAdvisorPosts.jsx</code> for B, once <code>websiteUrl</code> is projected correctly.</p>
+
+<h2>5. Migration / backfill</h2>
+<p class="note"><strong>Proposed default: no one-off backfill script.</strong></p>
+<p>B and C are read-time display fixes. Existing mismatched records will start showing the View User List value on Manage Advisor Posts without rewriting stored fields.</p>
+<p>A backfill that copies the live site into <code>config.websiteAddress</code> or <code>profile.websiteAddress</code> would change <code>resolveAdvisorSiteUrl</code> (config website wins) and could change publish / white-label URLs. Do not do that as part of this fix.</p>
+<p>A is the only direction that might need a data migration, and only if Edit is taught to write a different field than it does today.</p>
+
+<h2>6. States</h2>
+<ul>
+  <li>Advisor with all three fields different (Jane Advisor in the mocks): lists agree on the live site after B/C; Edit still shows the profile value (B/C) or the live site (A).</li>
+  <li>Advisor with only a live site: all three screens already agree; no visible change.</li>
+  <li>Advisor with no live site but config and profile different: lists show config website (B/C). Edit still shows profile until the next save, which writes both profile and config.</li>
+  <li>Advisor with no website on any field: no Advisor-column link, same as today (<code>getAdvisorWebsiteLink</code> returns null).</li>
+  <li>After B, a no-op Save on Edit still overwrites <code>config.websiteAddress</code> with the profile value. That does not change the list display while a live site is set. Leave this save behavior unless A is picked.</li>
+</ul>
+
+<h2>7. In scope / out of scope</h2>
+<p><strong>In scope</strong></p>
+<ul>
+  <li>Manage Advisor Posts Advisor-column website.</li>
+  <li>View User List website display staying on the current chain, via the shared helper.</li>
+  <li>Optional Edit helper line or, if C is picked, mismatch flags.</li>
+  <li>Tests and FC Tester coverage of the three admin screens.</li>
+</ul>
+<p><strong>Out of scope</strong></p>
+<ul>
+  <li>Changing <code>resolveAdvisorSiteUrl</code> or any publish / white-label URL construction.</li>
+  <li>The Send-to-multiple-advisors picker table.</li>
+  <li>Writing <code>wordpressSetup.siteUrl</code> from Edit, unless A is picked.</li>
+  <li>A data backfill (see section 5).</li>
+  <li>Search in either list (both already regex <code>profile.websiteAddress</code>; widening search is not part of this bug).</li>
+</ul>
+
+<h2>8. Estimate (real agent time)</h2>
+<p>Includes cloud build, FC Tester on the three admin screens, and a fix loop. Not human days.</p>
+<table>
+  <tr><th>Direction</th><th>Agent time</th></tr>
+  <tr><td><strong>B (recommended)</strong></td><td><strong>2–3.5 hours</strong> (shared helper, two list projections, test update, optional Edit helper line, FC Tester, fix loop). Drop the Edit line and the lower end is about 2 hours.</td></tr>
+  <tr><td>A</td><td>4.5–7 hours (save/load path, publish-URL risk, extra tests, possibly a migration question, heavier FC Tester).</td></tr>
+  <tr><td>C</td><td>3.5–5.5 hours (B, plus mismatch UI on three screens, more Tester cases).</td></tr>
+</table>
+
+<h2>9. Questions, with proposed defaults</h2>
+<ol>
+  <li>Pick A, B, or C? <strong>Default: B.</strong></li>
+  <li>On B, show the read-only “Live site (shown on advisor lists)” line on Edit when it differs from Website URL? <strong>Default: yes.</strong></li>
+  <li>Run a one-off backfill to copy the list value into profile or config? <strong>Default: no</strong> (it can change publish URLs).</li>
+  <li>Change <code>resolveAdvisorSiteUrl</code> so publish URLs use the same order as the lists? <strong>Default: no</strong> — not part of this display fix.</li>
+</ol>
+
+<h2>10. Tester notes</h2>
+<ul>
+  <li>Use a generic advisor whose three website fields differ, as in the mocks. Do not use real client names or domains.</li>
+  <li>Confirm Manage Advisor Posts Advisor-column link matches View User List for that advisor (host may omit the scheme on Manage Advisor Posts, as <code>displayAdvisorSiteUrl</code> already does).</li>
+  <li>Confirm Edit Website URL still shows the profile/config value under B/C, and that Save does not change the live site.</li>
+  <li>Confirm an advisor whose fields already agree is unchanged.</li>
+  <li>Confirm Send to multiple / publish URLs still use <code>resolveAdvisorSiteUrl</code> (config website still wins there).</li>
+  <li>White-label rule: these are admin screens, not client-facing, so the Insights-page host rule does not apply. Still use only generic fixture domains in tests and screenshots.</li>
+</ul>
+</body>
+</html>
