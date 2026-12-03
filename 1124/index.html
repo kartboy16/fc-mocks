@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1124 Auto-capture emailed compliance approvals</title>
+<style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px;color:#1e2a4a}
+a{color:#2b7de9}li{margin:12px 0}h1{font-size:24px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+</style></head><body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1124">#1124</a> · Part 2 of 2 (Part 1: #1125 Central Compliance Log) · related <a href="../873/">#873</a></p>
+<h1>#1124 Auto-capture emailed compliance approvals into the Compliance Log</h1>
+<p class="r"><b>Recommend A.</b> Matched approval emails are recorded automatically (tracking ID in the subject, or the reply thread). Anything we can’t match with confidence, or any decision we can’t read, goes to an admin “Unmatched emails” inbox where staff link it to the advisor and submission in one click. This is the same design as #873 direction A, so both features share one inbox.</p>
+<div class="note">Every direction shows: the saved email on the Compliance Log record (sender, date and time, body, attachments, Export) for the FTT admin and for the advisor; the unmatched admin queue with one-click linking; and Approved / Changes Requested / Declined with timestamps, how a reply is read, how staff correct it, and the audit trail. Switch <b>View as</b> and <b>State</b> (normal, loading, empty, error) in the bar at the top of each mock. Fixtures are generic (Jane Advisor, John Sample, Your Firm Name, example.com). Nothing is sent. The Compliance Log look follows the Part 1 mockups (white collapsible sidebar, blue accents); Part 1 isn’t built yet, so this is a stand-in. Dashed amber text marks placeholder copy that still needs approval.</div>
+<ul>
+<li><a href="a-auto-match.html"><b>A. Auto-match + unmatched inbox (recommended)</b></a><br><span class="sub">Match on the tracking ID in the subject or the reply thread; staff only touch the leftovers.</span><br>
+  <a href="a-auto-match.html?open=L-1041&tab=mail">Admin: saved email</a> ·
+  <a href="a-auto-match.html?role=advisor&open=L-1041&tab=mail">Advisor: saved email</a> ·
+  <a href="a-auto-match.html?v=queue&q=q1">Unmatched inbox</a> ·
+  <a href="a-auto-match.html?v=queue&q=q2">ambiguous forward</a> ·
+  <a href="a-auto-match.html?v=queue&q=q3">unknown sender</a> ·
+  <a href="a-auto-match.html?open=L-1043&tab=tl">correction + audit trail</a> ·
+  <a href="a-auto-match.html?open=L-1046&tab=mail">attachment too large</a> ·
+  <a href="a-auto-match.html?open=L-1043&tab=mail">attachment missing</a> ·
+  <a href="a-auto-match.html?v=queue&qtab=dup&q=q4">duplicate</a> ·
+  <a href="a-auto-match.html?v=queue&state=empty">empty</a> ·
+  <a href="a-auto-match.html?v=queue&state=loading">loading</a> ·
+  <a href="a-auto-match.html?v=queue&state=error">error</a> ·
+  <a href="a-auto-match.html?phone=1&v=queue&q=q1">phone</a></li>
+<li><a href="b-confirm-all.html"><b>B. Confirm every capture</b></a><br><span class="sub">Safest: a person confirms every match before anything is written to the log. More staff clicks.</span><br>
+  <a href="b-confirm-all.html?v=queue&q=q5">Capture review (to confirm)</a> ·
+  <a href="b-confirm-all.html?v=queue&q=q2&qtab=needs">unmatched</a> ·
+  <a href="b-confirm-all.html?open=L-1046">log row waiting for confirmation</a> ·
+  <a href="b-confirm-all.html?role=advisor&open=L-1041&tab=mail">advisor: saved email</a> ·
+  <a href="b-confirm-all.html?phone=1&v=queue&q=q5">phone</a></li>
+<li><a href="c-reply-address.html"><b>C. Reply address per submission</b></a><br><span class="sub">Each submission gets its own reply-to address; advisors get a forwarding address. Fewer leftovers, but needs new inbound mail setup.</span><br>
+  <a href="c-reply-address.html?v=addr">Approval addresses</a> ·
+  <a href="c-reply-address.html?v=queue&q=q2">forwarded to the shared inbox</a> ·
+  <a href="c-reply-address.html?role=advisor">advisor page with forwarding address</a> ·
+  <a href="c-reply-address.html?open=L-1041&tab=mail">saved email</a> ·
+  <a href="c-reply-address.html?phone=1&v=queue&q=q1">phone</a></li>
+<li><a href="build-contract.html">Build contract</a> · <a href="build-contract.md">.md</a></li>
+</ul>
+</body></html>

@@ -1,0 +1,208 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1124 build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#1e2a4a}table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left}th{background:#f3f7fc}code{background:#f3f6fa;padding:1px 5px;border-radius:4px;font-size:13px}a{color:#2b7de9}</style></head><body><p><a href="./">← #1124 mocks</a></p><h1>#1124 Auto-capture emailed compliance approvals into the Compliance Log (Part 2 of 2)</h1>
+<p><strong>Status:</strong> Published at https://kartboy16.github.io/fc-mocks/1124/. Not agent-ready. Soft Dev hold until Alex picks a direction.
+<strong>Track:</strong> staging (PR target <code>staging</code> only). <strong>Expected risk:</strong> <code>risk:high</code>.
+<strong>Depends on:</strong> Part 1, #1125 Central Compliance Log. #1125 has no mock or code yet (no <code>fc-mocks/1125</code>, no log collection in the repo). This mock uses a white collapsible sidebar with blue accents, as the issue describes the three approved Part 1 mockups, but the Part 1 Drive files were not viewable here, so the shell is a stand-in. Re-check the look against them before building. 1124 should build on top of 1125, or the two should share one PR series.
+<strong>Overlaps:</strong> #873 (Gmail-reply matching for email campaigns). Recommended direction A here is the same design as #873 A, so both write to one inbox and one log. Build the capture pipeline once.</p>
+<h2>Sources (read-only clone of the repo at 9efd373, Dec 3)</h2>
+<p><strong>What exists today</strong>
+- Website post compliance email: <code>server/website-compliance-pdf.js</code>. Subject is built at line 445 as <code>Compliance: &lt;post name&gt; [ADV&lt;advisorId&gt;-HTML-&lt;queueId or postId&gt;]</code>. Sent through <code>notificationService.sendEmailViaElasticEmail</code> (<code>imports/api/notificationService.js</code>, line 118, supports attachments). Sender and Reply-To come from <code>resolveWebsiteComplianceSender</code> in <code>imports/utils/resolveComplianceFrom.js</code> (<code>DEFAULT_COMPLIANCE_FROM_EMAIL</code>, the shared compliance mailbox). Send state is stamped on <code>WebsitePostQueue</code> (<code>compliancePdf*</code> fields, <code>imports/collections/website_post_queue.js</code>). This is the only send that carries a tracking ID.
+- Email campaign compliance emails, Mailchimp path: <code>server/mailchimp/campaigns-methods.js</code> (line ~486) and <code>server/mailchimp/pipeline-runners.js</code> (line ~161). Subject is <code>[Compliance Review] &lt;campaign subject&gt;</code> (<code>COMPLIANCE_EMAIL_SUBJECT_PREFIX</code>, <code>server/mailchimp/html-messages.js</code> line 11). <strong>No tracking ID.</strong> History is stamped by <code>server/mailchimp/compliance-email-stamp.js</code> (<code>complianceEmailSendHistory</code>).
+- Email campaign compliance copy, SES path: <code>server/ses-methods.js</code> (~lines 540–610). Sent from the ops sender with <code>campaign.subject</code>, <strong>no tracking ID</strong>. Stamps <code>complianceCopySentAt</code> and <code>complianceCopyMessageId</code>. <code>complianceStatus</code> is <code>pending</code> or <code>approved</code> with <code>complianceConfirmedAt</code> (lines ~954–961, ~2008–2011); the Mailchimp equivalent is at <code>server/mailchimp/campaigns-methods.js</code> ~279–293.
+- Review links and the scanner-safe rule: <code>server/approval-link.js</code>, <code>server/api/ses-campaign-approval.js</code> (GET opens the page, Approve and Decline are POSTs), <code>server/ses-email-link-approval.js</code>, <code>imports/collections/approval_link_tokens.js</code>. These are advisor approvals, not compliance replies. #1125 adds compliance review links.
+- External compliance (Red Oak) attestation, a separate path (#127): <code>server/external-compliance-methods.js</code>, <code>imports/utils/externalComplianceAttestation.js</code>, <code>server/compliance-gate.js</code>, <code>imports/utils/complianceMode.js</code>. Out of scope here.
+- Inbound-like and storage building blocks: webhook route pattern in <code>server/api/ses-sns-webhook.js</code> (outbound events only); <code>WebApp.connectHandlers</code> in <code>server/main.js</code>; shared GridFS in <code>server/shared-mongo.js</code> (<code>getSharedGridFsBucket</code>) and <code>server/content-gridfs.js</code>; audit pattern in <code>imports/features/private-media/server/collection.js</code>.</p>
+<p><strong>What does not exist yet (flagged)</strong>
+1. <strong>Any inbound email handling.</strong> The old Mailgun inbound and webhook imports are commented out as ARCHIVED (<code>server/main.js</code> lines 57–60). Nothing reads replies to the compliance mailbox. #873 assumes this is an ops bot reading Gmail; that is undecided (question 1).
+2. <strong>A Compliance Log collection</strong> (Part 1). Nothing named like it in the repo.
+3. <strong>A stored-email record</strong> (headers, body, attachments) and attachment storage for inbound mail.
+4. <strong>A tracking ID on campaign compliance emails</strong> (Mailchimp and SES) and on advisor-uploaded content. I did not find a compliance send path for advisor-uploaded content in the code, so the <code>UPL</code> tag in the mock is a stand-in. Confirm where that send lives before building.
+5. <strong>A dedicated compliance-log forwarding address.</strong> The issue mentions one; no config or address exists.
+6. <strong>A decision reader</strong> (Approved / Changes Requested / Declined), an <strong>unmatched queue</strong>, and an <strong>audit trail for corrections</strong>.
+7. <strong>An inbound attachment size limit.</strong> The only size constant found is <code>EMAIL_IMAGE_MAX_BYTES</code> (5 MB, images, unrelated).</p>
+<h2>Recommendation</h2>
+<p><strong>A. Auto-match with an unmatched admin inbox.</strong> Matches on the tracking ID in the subject or the reply thread headers (<code>In-Reply-To</code> / <code>References</code> against the Message-ID of the sent compliance email) and only when the sender is a listed compliance contact for that submission and the reading is high confidence. Anything else goes to the inbox. This is the issue’s acceptance wording (“ambiguous replies go to the unmatched queue rather than guessing”) and it is #873 A.</p>
+<p><strong>B</strong> is the safer fork: every capture waits for a staff confirm before anything is written. Best if compliance is nervous about misfiles; costs staff time on every reply.
+<strong>C</strong> gives each submission its own reply-to address and each advisor a forwarding address, so fewer emails are left unmatched, but it needs wildcard inbound routing and changes Reply-To on three send paths. Biggest build and the most new setup.</p>
+<h2>Screens (all three directions)</h2>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compliance Log list (admin and advisor)</td>
+<td>Part 1 list. Adds paperclip count of saved emails. Admin sees all advisors; advisor sees only their own (server-side scoped). Paged and capped, 25 per page, field projection.</td>
+</tr>
+<tr>
+<td>Record drawer, Recipients tab</td>
+<td>Per recipient: decision chip, timestamp, source (saved email, review page, email linked by staff). Admin: <strong>Change decision</strong>. Advisor: “Ask staff to review” (placeholder). Submission status rollup.</td>
+</tr>
+<tr>
+<td>Record drawer, Saved emails tab</td>
+<td>From, to, received time, decision and how it was read, admin-only “Matched by” and headers, full body (reply text highlighted), attachments, <strong>Export</strong> (PDF, .eml, all as .zip). Picker when a record has more than one email.</td>
+</tr>
+<tr>
+<td>Record drawer, Audit trail tab</td>
+<td>Sent, captured, matched, read, linked, corrected, with reason. Corrections add lines; the original reading and the email are never overwritten.</td>
+</tr>
+<tr>
+<td>Unmatched emails (A, C) / Capture review (B)</td>
+<td>Admin only. List (tabs, search, paging) plus detail: email preview, why it is here, how it was read, decision picker, suggested advisor-and-submission matches with percent and reason, search, <strong>Link and record</strong> (one click, with Undo), <strong>Not a compliance reply</strong>. After linking: confirmation with “View in Compliance Log” and “See what the advisor sees”.</td>
+</tr>
+<tr>
+<td>Approval addresses (C only)</td>
+<td>Admin list of each submission’s reply address and each advisor’s forwarding address.</td>
+</tr>
+<tr>
+<td>Advisor forwarding note</td>
+<td>A: shared forwarding address. C: the advisor’s own address.</td>
+</tr>
+</tbody>
+</table>
+<h2>States</h2>
+<ul>
+<li><strong>Decision:</strong> Approved, Changes Requested, Declined, Awaiting. B adds “Reply received, to confirm”. Queue-only: Decision unclear (never guessed).</li>
+<li><strong>List and queue:</strong> normal, loading (skeleton), empty (“all caught up” and “no submissions yet”), error (retry).</li>
+<li><strong>Email:</strong> attachment stored; attachment too large (body saved, attachment not, flagged); mentions an attachment but none arrived; duplicate (same Message-ID, first copy kept, shown under Duplicates); reply from an unknown sender (tracking ID or token matches, sender is not a listed contact: goes to the queue, linking adds an “Unlisted sender” row that does <strong>not</strong> change the submission status); forwarded by the advisor; automatic reply (dismissed).</li>
+<li><strong>Roles:</strong> admin sees match method, headers, Change decision, queue. Advisor sees their own records, the email, attachments, Export. Advisor never sees other advisors’ emails or the queue.</li>
+<li><strong>After linking:</strong> the record shows the email and the decision right away; the advisor sees it on their Compliance page. Undo restores the record and puts the email back in the queue. The advisor is not emailed (question 8).</li>
+</ul>
+<h2>How an emailed reply becomes a decision (all directions)</h2>
+<ol>
+<li>Capture the full message: headers, text and HTML body, attachments (up to the limit), Message-ID, received time.</li>
+<li>Dedupe on Message-ID. Keep the first copy.</li>
+<li>Match (differs by direction, see below). Must also pass: sender is a listed compliance contact for that submission, otherwise → queue as “Unknown sender”.</li>
+<li>Read the decision from the <strong>new</strong> reply text only (strip quoted history and signatures). The mock shows a wrong read (a quoted “Approved”) and the staff fix.</li>
+<li>Auto-record only when match and reading are both at or above the threshold (placeholder 90%). Else → queue.</li>
+<li>Never act from an email link: nothing in the capture path follows a link or clicks anything (scanner-safe rule).</li>
+<li>Alert (admin Slack or email, per issue): advisor name and email, submission id and name, status. Wording is a placeholder.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>A (recommended)</th>
+<th>B</th>
+<th>C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Match on</td>
+<td>Tracking ID in subject, reply thread</td>
+<td>Same as A, but staff confirm every match</td>
+<td>Reply-to address token per submission; advisor forwarding address</td>
+</tr>
+<tr>
+<td>Written to the log</td>
+<td>Automatically if matched and high confidence</td>
+<td>Only after staff confirm</td>
+<td>Automatically if the address token matches</td>
+</tr>
+<tr>
+<td>Queue holds</td>
+<td>No ID, unclear reading, unknown sender, forwards</td>
+<td>Everything captured</td>
+<td>Mail to the shared inbox, forwards without a token, unknown sender</td>
+</tr>
+<tr>
+<td>Needs on the send side</td>
+<td>Add a tracking ID to campaign and uploaded-content compliance emails</td>
+<td>Same as A</td>
+<td>Per-submission Reply-To on all three send paths, wildcard inbound routing</td>
+</tr>
+</tbody>
+</table>
+<h2>Data model (proposed)</h2>
+<ul>
+<li><code>ComplianceEmails</code> (one per captured email): <code>_id</code>, <code>messageId</code> (unique index), <code>receivedAt</code>, <code>fromName</code>, <code>fromEmail</code>, <code>to</code>, <code>subject</code>, <code>headersRaw</code>, <code>bodyText</code>, <code>bodyHtml</code>, <code>attachments[]</code> (<code>name</code>, <code>size</code>, <code>contentType</code>, <code>storageId</code> or null, <code>status</code>: stored / too_large / missing), <code>mentionsAttachment</code>, <code>status</code> (matched / unmatched / pending_confirm / duplicate / dismissed / linked), <code>matchedLogId</code>, <code>matchedRecipientEmail</code>, <code>matchMethod</code> (tracking_id / thread / reply_address / forward_address / staff), <code>matchScore</code>, <code>reading</code> (<code>decision</code>, <code>confidence</code>, <code>evidence</code>), <code>dismissedBy</code>, <code>dismissedAt</code>.</li>
+<li>Compliance Log record (Part 1): per recipient add <code>decision</code>, <code>decidedAt</code>, <code>source</code> (email / review_link / upload / staff_link), <code>emailId</code>, and an append-only <code>audit[]</code> (<code>at</code>, <code>actor</code>, <code>action</code>, <code>from</code>, <code>to</code>, <code>reason</code>).</li>
+<li>Direction C only: <code>ApprovalAddresses</code> (<code>logId</code>, <code>token</code>, unique) and per-advisor forwarding token.</li>
+<li>Indexes: <code>messageId</code> unique; <code>status + receivedAt</code> for the queue; <code>advisorId</code> on the log for scoping. Admin lists use <code>limit</code>, <code>skip</code>, and field projection. Never publish the whole queue.</li>
+<li>Retention: no TTL on emails, attachments or audit lines (7-year dealer audit records, per the issue).</li>
+</ul>
+<h2>In scope</h2>
+<p>Capturing and storing replies and attachments; matching; decision reading; unmatched admin queue and one-click linking; saved-email view and export for admin and owning advisor; correction with audit trail; the states above; 1280 and 390 layouts; tests on test accounts only; staging first.</p>
+<h2>Out of scope</h2>
+<p>Mailbox provisioning, DNS/MX and the inbound provider account (ops); the Part 1 log itself (#1125); #873’s Slack line unless Alex wants it merged in; Red Oak / external attestation (#127); sending any email to compliance contacts during tests; changing who receives compliance emails or when they are sent; writing compliance or legal wording.</p>
+<h2>Copy placeholders (all marked with a dashed amber underline in the mock)</h2>
+<p>Nothing below is approved wording. Compliance or Alex must approve it.
+- Empty states (log, queue, saved emails) and error text.
+- Advisor-facing: “Reply received · being checked” (B), “Ask staff to review”, forwarding-address note and address, “Resend a smaller file”, missing-attachment text, whether the advisor is emailed on capture.
+- Rollup rule text under the status chip.
+- The “6 emails were recorded automatically today” summary line.
+- Unlisted-sender rule text.
+- The word lists or rules the decision reader uses (“approved”, “please change”, “cannot approve”). Compliance should approve these, not an agent.
+- Auto-record threshold (90%) and attachment size limit (25 MB).
+- Admin alert wording.</p>
+<h2>Retention and privacy questions</h2>
+<ul>
+<li>Emails can hold client names, account numbers or personal data in the body or attachments. Do we redact, or restrict to admin and owning advisor only (the issue says the latter)?</li>
+<li>Do dismissed and unmatched emails count as compliance records (kept 7 years) or can they be purged after a shorter time?</li>
+<li>Can an advisor delete or hide a saved email? Proposed: no.</li>
+<li>Are raw headers shown to advisors? Proposed: admin sees them in the UI; the advisor’s .eml export includes them.</li>
+<li>Where do stored attachments live and are they encrypted at rest? (Shared GridFS is the candidate.)</li>
+<li>Is the dealer’s email thread forwarded by an advisor their own record, or do we need the dealer’s consent to store it?</li>
+</ul>
+<h2>Risk</h2>
+<p>Expected <strong><code>risk:high</code></strong> (the issue label guess): inbound email processing, compliance records, attachments, a new public-facing inbound route. Likely path floors (not checked against the live policy): <code>server/website-compliance-pdf.js</code>, <code>server/mailchimp/*</code>, <code>server/ses-methods.js</code>, a new <code>server/api/*</code> inbound route, new collections under <code>imports/collections</code>. Treat any of those as high. Alex merges to main after the staging FC Tester gate. No live compliance emails to real dealer addresses in tests.</p>
+<h2>Agent-time estimate (real agent hours, cloud build + FC Tester + fix loop)</h2>
+<p>Assumes #1125 (log collection and drawer) is already built. If not, add that work. The inbound provider account, MX and mailbox are an ops task and are not in these numbers.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>A (recommended)</th>
+<th>B</th>
+<th>C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cloud build (inbound endpoint, parser and matcher, decision reader, storage, queue UI, saved-email tab, export, audit, tracking ID on all send paths, tests)</td>
+<td>14–22 h</td>
+<td>13–20 h</td>
+<td>19–29 h</td>
+</tr>
+<tr>
+<td>FC Tester (every state above, role scoping, scanner-safe check, 1280 and 390, test accounts)</td>
+<td>5–8 h</td>
+<td>5–8 h</td>
+<td>6–9 h</td>
+</tr>
+<tr>
+<td>Fix loop</td>
+<td>3–5 h</td>
+<td>3–5 h</td>
+<td>4–6 h</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>22–35 h</strong></td>
+<td><strong>21–33 h</strong></td>
+<td><strong>29–44 h</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Suggested slicing for A: slice 1 (inbound endpoint, matching, storage, saved-email tab, export) about 12–18 h; slice 2 (unmatched queue, linking, corrections, audit) about 10–17 h.</p>
+<h2>Questions for Alex (proposed defaults)</h2>
+<ol>
+<li>Where does the mailbox reading live: an inbound webhook in this app, or the ops bot from #873? Default: an inbound webhook endpoint in the app (storage and audit stay in one place); ops picks the provider that posts raw mail to it.</li>
+<li>Direction? Default: A.</li>
+<li>Auto-record threshold and rule? Default: 90% or more, sender must be a listed compliance contact, reading from the new reply text only.</li>
+<li>Ambiguous or mixed replies? Default: queue, never guess (matches the issue).</li>
+<li>Attachment limit? Default: 25 MB per email; over that, save the body and flag the attachment.</li>
+<li>Reply from a sender who is not a listed contact? Default: queue; linking adds an “Unlisted sender” row that does not change the status.</li>
+<li>Two sources disagree (review-link click and an email)? Default: the latest decision per recipient wins; both stay in the audit trail.</li>
+<li>Email the advisor when a reply is captured? Default: no.</li>
+<li>Submission status rollup? Default: any Declined → Declined; else any Changes → Changes Requested; else all Approved → Approved; else Awaiting.</li>
+<li>Can advisors see the matched-by method and headers? Default: no in the screen; yes inside their .eml export.</li>
+<li>Who approves the decision-reader word list? Default: compliance, before build.</li>
+<li>Merge the capture pipeline with #873 (one inbox, one log)? Default: yes.</li>
+<li>Which compliance send for advisor-uploaded content gets the tracking ID? Default: confirm the code path first.</li>
+<li>Forwarding address name and domain? Default: placeholder <code>compliance-log@example.com</code> until chosen.</li>
+<li>Timezone on timestamps? Default: Pacific, as in Part 1.</li>
+</ol></body></html>
