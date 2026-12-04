@@ -1,0 +1,275 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1144 build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#1e2a4a}table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left}th{background:#f3f7fc}code{background:#f3f6fa;padding:1px 5px;border-radius:4px;font-size:13px}a{color:#2b7de9}</style></head><body><p><a href="./">← #1144 mocks</a></p><h1>#1144 Email campaigns: Declined chip, Don't approve in approval/reminder emails, and what is already built</h1>
+<p><strong>Status:</strong> Published at https://kartboy16.github.io/fc-mocks/1144/. Not agent-ready. Soft Dev hold until Alex or the reporter picks a direction.
+<strong>Track:</strong> staging (PR target <code>staging</code> only, as the issue says). <strong>Risk:</strong> <code>risk:high</code> (Email Campaigns UI and email sending). PR opened by <code>ftt-dev-bot</code>; Alex merges to main. Do not add the agent-ready label until a direction is picked.
+<strong>Related:</strong> #909 (staff decline in the Approval email dialog, already on staging), #389 (decline so reminders stop), #1107 (one-time approve link states), #873 / #1124 (logging emailed decisions), #416.</p>
+<h2>Read this first: most of ask 1 and part of ask 2 already exist on staging</h2>
+<p>I read two read-only clones of <code>kartboy16/content-library</code>: <code>main</code> at 25956ea and <code>staging</code> at 9a87f55 (Dec 3). The issue text describes <code>main</code>. <code>staging</code> is ahead:</p>
+<table>
+<thead>
+<tr>
+<th>Ask in the issue</th>
+<th>On <code>main</code> (production)</th>
+<th>On <code>staging</code></th>
+<th>Left to build</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Staff action in the Approval email dialog, optional note, stops reminders</td>
+<td>Not there</td>
+<td><strong>Built (#909).</strong> "Decline request" button for admin or "Log in as" support, confirm step ("Decline this approval request?"), "Reason (optional)", red banner, "Declined by Jane Admin (admin) · date", "Undo decline", reminder switch locked off</td>
+<td>Nothing required. Optional rename to "Mark declined"</td>
+</tr>
+<tr>
+<td>2. Declined chip in the approval column</td>
+<td>Not there (list shows "Sent")</td>
+<td>Chip label <strong>Declined</strong> exists, but it renders <strong>amber</strong> (same colour as "Not sent"), with no who/when</td>
+<td>Red outlined chip, "by staff / by advisor · date" caption, richer tooltip</td>
+</tr>
+<tr>
+<td>3. Don't approve in approval and reminder emails</td>
+<td>Not there</td>
+<td><strong>Not there.</strong> <code>buildApprovalEmailBannerHtml</code> already declares a <code>declineUrl</code> parameter but never uses it, and <code>sendCampaignApprovalEmailInternal</code> never passes one</td>
+<td><strong>The real build</strong></td>
+</tr>
+<tr>
+<td>4. Undo, already-declined link</td>
+<td>Landing page decline only, no undo</td>
+<td>Staff undo any time (built); advisor in-app undo window 10 s (built); link pages have gaps listed below</td>
+<td>Decide and fix the link-page states</td>
+</tr>
+</tbody>
+</table>
+<p>So the reported event (advisor replies "Decline please", staff can only switch reminders off) matches <strong>production today</strong>. Staging already fixes the staff side; shipping #909 to main is a separate release question (Question 1 below).</p>
+<h2>Sources (verified by reading; nothing was run)</h2>
+<p><strong>Staging 9a87f55</strong>
+- <code>imports/ui/EmailCampaigns/ApprovalEmailDialog.jsx</code>: <code>handleDeclineRequest</code> and <code>handleUndoDecline</code> call <code>emailCampaigns.decideAdvisorApproval</code> with <code>viaApprovalModal: true</code>; banner <code>data-testid="declined-banner"</code>; footer "Undo decline"; <code>isAdminActor</code> comes from <code>userRoles.isAdmin</code> or an impersonation session.
+- <code>imports/utils/approvalDeclineRequest.js</code>: <code>DECLINE_COPY</code>, <code>canShowDeclineRequest</code> (SES only, admin or support actor only, pending only), <code>canShowUndoDecline</code>, <code>formatDeclinedByLine</code>.
+- <code>imports/utils/advisorThenCompliance.js</code>: <code>applyAdvisorDecline</code> sets <code>advisorApprovalStatus: 'declined'</code>, <code>declinedByAdvisorAt</code>, <code>declinedByAdvisorBy</code>, <code>declinedByAdvisorByName</code>, <code>declinedByAdvisorByRole</code>, <code>declinedByAdvisorReason</code>, <code>declinedNote</code>, <code>approvalAutoResendDisabled: true</code>, and <code>declinedUndoAnytime: true</code> when from the dialog; <code>applyUndoDecline</code> (admin undo any time, reminders stay off); <code>applyAdvisorApprove</code> refuses a declined campaign unless inside <code>advisorDeclineUndoUntil</code>; <code>ADVISOR_DECLINE_UNDO_MS</code> is 10 s.
+- <code>server/advisor-then-compliance.js</code>: <code>emailCampaigns.decideAdvisorApproval</code>, <code>resolveDecisionActor</code>, <code>notifyFttAdvisorDecline</code> (Slack text includes advisor name, subject, who, via, IP/UA, note, deep link).
+- <code>imports/ui/EmailCampaigns/SESCampaignsList.jsx</code>: <code>getApprovalLabel</code> (about line 1761) returns <code>{ label: 'Declined', tooltip: reason or 'Reminders stopped' }</code> with no <code>color</code>; the chip colour ternary (about line 2035) only maps the label <code>'Declined by advisor'</code> to error, so plain <code>Declined</code> falls through to <code>warning</code> (amber).
+- <code>imports/utils/sesFromEmail.js</code> <code>buildApprovalEmailBannerHtml</code>: one green "Review &amp; approve" button, the line "Opens a page where you click Approve to finish. Nothing is approved until then.", and the expiry line. <code>declineUrl</code> is in the signature (line ~112) and unused. <code>server/ses-methods.js</code> (<code>sendCampaignApprovalEmailInternal</code>, <code>isReminder</code> branch) builds <code>approveUrl</code> with <code>buildActionUrl(...)</code> and passes no decline URL. Reminders use the same builder, so one change covers both emails.
+- <code>server/api/ses-campaign-approval.js</code> + <code>imports/utils/emailActionConfirmPages.js</code>: the landing page already has Approve campaign and <strong>Don't approve</strong> buttons and an optional note; GET/HEAD never write; decisions are POSTs with CSRF and a single-use hashed token. <code>actionForms</code> has a <code>declineOpen</code> flag, but <code>renderEmailActionConfirmPage</code> always passes <code>declineOpen: false</code>.
+- <code>server/ses-email-link-approval.js</code> <code>decideSesCampaignFromEmailLink</code> is the landing-page write (unchanged between main and staging). It is a <strong>separate code path</strong> from <code>decideEmailAdvisorApproval</code>.
+- Schedulers: <code>server/ses-campaign-scheduler.js</code> skips <code>advisorApprovalStatus: 'declined'</code> and <code>declinedByAdvisorAt</code> rows; <code>server/ses-approval-email-reminder-scheduler.js</code> excludes declined rows and calls <code>remindersShouldStop</code>.
+- <code>ses.duplicateCampaign</code> (read on main) copies none of the decline fields, so "duplicate to start over" is safe.</p>
+<p><strong>Main 25956ea:</strong> has the landing-page decline and the scheduler guards, but none of <code>approvalDeclineRequest.js</code>, the dialog decline UI, or a Declined chip.</p>
+<p><strong>Mailchimp:</strong> its approval email already has a "Decline" link to its landing page (<code>server/mailchimp/html-messages.js</code>, <code>declineUrl</code> built with <code>APPROVAL_SEND_INTENT_DONT_SEND</code>), so this proposal gives SES the same idea. Mailchimp is out of scope.</p>
+<h2>Gaps found in the existing code (these shape the directions)</h2>
+<ol>
+<li><strong>Send now is not guarded.</strong> The decline check lives only in the scheduler (<code>checkScheduledCampaignGate</code>). <code>ses.sendCampaign</code> with no cool-down goes straight to <code>doSendSESCampaign</code>, which only checks compliance. The client approval gate (type APPROVED, stored as <code>approvalOverrideAt</code>) is built for unapproved campaigns, and a declined campaign is also unapproved, so it very likely offers the same override. So a declined campaign can probably still be sent by hand. (Read only; not run, so confirm in staging before building.)</li>
+<li><strong>Approve overrides a decline on the link path.</strong> <code>sesApproveSelector</code> in <code>ses-email-link-approval.js</code> matches declined campaigns, so a stale open tab can approve after a decline. The in-app path (<code>applyAdvisorApprove</code>) refuses. The two paths disagree.</li>
+<li><strong>Decline overrides an approval on the link path.</strong> <code>sesDeclineSelector</code> does not exclude approved campaigns, so a stale tab can flip an approved, unsent campaign to declined and set <code>approved: false</code>.</li>
+<li><strong>A used link shows "Already approved".</strong> <code>pageStateForCampaign</code> maps <code>tokenStatus === 'used'</code> to the "Already approved" page even when nothing was approved (for example after a staff undo of a link-made decline).</li>
+<li><strong>Landing decline does not set <code>approvalAutoResendDisabled</code> or the name/role fields.</strong> Reminders still stop because the scheduler checks decline, but the audit fields differ from a dialog decline.</li>
+<li><strong>The Declined chip is amber</strong> (above).</li>
+<li><strong>Staging reuses the landing "Not approved" copy for staff declines</strong>: "We've let our team know" is odd when our team did it.</li>
+</ol>
+<h2>Recommendation</h2>
+<p><strong>A. Quiet link next to Approve, staff-only undo.</strong> Add a plain "Don't approve" text link beside the "Review &amp; approve" button in the approval email and every reminder. It opens the same landing page with the note box already open; the decline needs a click on that page's Don't approve button (POST). Chip goes red with who and when. After a decline the link page is final for the advisor; staff can undo from the dialog (built). It is the smallest build, matches how Alex framed the scanner rule, and keeps the existing, tested #909 flow as the only undo.</p>
+<p><strong>B. Two equal buttons, advisor can change their mind.</strong> Same email, but "Don't approve" is a button the same size as Approve. After declining, the landing page offers "Approve campaign" until the campaign sends. More forgiving for a mis-click; weaker audit story and one more state to test.</p>
+<p><strong>C. Own decline page, staff-only undo.</strong> The link opens a decline-only page (reason box, one big Don't approve button, a small "review and approve instead" link) so there is no Approve button next to it. Safest against mis-clicks, one more page to build and keep in sync.</p>
+<h2>What the mock shows</h2>
+<p>All three directions share the dialog (shown exactly as built on staging) and the chip proposal. They differ in the emails and link pages.</p>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>Where</th>
+<th>A</th>
+<th>B</th>
+<th>C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Campaigns list</td>
+<td><code>SESCampaignsList.jsx</code></td>
+<td>Red outlined <strong>Declined</strong> chip, caption "by staff · Dec 4" or "by advisor · Dec 4", tooltip with who, when, reason, "Reminders stopped"; Send arrow disabled on declined rows</td>
+<td>same</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Approval email dialog</td>
+<td><code>ApprovalEmailDialog.jsx</code></td>
+<td>As built (#909)</td>
+<td>same</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Approval email and reminder email</td>
+<td><code>sesFromEmail.js</code></td>
+<td>Green button + text link "Don't approve"</td>
+<td>Green button + outlined button</td>
+<td>Same as A</td>
+</tr>
+<tr>
+<td>Landing page (link)</td>
+<td><code>emailActionConfirmPages.js</code></td>
+<td>Existing page; "Don't approve" link opens it with the note box open</td>
+<td>same as A</td>
+<td>Don't approve link opens a decline-only page</td>
+</tr>
+<tr>
+<td>After a decline</td>
+<td>same page</td>
+<td>"Not approved", no buttons</td>
+<td>"Not approved" + "Changed your mind? Approve campaign"</td>
+<td>"Not approved", no buttons</td>
+</tr>
+<tr>
+<td>Link opened after a decline</td>
+<td>same page</td>
+<td>"Not approved" with who/when, no buttons</td>
+<td>Same + Approve button until sent</td>
+<td>Same as A</td>
+</tr>
+<tr>
+<td>Decline link after approval</td>
+<td>same page</td>
+<td>"Already approved, too late to decline here"</td>
+<td>same</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Link already used (not approved)</td>
+<td>same page</td>
+<td>"This link was already used" (fixes gap 4)</td>
+<td>same</td>
+<td>same</td>
+</tr>
+</tbody>
+</table>
+<h2>States</h2>
+<ul>
+<li><strong>Campaigns list:</strong> normal, loading (skeleton rows), empty, error (alert). Chip toggle shows today's amber chip next to the proposal.</li>
+<li><strong>Dialog:</strong> pending, confirm decline, saving, decline error ("Could not decline this request. Nothing was changed."), declined (banner, who/when, reminders locked off), undone (reminders stay off hint), approved (no decline controls), viewing as advisor (no Decline request or Undo decline).</li>
+<li><strong>Link page:</strong> confirm, just declined, just approved, link after decline, decline link after approve, link already used, expired, error, already sent.</li>
+<li><strong>Phone (390):</strong> list scrolls sideways, dialog goes full screen with stacked buttons (as built), link page keeps the sticky Approve / Don't approve bar.</li>
+</ul>
+<h2>Answers to the open questions (proposed defaults)</h2>
+<ol>
+<li><strong>Can a decline be undone?</strong> Staff: yes, any time before the campaign is sent, from the dialog ("Undo decline", already built). Reminders stay off after an undo; staff turn them on and press Resend now to issue a fresh link. Advisor: no in A and C (they reply to the email and staff undo it); in B yes, from the link page until the campaign sends. The 10-second in-app advisor undo that exists today is unchanged.</li>
+<li><strong>What does an already-declined link show?</strong> "Not approved", the date, and who declined (you / our team on your behalf), plus "reply to the approval email if that's not right" (A, C). No buttons. B adds an Approve button.</li>
+<li><strong>What does the Approve link show after a decline?</strong> The same page (opening a link never changes anything). A and C also change the server so a stale tab cannot approve over a decline (gap 2). B keeps today's rule on purpose.</li>
+<li><strong>What does the Don't approve link show after an approval?</strong> "Already approved, too late to decline here, reply to the approval email." The server also refuses the decline (gap 3).</li>
+<li><strong>What does a used link show?</strong> "This link was already used. Nothing changed." (replaces the wrong "Already approved").</li>
+<li><strong>Who can decline from the dialog?</strong> Admin or "Log in as" support only (as built). A plain advisor sees the banner but no buttons.</li>
+<li><strong>Does an advisor get an email when staff decline for them?</strong> No (default).</li>
+<li><strong>Slack:</strong> keep <code>#email_campaign_declined</code>. Add advisor email, campaign id and status to the line so it meets the acceptance criterion (name, email, campaign id and name, status).</li>
+<li><strong>Button name:</strong> keep the built <strong>Decline request</strong> label. Renaming to "Mark declined" is a one-line change if Alex or the reporter prefers.</li>
+</ol>
+<h2>Data model</h2>
+<p>No new collections. Existing fields are reused: <code>advisorApprovalStatus</code>, <code>declinedByAdvisorAt</code>, <code>declinedByAdvisorBy</code>, <code>declinedByAdvisorByName</code>, <code>declinedByAdvisorByRole</code>, <code>declinedByAdvisorReason</code>, <code>declinedNote</code>, <code>declinedVia</code>, <code>declinedUndoAnytime</code>, <code>approvalAutoResendDisabled</code>, <code>advisorApprovalEvents</code>.
+- <strong>A, C:</strong> none new. The link-page decline should also write <code>declinedByAdvisorByName</code> (recipient email) and <code>approvalAutoResendDisabled: true</code> for audit parity (gap 5).
+- <strong>B:</strong> one new field on the link-page decline, <code>declinedUndoUntilSent: true</code>, so the Approve button on the declined page can be gated without a time window. The landing approve path clears the decline fields as <code>applyAdvisorApprove</code> does today.
+- <strong>Chip caption:</strong> derived, no field. "staff" when <code>declinedByAdvisorByRole</code> is admin or support, else "advisor".</p>
+<h2>Copy</h2>
+<p>Existing strings are reused unchanged. New or changed strings are marked with a dashed amber underline in the mock. None of them is compliance or legal text; they are plain UI wording that Alex or the reporter should still confirm.
+- Email: "Don't approve" (button text already exists on the landing page); note line "Both links open a page where you click a button to finish. Nothing is approved or declined until then."
+- Link page, link after decline: "This campaign was marked not approved on {date} by {you | our team on your behalf}. It won't send." and "If that's not right, reply to the approval email."
+- Link page, decline after approve: "Approved by {email} on {date}. It's too late to decline from this link. Reply to the approval email and our team will help."
+- Link page, used link: "This link was already used. Nothing changed on this campaign. Check the latest approval email for a current link, or reply to it."
+- B only: "Changed your mind? You can still approve until the campaign has been sent. Nothing happens until you click."
+- C only: "Don't approve {campaign}?", "This campaign won't send. We'll let our team know. Nothing happens until you click the button.", "Not what you meant? Review and approve instead".
+- Chip tooltip: "Declined by {name (role) | the advisor} · {date} · Reason: {note} · Reminders stopped".</p>
+<h2>Desktop vs mobile</h2>
+<p>The dialog and chip need no new layout. The email buttons wrap on narrow screens; in B the two buttons stack. The link page already has a sticky Approve / Don't approve bar on phones; in C the decline-only page has one full-width red button.</p>
+<h2>In scope</h2>
+<ul>
+<li><code>sesFromEmail.js</code> + <code>ses-methods.js</code>: Don't approve link (A, C) or button (B) in the approval email and every reminder, built from the same per-recipient token URL with an <code>intent=decline</code> query. GET still writes nothing.</li>
+<li><code>ses-campaign-approval.js</code> + <code>emailActionConfirmPages.js</code>: open the note box on <code>intent=decline</code> (use the existing <code>declineOpen</code>), the new link-page states and copy, the used-link fix, and (C) the decline-only page.</li>
+<li><code>ses-email-link-approval.js</code>: guards for gaps 2 and 3 (A, C), audit parity (gap 5), Slack line with advisor email, campaign id, status.</li>
+<li><code>SESCampaignsList.jsx</code>: red outlined chip, caption, tooltip, disabled Send arrow on declined rows.</li>
+<li>Send path guard: refuse a declined campaign in <code>ses.sendCampaign</code> / <code>doSendSESCampaign</code> (gap 1).</li>
+<li>Mocha tests with generic fixtures (Jane Advisor, example.com, Your Firm Name): each state above, the scanner rule (GET/HEAD/prefetch of both links changes nothing), reminders stop after a decline, send-now refused.</li>
+</ul>
+<h2>Out of scope</h2>
+<ul>
+<li>The staff dialog flow (built in #909); a rename is optional.</li>
+<li>Mailchimp approval emails and dialog.</li>
+<li>Unifying the two decline write paths into one function (recommended follow-up).</li>
+<li>Replying-by-email capture of decisions (#873, #1124).</li>
+<li>Emailing the advisor after a staff decline.</li>
+<li>Merging #909 to main (release question).</li>
+</ul>
+<h2>Risk</h2>
+<p><code>risk:high</code>: email content and links, approval gating, send path. The scanner rule is the main hazard: both links must stay GET-safe, and tests must cover prefetch of the new link. Use no live approval emails to real advisors during FC Tester runs.</p>
+<h2>Agent-time estimate (real agent time: cloud build + FC Tester on staging + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>A</th>
+<th>B</th>
+<th>C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Email link / button, both emails, tests</td>
+<td>15-25 min</td>
+<td>15-25 min</td>
+<td>15-25 min</td>
+</tr>
+<tr>
+<td>Link page states, copy, used-link fix, note pre-open</td>
+<td>25-40 min</td>
+<td>25-40 min</td>
+<td>25-40 min</td>
+</tr>
+<tr>
+<td>Decline-only page (C)</td>
+<td>-</td>
+<td>-</td>
+<td>25-40 min</td>
+</tr>
+<tr>
+<td>Advisor undo from the link (B)</td>
+<td>-</td>
+<td>30-45 min</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Server guards (gaps 2, 3, 5) and Slack line</td>
+<td>20-30 min</td>
+<td>15-25 min</td>
+<td>20-30 min</td>
+</tr>
+<tr>
+<td>Chip, caption, tooltip, disabled Send, send-path guard</td>
+<td>25-45 min</td>
+<td>25-45 min</td>
+<td>25-45 min</td>
+</tr>
+<tr>
+<td>Mocha tests across the above</td>
+<td>20-30 min</td>
+<td>25-40 min</td>
+<td>25-35 min</td>
+</tr>
+<tr>
+<td>FC Tester staging pass + fix loop</td>
+<td>50-80 min</td>
+<td>60-95 min</td>
+<td>60-95 min</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>about 2.5 to 4 h</strong></td>
+<td><strong>about 3.5 to 5 h</strong></td>
+<td><strong>about 3.5 to 5 h</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Estimates assume one cloud agent session and two FC Tester rounds. Not human development days.</p>
+<h2>Questions for Alex or the reporter (proposed defaults)</h2>
+<ol>
+<li>Ship #909 to main now? The reported problem still happens on production until it does. Default: yes, as its own risk:high port, independent of this issue.</li>
+<li>Pick A, B or C. Default: A.</li>
+<li>Keep "Decline request" or rename to "Mark declined"? Default: keep.</li>
+<li>Should the Send arrow and send-now refuse declined campaigns? Default: yes.</li>
+<li>Should staff decline email the advisor? Default: no.</li>
+<li>Should an advisor be able to undo from the link (B)? Default: no.</li>
+<li>Slack channel and fields. Default: keep <code>#email_campaign_declined</code>, add advisor email, campaign id, status.</li>
+</ol></body></html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1144 Declined chip and Don't approve in approval emails</title>
+<style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px;color:#1e2a4a}
+a{color:#2b7de9}li{margin:12px 0}h1{font-size:24px}h2{font-size:18px;margin:22px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+</style></head><body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1144">#1144</a> · related #909, #389, #1107</p>
+<h1>#1144 Email campaigns: Declined chip and Don't approve in approval and reminder emails</h1>
+<p class="r"><b>Recommend A.</b> Add a quiet “Don't approve” link next to the Approve button in the approval email and every reminder. It only opens the page; the decline happens when the advisor clicks the Don't approve button there (POST), so link scanners can't decline anything. The chip turns red with who and when. After a decline the advisor's link is final; staff can undo from the dialog.</p>
+<div class="note"><b>Important finding.</b> The staff decline in the Approval email dialog is <b>already built on staging</b> (#909: “Decline request”, optional reason, “Undo decline”, red banner). It is not on the main (production) branch yet, which is why the report matches production. The staging list chip says “Declined” but renders amber. The real new build is the <b>Don't approve link in the emails</b>, the red chip, and the link-page states. The mock shows the dialog as built so you can see the whole flow. Switch <b>Chip</b> to “on staging today” to compare. Dashed amber text marks new copy that needs a confirm (none of it is compliance or legal text). Nothing is sent. Fixtures are generic (Jane Advisor, John Sample, Your Firm Name, example.com).</div>
+<ul>
+<li><a href="a-quiet-link.html"><b>A. Quiet link, staff-only undo (recommended)</b></a><br><span class="sub">Text link “Don't approve” beside the green button. Opens the existing page with the note box open. Final for the advisor; staff undo in the dialog.</span><br>
+ <a href="a-quiet-link.html">Campaigns list</a> ·
+ <a href="a-quiet-link.html?v=list&dlg=1">dialog (pending)</a> ·
+ <a href="a-quiet-link.html?v=list&dlg=1&mark=1">confirm decline</a> ·
+ <a href="a-quiet-link.html?v=list&dlg=1&cs=declined-staff">dialog (declined)</a> ·
+ <a href="a-quiet-link.html?v=list&dlg=1&as=advisor&cs=declined">advisor view</a> ·
+ <a href="a-quiet-link.html?v=email">approval email</a> ·
+ <a href="a-quiet-link.html?v=reminder">reminder email</a> ·
+ <a href="a-quiet-link.html?v=landing&link=decline">Don't approve link page</a> ·
+ <a href="a-quiet-link.html?v=landing&ls=declined-now&cs=declined">just declined</a> ·
+ <a href="a-quiet-link.html?v=landing&ls=old-declined&cs=declined-staff">link after decline</a> ·
+ <a href="a-quiet-link.html?v=landing&ls=decline-after-approve">decline link after approve</a> ·
+ <a href="a-quiet-link.html?v=landing&ls=used">used link</a> ·
+ <a href="a-quiet-link.html?v=list&state=loading">loading</a> ·
+ <a href="a-quiet-link.html?v=list&state=empty">empty</a> ·
+ <a href="a-quiet-link.html?v=list&state=error">error</a> ·
+ <a href="a-quiet-link.html?v=list&dlg=1&mark=1&state=error">decline fails</a> ·
+ <a href="a-quiet-link.html?phone=1&v=list&dlg=1&cs=declined-staff">phone</a></li>
+<li><a href="b-two-buttons.html"><b>B. Two equal buttons, advisor can change their mind</b></a><br><span class="sub">“Don't approve” is a button as big as Approve. After declining, the page offers Approve until the campaign sends. More forgiving, weaker audit trail.</span><br>
+ <a href="b-two-buttons.html?v=email">approval email</a> ·
+ <a href="b-two-buttons.html?v=reminder">reminder email</a> ·
+ <a href="b-two-buttons.html?v=landing&link=decline">Don't approve link page</a> ·
+ <a href="b-two-buttons.html?v=landing&ls=declined-now&cs=declined">just declined (with Approve)</a> ·
+ <a href="b-two-buttons.html?v=landing&ls=old-declined&cs=declined-staff">link after decline</a> ·
+ <a href="b-two-buttons.html?phone=1&v=landing&ls=declined-now&cs=declined">phone</a></li>
+<li><a href="c-decline-page.html"><b>C. Own decline page, staff-only undo</b></a><br><span class="sub">The link opens a decline-only page: reason box and one Don't approve button, no Approve button beside it. Safest against mis-clicks; one more page to maintain.</span><br>
+ <a href="c-decline-page.html?v=email">approval email</a> ·
+ <a href="c-decline-page.html?v=landing&link=decline">decline page</a> ·
+ <a href="c-decline-page.html?v=landing&link=approve">approve page</a> ·
+ <a href="c-decline-page.html?v=landing&ls=declined-now&cs=declined">just declined</a> ·
+ <a href="c-decline-page.html?phone=1&v=landing&link=decline">phone</a></li>
+<li><a href="build-contract.html">Build contract</a> · <a href="build-contract.md">.md</a></li>
+</ul>
+<h2>Answers (proposed defaults)</h2>
+<table><thead><tr><th>Question</th><th>A and C</th><th>B</th></tr></thead><tbody>
+<tr><td>Can a decline be undone?</td><td>Staff: yes, any time before the send, from the dialog (built). Reminders stay off; staff turn them on and Resend now for a fresh link. Advisor: no, they reply and staff undo.</td><td>Same for staff. The advisor can also approve from the link page until the campaign sends.</td></tr>
+<tr><td>What does an already-declined link show?</td><td>“Not approved”, the date, who declined, “reply to the approval email if that's not right”. No buttons.</td><td>Same, plus an Approve campaign button.</td></tr>
+<tr><td>Approve link after a decline?</td><td>Same page. The server also refuses an approve from a stale tab.</td><td>Same page with the Approve button.</td></tr>
+<tr><td>Don't approve link after an approval?</td><td colspan="2">“Already approved, too late to decline here.” The server refuses the decline from a stale tab.</td></tr>
+<tr><td>A link that was already used?</td><td colspan="2">“This link was already used. Nothing changed.” (Today it wrongly says “Already approved”.)</td></tr>
+</tbody></table>
+</body></html>
