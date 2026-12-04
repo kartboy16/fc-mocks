@@ -252,4 +252,6 @@ document.addEventListener('click',e=>{
  else if(a==='rmdef'){S.defs[t.dataset.id]=false;render();toast('Default list removed');}
 });
 render();
+addEventListener('load',()=>render());addEventListener('resize',()=>{const ov=document.querySelector('.ov');if(ov){const b=document.querySelector('.mockbar'),n=document.querySelector('.banner');ov.style.top=(b.offsetHeight+n.offsetHeight)+'px';}});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{const ov=document.querySelector('.ov');if(ov){const b=document.querySelector('.mockbar'),n=document.querySelector('.banner');ov.style.top=(b.offsetHeight+n.offsetHeight)+'px';}});
 })();
