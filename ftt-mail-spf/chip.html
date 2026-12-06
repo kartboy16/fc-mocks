@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPF setup · Status chip on each domain row</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fc-spf.css"></head>
+<body>
+<div class="mockbar"><a class="b" href="./">Hub</a><a class="b" href="s5b-token-bad.html">◀ Prev</a><a class="b" href="s6-dialog-reuse.html">Next ▶</a><span class="lab">Status chip on each domain row</span><span class="sp"></span><a class="b" href="chip.html?phone=1">Phone 390</a></div>
+<div class="banner">Design mock · Nothing is written, saved or sent · Dashed outline marks new design · Generic names only (Jane Advisor, janefirm.ca)</div>
+<main class="app"><div class="crumb">Email Campaigns › Settings › Verified Domains</div><div class="acc"><div class="accb"><h5>Verified Domains</h5>
+<p class="help">The SPF chip is for information only. A missing or imperfect SPF record does not stop a domain from being used.</p>
+<table class="chipt"><thead><tr><th>Domain row</th><th>What it means</th></tr></thead><tbody>
+<tr><td><span class="chip dom ok"><span class="ci" aria-hidden="true">✓</span>janefirm.ca<span class="x" aria-hidden="true">×</span></span> <span class="chip ok"><span class="ci" aria-hidden="true">✓</span>SPF ok</span></td><td class="why">The domain has one SPF record and it includes FTT Mail.</td></tr>
+<tr><td><span class="chip dom ok"><span class="ci" aria-hidden="true">✓</span>janefirm.ca<span class="x" aria-hidden="true">×</span></span> <span class="chip warn"><span class="ci" aria-hidden="true">⚠</span>SPF: add record</span></td><td class="why">No SPF record yet. Open the domain to see the one record to add.</td></tr>
+<tr><td><span class="chip dom ok"><span class="ci" aria-hidden="true">✓</span>janefirm.ca<span class="x" aria-hidden="true">×</span></span> <span class="chip warn"><span class="ci" aria-hidden="true">⚠</span>SPF: needs merge</span></td><td class="why">An SPF record exists without FTT Mail. Open the domain to merge it.</td></tr>
+<tr><td><span class="chip dom ok"><span class="ci" aria-hidden="true">✓</span>janefirm.ca<span class="x" aria-hidden="true">×</span></span> <span class="chip err"><span class="ci" aria-hidden="true">✕</span>SPF: 2 records</span></td><td class="why">Two SPF records. Delete one so only a single record remains.</td></tr>
+<tr><td><span class="chip dom ok"><span class="ci" aria-hidden="true">✓</span>janefirm.ca<span class="x" aria-hidden="true">×</span></span> <span class="chip err"><span class="ci" aria-hidden="true">✕</span>SPF: too many lookups</span></td><td class="why">Adding FTT Mail would go over the allowed DNS lookups.</td></tr>
+<tr><td><span class="chip dom ok"><span class="ci" aria-hidden="true">✓</span>janefirm.ca<span class="x" aria-hidden="true">×</span></span> <span class="chip grey"><span class="ci" aria-hidden="true">?</span>SPF: unknown</span></td><td class="why">We could not check right now. Try again later.</td></tr>
+</tbody></table>
+<h5 style="margin-top:20px">Pending domain with a second chip</h5>
+<div class="drow"><span class="chip dom warn"><span class="ci" aria-hidden="true">⚠</span>example.com<span class="x" aria-hidden="true">×</span></span><span class="chip grey"><span class="ci" aria-hidden="true">?</span>SPF: unknown</span><button class="mb txt sm" type="button">Check Status</button></div>
+<p class="help">Each chip pairs an icon with words, so the meaning never depends on colour alone. Chips are focusable and the full words are read by screen readers.</p>
+</div></div></main>
+<script src="spf.js"></script></body></html>

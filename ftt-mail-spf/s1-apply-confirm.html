@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPF setup · Confirm dialog for a new record (GoDaddy)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fc-spf.css"></head>
+<body>
+<div class="mockbar"><a class="b" href="./">Hub</a><a class="b" href="s1-recheck-notyet.html">◀ Prev</a><a class="b" href="s2-merge-a.html">Next ▶</a><span class="lab">Confirm dialog for a new record (GoDaddy)</span><span class="sp"></span><a class="b" href="s1-apply-confirm.html?phone=1">Phone 390</a></div>
+<div class="banner">Design mock · Nothing is written, saved or sent · Dashed outline marks new design · Generic names only (Jane Advisor, janefirm.ca)</div>
+<main class="app wide"><div class="stage"><div class="under" aria-hidden="true"><div class="crumb">Email Campaigns › Settings</div>
+<div class="acc"><div class="acch">Email Campaign From Settings <span aria-hidden="true">⌄</span></div><div class="accb">
+<p class="help">Configure the sender name and email for campaigns</p>
+<div class="tgl"><span>Use default sender (recommended)</span><span class="on">Use my own domain</span></div>
+<div class="row2"><div class="tf"><label>From Name</label><div class="inp">Jane Advisor</div></div><div class="tf"><label>From Email</label><div class="inp">jane@janefirm.ca</div></div></div>
+<hr><h3>Custom domain</h3>
+<p class="help">Custom domain sending requires DNS setup and verification. Most advisors should stay on the default sender.</p>
+<div class="alert warn"><span class="ai" aria-hidden="true">⚠</span><div class="am">Step 2 of 4: Add DNS records</div></div>
+<div class="domrow"><div class="tf grow"><label>Domain Name</label><div class="inp">janefirm.ca</div></div><button class="mb pri" type="button">Verify Domain</button></div>
+<h5>Verified Domains</h5><div class="drow"><span class="chip dom warn"><span class="ci" aria-hidden="true">⚠</span>janefirm.ca<span class="x" aria-hidden="true">×</span></span><span class="chip warn"><span class="ci" aria-hidden="true">⚠</span>SPF: add record</span><button class="mb txt sm" type="button">Check Status</button></div><div class="drow"><span class="chip dom ok"><span class="ci" aria-hidden="true">✓</span>example.com<span class="x" aria-hidden="true">×</span></span><span class="chip ok"><span class="ci" aria-hidden="true">✓</span>SPF ok</span></div>
+<div class="acc inner"><div class="acch">DNS Records to Add <span aria-hidden="true">⌄</span></div><div class="accb">
+<div class="alert info"><span class="ai" aria-hidden="true">ℹ</span><div class="am">Add these DNS records to your domain's DNS settings, then click "Check Status" to verify.</div></div>
+<div class="paper dim"><b>4 other record boxes (unchanged)</b><div class="help">TXT Record (Domain Verification) · CNAME Record (DKIM 1, 2, 3). Values are hidden in this mock: <code class="mono">••••••••••••</code></div></div>
+<section class="paper spf new" aria-label="SPF record"><div class="spfhead"><h4>TXT Record (SPF)</h4><span class="chip warn"><span class="ci" aria-hidden="true">⚠</span>SPF: add record</span></div><p class="lead"><b>janefirm.ca has no SPF record yet.</b> Add this one record.</p>
+<dl class="recgrid"><div><dt>Type</dt><dd><code class="mono">TXT</code></dd></div>
+<div><dt>Name</dt><dd><code class="mono">@</code><button class="cp" type="button" data-copy="@" aria-label="Copy name @"><span class="ic">⧉</span><span class="t">Copy</span></button></dd></div>
+<div class="v"><dt>Value</dt><dd><code class="mono ">v=spf1 include:amazonses.com ~all</code><button class="cp" type="button" data-copy="v=spf1 include:amazonses.com ~all" aria-label="Copy value"><span class="ic">⧉</span><span class="t">Copy</span></button></dd></div></dl>
+<p class="note">Add this as a new TXT record. Do not add a second SPF record later.</p>
+<div class="btns"><button class="mb ol" type="button" data-recheck="1">Re-check</button><a class="mb ol" href="s1-apply-confirm.html" >Apply for me (GoDaddy)</a></div></section>
+</div></div></div></div></div><div class="over"><div class="dlg" role="dialog" aria-modal="true"><div class="dt">Apply this change to janefirm.ca's DNS?</div>
+<div class="db"><div class="pill grey"><span aria-hidden="true">○</span> No changes made yet</div>
+<div class="diff"><div class="dcol"><div class="dh">Before <span>what janefirm.ca has now</span></div><code class="mono">No SPF record</code></div><div class="darrow" aria-hidden="true">→</div><div class="dcol"><div class="dh">After <span>what we'll publish</span></div><code class="mono ">v=spf1 <mark class="add">include:amazonses.com</mark> ~all</code></div></div>
+<p class="legend">Text equivalent: <b>added: a new SPF record, v=spf1 include:amazonses.com ~all</b>.</p>
+<ul class="checks"><li><span aria-hidden="true">✓</span> Your other TXT records (2) will be left untouched</li><li><span aria-hidden="true">✓</span> janefirm.ca will have exactly one SPF record afterwards</li><li><span aria-hidden="true">✓</span> A backup of the current records is saved first</li></ul>
+<div class="writebox"><span aria-hidden="true">⚠</span><div><b>Clicking "Apply to GoDaddy" is the first moment anything is written.</b><br>Until then, nothing at janefirm.ca has changed. Cancel leaves everything as it is.</div></div></div>
+<div class="df split"><span class="dfl">Nothing written yet</span><span class="dfr"><a class="mb txt" href="s1-no-spf-godaddy.html" >Cancel</a><a class="mb pri" href="s3-progress.html" >Apply to GoDaddy</a></span></div></div></div></div></main>
+<script src="spf.js"></script></body></html>

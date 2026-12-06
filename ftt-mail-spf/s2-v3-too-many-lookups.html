@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPF setup · Too many lookups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fc-spf.css"></head>
+<body>
+<div class="mockbar"><a class="b" href="./">Hub</a><a class="b" href="s2-v2-two-records.html">◀ Prev</a><a class="b" href="s2-v4-manual-review.html">Next ▶</a><span class="lab">Too many lookups</span><span class="sp"></span><a class="b" href="s2-v3-too-many-lookups.html?phone=1">Phone 390</a></div>
+<div class="banner">Design mock · Nothing is written, saved or sent · Dashed outline marks new design · Generic names only (Jane Advisor, janefirm.ca)</div>
+<main class="app" id="app"><div class="crumb">Email Campaigns › Settings</div>
+<div class="acc"><div class="acch">Email Campaign From Settings <span aria-hidden="true">⌄</span></div><div class="accb">
+<p class="help">Configure the sender name and email for campaigns</p>
+<div class="tgl"><span>Use default sender (recommended)</span><span class="on">Use my own domain</span></div>
+<div class="row2"><div class="tf"><label>From Name</label><div class="inp">Jane Advisor</div></div><div class="tf"><label>From Email</label><div class="inp">jane@janefirm.ca</div></div></div>
+<hr><h3>Custom domain</h3>
+<p class="help">Custom domain sending requires DNS setup and verification. Most advisors should stay on the default sender.</p>
+<div class="alert warn"><span class="ai" aria-hidden="true">⚠</span><div class="am">Step 2 of 4: Add DNS records</div></div>
+<div class="domrow"><div class="tf grow"><label>Domain Name</label><div class="inp">janefirm.ca</div></div><button class="mb pri" type="button">Verify Domain</button></div>
+<h5>Verified Domains</h5><div class="drow"><span class="chip dom warn"><span class="ci" aria-hidden="true">⚠</span>janefirm.ca<span class="x" aria-hidden="true">×</span></span><span class="chip err"><span class="ci" aria-hidden="true">✕</span>SPF: too many lookups</span><button class="mb txt sm" type="button">Check Status</button></div><div class="drow"><span class="chip dom ok"><span class="ci" aria-hidden="true">✓</span>example.com<span class="x" aria-hidden="true">×</span></span><span class="chip ok"><span class="ci" aria-hidden="true">✓</span>SPF ok</span></div>
+<div class="acc inner"><div class="acch">DNS Records to Add <span aria-hidden="true">⌄</span></div><div class="accb">
+<div class="alert info"><span class="ai" aria-hidden="true">ℹ</span><div class="am">Add these DNS records to your domain's DNS settings, then click "Check Status" to verify.</div></div>
+<div class="paper dim"><b>4 other record boxes (unchanged)</b><div class="help">TXT Record (Domain Verification) · CNAME Record (DKIM 1, 2, 3). Values are hidden in this mock: <code class="mono">••••••••••••</code></div></div>
+<section class="paper spf new" aria-label="SPF record"><div class="spfhead"><h4>TXT Record (SPF)</h4><span class="chip err"><span class="ci" aria-hidden="true">✕</span>SPF: too many lookups</span></div><div class="alert err" role="alert"><span class="ai" aria-hidden="true">✕</span><div class="am"><div class="at">Too many DNS lookups</div><div class="ab">After adding FTT Mail this record would use 11 of 10 allowed DNS lookups, so receivers would reject it. Your record already uses 10.</div></div></div><div class="facts bad"><span class="meter" aria-hidden="true"><i class="on "></i><i class="on "></i><i class="on "></i><i class="on "></i><i class="on "></i><i class="on "></i><i class="on "></i><i class="on "></i><i class="on "></i><i class="on "></i><i class="nw bad"></i></span><span>DNS lookups used: 10 now, 11 after (limit 10)</span></div><details class="td"><summary>Which services use the lookups</summary><table class="mini"><thead><tr><th>Entry</th><th class="r">Lookups</th></tr></thead><tbody>
+<tr><td><code class="mono">include:spf.protection.outlook.com</code></td><td class="r">1</td></tr>
+<tr><td><code class="mono">include:_spf.google.com</code></td><td class="r">4</td></tr>
+<tr><td><code class="mono">include:mail.example.net</code></td><td class="r">5</td></tr>
+<tr class="tot"><td>Used now</td><td class="r">10</td></tr><tr class="tot"><td>FTT Mail would add</td><td class="r">1</td></tr></tbody></table><p class="help">Sample numbers for this mock.</p></details><p class="lead"><b>Ask the client's IT provider to trim their SPF record, or contact us.</b></p>
+<div class="greyed"><div class="dh">Candidate record <span class="dont">Don't publish this one</span></div><code class="mono dim">v=spf1 include:spf.protection.outlook.com include:_spf.google.com include:mail.example.net <mark class="add">include:amazonses.com</mark> -all</code></div>
+<div class="btns"><button class="mb pri" disabled aria-disabled="true">Review &amp; apply</button><button class="mb ol" disabled aria-disabled="true">Copy new record</button><button class="mb ol" type="button" >Re-check</button></div></section>
+</div></div></div></div></main>
+<script src="spf.js"></script></body></html>

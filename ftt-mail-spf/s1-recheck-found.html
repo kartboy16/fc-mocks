@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPF setup · After Re-check: found</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fc-spf.css"></head>
+<body>
+<div class="mockbar"><a class="b" href="./">Hub</a><a class="b" href="s1-no-spf-godaddy.html">◀ Prev</a><a class="b" href="s1-recheck-notyet.html">Next ▶</a><span class="lab">After Re-check: found</span><span class="sp"></span><a class="b" href="s1-recheck-found.html?phone=1">Phone 390</a></div>
+<div class="banner">Design mock · Nothing is written, saved or sent · Dashed outline marks new design · Generic names only (Jane Advisor, janefirm.ca)</div>
+<main class="app" id="app"><div class="crumb">Email Campaigns › Settings</div>
+<div class="acc"><div class="acch">Email Campaign From Settings <span aria-hidden="true">⌄</span></div><div class="accb">
+<p class="help">Configure the sender name and email for campaigns</p>
+<div class="tgl"><span>Use default sender (recommended)</span><span class="on">Use my own domain</span></div>
+<div class="row2"><div class="tf"><label>From Name</label><div class="inp">Jane Advisor</div></div><div class="tf"><label>From Email</label><div class="inp">jane@janefirm.ca</div></div></div>
+<hr><h3>Custom domain</h3>
+<p class="help">Custom domain sending requires DNS setup and verification. Most advisors should stay on the default sender.</p>
+<div class="alert warn"><span class="ai" aria-hidden="true">⚠</span><div class="am">Step 2 of 4: Add DNS records</div></div>
+<div class="domrow"><div class="tf grow"><label>Domain Name</label><div class="inp">janefirm.ca</div></div><button class="mb pri" type="button">Verify Domain</button></div>
+<h5>Verified Domains</h5><div class="drow"><span class="chip dom warn"><span class="ci" aria-hidden="true">⚠</span>janefirm.ca<span class="x" aria-hidden="true">×</span></span><span class="chip ok"><span class="ci" aria-hidden="true">✓</span>SPF ok</span><button class="mb txt sm" type="button">Check Status</button></div><div class="drow"><span class="chip dom ok"><span class="ci" aria-hidden="true">✓</span>example.com<span class="x" aria-hidden="true">×</span></span><span class="chip ok"><span class="ci" aria-hidden="true">✓</span>SPF ok</span></div>
+<div class="acc inner"><div class="acch">DNS Records to Add <span aria-hidden="true">⌄</span></div><div class="accb">
+<div class="alert info"><span class="ai" aria-hidden="true">ℹ</span><div class="am">Add these DNS records to your domain's DNS settings, then click "Check Status" to verify.</div></div>
+<div class="paper dim"><b>4 other record boxes (unchanged)</b><div class="help">TXT Record (Domain Verification) · CNAME Record (DKIM 1, 2, 3). Values are hidden in this mock: <code class="mono">••••••••••••</code></div></div>
+<section class="paper spf new" aria-label="SPF record"><div class="spfhead"><h4>TXT Record (SPF)</h4><span class="chip ok"><span class="ci" aria-hidden="true">✓</span>SPF ok</span></div><p class="lead"><b>janefirm.ca has no SPF record yet.</b> Add this one record.</p>
+<dl class="recgrid"><div><dt>Type</dt><dd><code class="mono">TXT</code></dd></div>
+<div><dt>Name</dt><dd><code class="mono">@</code><button class="cp" type="button" data-copy="@" aria-label="Copy name @"><span class="ic">⧉</span><span class="t">Copy</span></button></dd></div>
+<div class="v"><dt>Value</dt><dd><code class="mono ">v=spf1 include:amazonses.com ~all</code><button class="cp" type="button" data-copy="v=spf1 include:amazonses.com ~all" aria-label="Copy value"><span class="ic">⧉</span><span class="t">Copy</span></button></dd></div></dl>
+<p class="note">Add this as a new TXT record. Do not add a second SPF record later.</p>
+<div class="btns"><button class="mb ol" type="button" data-recheck="1">Re-check</button></div><div class="status ok" role="status"><span aria-hidden="true">✓</span> Found it. janefirm.ca now has one SPF record that includes FTT Mail.</div><p class="help">Apply for me isn't available for this domain; paste it instead.</p></section>
+</div></div></div></div></main>
+<script src="spf.js"></script></body></html>

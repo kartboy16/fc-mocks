@@ -1,0 +1,253 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SPF setup build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:anywhere}table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}code,pre{background:#f3f6fa;border-radius:4px;font-size:13px}code{padding:1px 4px}pre{padding:10px;overflow-x:auto;white-space:pre-wrap}a{color:#2b7de9}h1{font-size:26px}h2{margin-top:28px}</style></head><body><p><a href="./">Back to the hub</a> · <a href="../">All mocks</a></p><h1>FTT Mail: SPF-aware custom-domain setup. Build contract</h1>
+<p><strong>Mocks:</strong> https://kartboy16.github.io/fc-mocks/ftt-mail-spf/ (hub, one page and one image per state)
+<strong>Brief:</strong> <code>/workspace/plans/ftt-mail-spf-merge-mock-brief.md</code> (Alex, Dec 5 2026)
+<strong>Status:</strong> for review. <strong>Not agent-ready.</strong> Soft Dev hold until Alex picks a State 2 option and a State 5 option.
+<strong>Risk:</strong> <code>risk:high</code>. It makes server-side DNS lookups of advisor-supplied domains, can write to a client's DNS through a third-party API, stores a backup of DNS records, and edits <code>imports/ui/EmailCampaigns/**</code> (the Oct 31 path floor applies). Staging first, Alex merges, PR by ftt-dev-bot, FC Tester before any promote.
+<strong>Audience:</strong> FTT staff only (admins, or support using "Log in as"). Not shown to advisors or their clients.
+<strong>Research:</strong> read-only clone of <code>kartboy16/content-library</code> at <code>origin/staging</code> <code>e351453</code> in <code>/tmp</code>. Nothing was git-written in <code>/workspace/content-library</code>. Everything below is read from code; nothing was run.</p>
+<h2>1. Problem</h2>
+<p>The "TXT Record (SPF)" box in the custom-domain flow is static. <code>server/ses-campaign-service.js</code> <code>verifyDomain()</code> returns <code>spfRecord: 'v=spf1 include:amazonses.com ~all'</code> for every domain and the UI shows it as "add this". Advisors on Microsoft 365 or Google already have an SPF record. A domain may only have one, so following the box gives two and receivers reject all mail. The new box reads the domain's real DNS, works out the one correct record, shows what changes, and either lets staff copy it or (GoDaddy only) apply it after a confirm.</p>
+<h2>2. What exists today and what must be built</h2>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Exists?</th>
+<th>Where (staging <code>e351453</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Panel "Email Campaign From Settings", default / own-domain toggle, From Name / From Email</td>
+<td>Exists</td>
+<td><code>imports/ui/EmailCampaigns/SESSettings.jsx</code> (accordion at L488).</td>
+</tr>
+<tr>
+<td>"Custom domain" heading, amber "Step N of 4" alert, Domain Name + Verify Domain</td>
+<td>Exists</td>
+<td><code>SESSettings.jsx</code> L574–625. Gated by <code>ses.canManageCustomDomain</code>.</td>
+</tr>
+<tr>
+<td>Verified Domains chips (green check / amber warning, click opens dialog, x removes, Check Status)</td>
+<td>Exists</td>
+<td><code>SESSettings.jsx</code> L627–647.</td>
+</tr>
+<tr>
+<td>"DNS Records to Add" accordion with the five record boxes</td>
+<td>Exists</td>
+<td><code>SESSettings.jsx</code> L649–710. Boxes: <code>_amazonses</code> verification, three DKIM CNAMEs, SPF.</td>
+</tr>
+<tr>
+<td>"DNS Records for {domain}" dialog with the same boxes</td>
+<td>Exists</td>
+<td><code>SESSettings.jsx</code> L880–940 (SPF box at L921).</td>
+</tr>
+<tr>
+<td>The SPF value</td>
+<td>Exists, <strong>static</strong></td>
+<td><code>verifyDomain()</code> in <code>server/ses-campaign-service.js</code> L428–445 (also returns a DMARC <code>p=none</code> suggestion, which is the subject of #845). Methods <code>ses.verifyDomain</code> / <code>ses.checkDomainVerification</code> in <code>server/ses-methods.js</code> L1342 and L1371.</td>
+</tr>
+<tr>
+<td>DNS lookups of a domain's TXT/NS records</td>
+<td><strong>Not found</strong> for this purpose</td>
+<td>Node <code>dns</code> is used only by <code>server/ses-link-inspector.js</code>, <code>server/website-php/site-test.js</code> and the SSRF guard in <code>imports/features/social-csv-upload/server/imageCheck.js</code>. No <code>resolveTxt</code> call anywhere.</td>
+</tr>
+<tr>
+<td>SPF parser, merger, lookup counter</td>
+<td><strong>Must build</strong></td>
+<td>Pure functions with unit tests (see section 6).</td>
+</tr>
+<tr>
+<td>GoDaddy DNS API client</td>
+<td><strong>Must build</strong></td>
+<td>The only "godaddy" matches in the repo are unrelated (<code>imports/api/cloudwaysApi.js</code>, <code>MigrateViaSSH.jsx</code>).</td>
+</tr>
+<tr>
+<td>Audit log for the backup</td>
+<td><strong>Not found by name</strong></td>
+<td>No <code>AuditLog</code> collection turned up in a search of <code>server</code> and <code>imports</code>. Confirm where the "audit log" in the brief lives, or add a small <code>dnsChangeBackups</code> collection.</td>
+</tr>
+<tr>
+<td>Status chip beside each domain chip</td>
+<td><strong>Must build</strong></td>
+<td>New. Informational only.</td>
+</tr>
+<tr>
+<td>New SPF box, State 0 to State 5</td>
+<td><strong>Must build</strong></td>
+<td>New components under <code>imports/ui/EmailCampaigns/</code>. Existing MUI patterns only (outlined <code>Paper</code>, <code>Alert</code>, <code>Chip</code>, <code>Dialog</code>).</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Screens and states</h2>
+<p>Every state has a page and a PNG at 1280 px in the hub. State 2 also has the 390 px view.</p>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>States</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Checking; couldn't check (warning with Try again)</td>
+<td>Skeleton plus "Checking janefirm.ca's current DNS…". Never an error wall.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>No SPF record; with GoDaddy Apply; after Re-check found; after Re-check not found yet; confirm for a new record</td>
+<td>Apply button is <strong>absent</strong> (not disabled) when unavailable, with a one-line "paste it instead" help line.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Merge needed, <strong>Option A</strong> (Before / After side by side) and <strong>Option B</strong> (part-by-part list), each for the paste route and the Apply route; confirm dialog; 390 px view</td>
+<td>The main state.</td>
+</tr>
+<tr>
+<td>2 variants</td>
+<td>Already included; included through another service; two SPF records (blocking); too many lookups (blocking); needs manual review (redirect); no ending rule; allows anyone (<code>+all</code>); very long record; "extra spaces tidied" note</td>
+<td>Same layout, different alert.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Progress (five steps); progress with Technical details open; success</td>
+<td>Opens as a dialog after Apply. Steps: read, compare, back up, update SPF only, read back.</td>
+</tr>
+<tr>
+<td>3 failures</td>
+<td>401, 403, 404, 422, 429 with countdown, network or timeout, DNS changed since review, written but couldn't confirm, mismatch and restored, mismatch and restore failed</td>
+<td>Each: plain title, one-line cause, next step, collapsed Technical details.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Paste fallback for GoDaddy (ineligible), Cloudflare, Microsoft 365, unknown host</td>
+<td>State 1 or 2 with no Apply, plus one short "Where is your DNS hosted?" paragraph.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>A</strong> no input needed; <strong>B</strong> one-time token dialog; bad token</td>
+<td>Alex chooses.</td>
+</tr>
+<tr>
+<td>Chip</td>
+<td><code>SPF ok</code>, <code>SPF: add record</code>, <code>SPF: needs merge</code>, <code>SPF: 2 records</code>, <code>SPF: too many lookups</code>, <code>SPF: unknown</code></td>
+<td>Icon plus text. Informational only.</td>
+</tr>
+<tr>
+<td>Dialog reuse</td>
+<td>"DNS Records for janefirm.ca" with the new SPF box</td>
+<td>See section 5.</td>
+</tr>
+</tbody>
+</table>
+<h3>Recommendation and the choices Alex needs to make</h3>
+<ul>
+<li><strong>State 2: recommend A.</strong> Before and After side by side (stacked on a phone), the added <code>include:amazonses.com</code> highlighted green and also written out as "added: include:amazonses.com". It shows exactly what the DNS provider will hold. B (a table of kept and added parts, then the new record) is easier to read aloud on a call and handles very long records well. Both are mocked.</li>
+<li><strong>State 5: no recommendation from design; mocked both.</strong> A is the least work for the person on the call. B needs a client-created token but keeps FTT from holding access to client DNS. This is a product and security choice for Alex.</li>
+<li><strong>Confirm dialog:</strong> a grey "No changes made yet" pill at the top, a footer reading "Nothing written yet", and an orange-outlined box "Clicking Apply to GoDaddy is the first moment anything is written." Apply is never a single click from the panel.</li>
+</ul>
+<h2>4. Copy</h2>
+<p>All copy in the mocks is proposed. None is compliance or legal wording. Key strings (full text is in the pages):</p>
+<ul>
+<li>Panel and step names are today's: "Email Campaign From Settings", "Custom domain", "Step 2 of 4: Add DNS records", "Verified Domains", "DNS Records to Add".</li>
+<li>State 0: "Checking janefirm.ca's current DNS…"; "We couldn't check janefirm.ca right now".</li>
+<li>State 1: "janefirm.ca has no SPF record yet. Add this one record."; "Add this as a new TXT record. Do not add a second SPF record later."; "Found it. janefirm.ca now has one SPF record that includes FTT Mail."; "Not found yet. DNS changes can take a few minutes."; "Apply for me isn't available for this domain; paste it instead."</li>
+<li>State 2: "janefirm.ca already has an SPF record. We'll add FTT Mail to it instead of adding a second one."; "DNS lookups used: 2 now, 3 after (limit 10)"; "Everything else in your record stays. The ending -all is kept as is."; buttons Copy new record, Re-check, Review &amp; apply.</li>
+<li>Confirm: "Apply this change to janefirm.ca's DNS?"; "Your other TXT records (2) will be left untouched"; buttons Cancel, Apply to GoDaddy.</li>
+<li>Failures use the brief's titles, causes and next steps verbatim.</li>
+<li>Headings avoid acronyms. Terms such as "RFC 7208" appear only inside Technical details.</li>
+</ul>
+<h2>5. Which states to reuse in the "DNS Records for janefirm.ca" dialog</h2>
+<p>Reuse the <strong>same SPF box component</strong>, read-only apart from Copy and Re-check: State 0, State 1, State 2 and all its variants, State 4's host help, and the status chip. The dialog does not host the Apply route: State 3, State 5 and the confirm dialog stay in the panel. From the dialog, "Review &amp; apply" closes it and opens the confirm dialog from the panel, so two dialogs never stack. Mock: <code>s6-dialog-reuse.html</code>.</p>
+<h2>6. Behaviour rules</h2>
+<ol>
+<li><strong>One SPF record, ever.</strong> The UI never offers "add a second TXT record" when one exists. Two found: blocking, no copy, no Apply.</li>
+<li><strong>Nothing is written before Apply and the confirm dialog.</strong> Read, compare, back up, update SPF only, read back.</li>
+<li><strong>Merge:</strong> insert <code>include:amazonses.com</code> before the ending rule (<code>-all</code>, <code>~all</code>, <code>?all</code>, <code>+all</code>). Keep every other term and the ending rule as is. If there is no ending rule, add none. If the record has <code>redirect=</code>, do not merge (manual review). If it already includes <code>amazonses.com</code>, directly or through another include, change nothing.</li>
+<li><strong>Lookups:</strong> count DNS lookups by following <code>include</code>, <code>a</code>, <code>mx</code>, <code>ptr</code>, <code>exists</code> and <code>redirect</code>. After the merge, more than 10 is blocking. Counting needs recursive lookups with a depth and time cap.</li>
+<li><strong>Long records:</strong> over 255 characters, publish as one record split into 255-character parts.</li>
+<li><strong>Apply route:</strong> read apex TXT records, re-read and compare with what was reviewed, store a backup, replace the apex TXT set with every other record unchanged, read back. If the read-back differs, restore the backup. If the restore fails, show the backup values to copy.</li>
+<li><strong>Secrets:</strong> tokens and keys are never logged or returned to the client; Technical details show them as dots. A State 5B token is used for one run and not stored.</li>
+<li><strong>Status chip</strong> is informational. It never blocks using a domain.</li>
+<li><strong>Fetch safety:</strong> DNS lookups only for the domain being set up; the GoDaddy client calls only the GoDaddy API host. No user-supplied URLs are fetched.</li>
+<li><strong>Accessibility:</strong> icon plus text for every status; copy buttons are labelled ("Copy name @", "Copy value"); <code>details</code> elements are keyboard operable; dialog focus starts on the title and returns to the opener; the Before/After diff has the text equivalent.</li>
+</ol>
+<h2>7. Data model changes</h2>
+<p>Additive only.</p>
+<ul>
+<li>Per-domain SPF result cached on the tenant's domain object (<code>verifiedDomains[]</code>): <code>spf: { status, checkedAt, recordCount, currentRecord, lookups: { now, after }, host }</code>. The chip reads <code>status</code>.</li>
+<li><code>dnsChangeBackups</code> (new, or the existing audit log if one is found): <code>{ advisorId, domain, at, by, before: [records], after: [records], result }</code>.</li>
+<li>New server methods (admin or acting-as only, like <code>ses.verifyDomain</code>): <code>ses.spfCheck(advisorId, domain)</code>, <code>ses.spfApply(advisorId, domain, { reviewedHash, token? })</code>. A shared pure module for parse, merge and count.</li>
+<li><code>verifyDomain()</code> keeps returning the static <code>spfRecord</code> as the fallback for the DMARC and DKIM boxes, but the SPF box stops using it.</li>
+</ul>
+<h2>8. In scope and out of scope</h2>
+<p><strong>In scope:</strong> everything on the hub: States 0 to 5, the chip, the dialog reuse, mobile layout, unit tests for the parser, merger and counter, tests for each failure with a faked GoDaddy API, and host detection from the domain's name servers.</p>
+<p><strong>Out of scope:</strong> DMARC and DKIM changes (see #845); other DNS hosts' write APIs (Cloudflare, Microsoft 365 are paste-only); any advisor-facing view; changing the Domain Name or Verify Domain flow; any new compliance or legal wording; sending email.</p>
+<h2>9. Desktop and mobile notes</h2>
+<p>Desktop: content stays inside the current panel (about 720 px). Before and After are two columns with an arrow. Mobile (390 px): Before and After stack with a down arrow, buttons are full width and at least 44 px tall, the dialogs fill the width, and nothing scrolls sideways. Records wrap at spaces and break inside very long tokens.</p>
+<h2>10. Defaults and assumptions in the mocks</h2>
+<ul>
+<li>GoDaddy shown as the only Apply host; others paste.</li>
+<li>Lookup counts, the GoDaddy error messages, record counts and verification strings are made-up samples.</li>
+<li>The hosted-DNS detection (State 4) is assumed to come from the domain's name servers; unverified.</li>
+<li>The "audit log" is assumed to exist or be added (see section 2).</li>
+<li>The 429 countdown is 40 seconds as in the brief.</li>
+<li>Step 3 (backup) failing is not in the brief; the mocks do not show it. Proposed behaviour: stop before writing and say nothing was changed.</li>
+</ul>
+<h2>11. Estimate (agent time)</h2>
+<p>Cloud agent build, then FC Tester, then the fix loop. Real agent time, not human days. From reading the code, not measured.</p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Build</th>
+<th>FC Tester</th>
+<th>Fix loop</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Paste route: States 0, 1, 2 with variants, 4, chip, dialog reuse, parser, merger, counter, host detection</td>
+<td>5–7 h</td>
+<td>1.5–2 h</td>
+<td>1.5–2 h</td>
+<td><strong>8–11 h</strong></td>
+</tr>
+<tr>
+<td>2. Apply route with State 5 <strong>A</strong> (staff-held access), States 3 and failures, backup</td>
+<td>4–6 h</td>
+<td>1.5–2 h</td>
+<td>1–2 h</td>
+<td><strong>6.5–10 h</strong></td>
+</tr>
+<tr>
+<td>2. Apply route with State 5 <strong>B</strong> (one-time token) instead</td>
+<td>5–7 h</td>
+<td>1.5–2 h</td>
+<td>1–2 h</td>
+<td><strong>7.5–11 h</strong></td>
+</tr>
+<tr>
+<td>Both phases together (A or B)</td>
+<td></td>
+<td></td>
+<td></td>
+<td><strong>about 15–21 h</strong></td>
+</tr>
+</tbody>
+</table>
+<p>State 2 Option A or B changes the estimate by under an hour. Phase 2 testing needs either a GoDaddy test account or a faked API; with only a faked API the real error shapes are unverified.</p>
+<h2>12. Risks</h2>
+<ul>
+<li>A wrong merge breaks a client's mail. The confirm dialog, backup, read-back and restore exist for this.</li>
+<li>Recursive lookup counting can be slow or loop; cap depth and time.</li>
+<li>Holding access to client DNS (5A) or handling a client token (5B) is a security decision.</li>
+<li>GoDaddy API availability and eligibility vary by account.</li>
+<li>Shared collections with appsforadvisors: additive fields only.</li>
+</ul>
+<h2>13. Verified vs assumed</h2>
+<p><strong>Verified (read in code on staging):</strong> the panel structure, the chips, the DNS boxes and the dialog; the static <code>spfRecord</code>; no existing DNS TXT lookup or GoDaddy client.
+<strong>Assumed (not run, not measured):</strong> all estimates; the GoDaddy API shapes; host detection from name servers; the audit-log location; sample numbers and messages in the mocks.</p></body></html>
