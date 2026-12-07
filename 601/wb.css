@@ -146,3 +146,9 @@ mark.hl.sel,mark.hl.pulse{outline:3px solid #ed6c02;animation:pl 1.2s 3}@keyfram
 .cpin span:nth-child(2){flex:1}.cpin.warn{background:#fff3e0;border-color:#ffd8a8}.cpin.ok{background:#e8f5e9;border-color:#c8e6c9}.cpin.err{background:#fdecea;border-color:#f5c2c0}.cpin.info{background:#e3f0fd;border-color:#bbdefb}
 .m.chk.flash{box-shadow:0 0 0 3px #90caf9}
 .phone .m{max-width:96%}.phone .cpin{margin:0 8px}.phone .fc .acts .btn{min-height:40px}
+/* Q3: Ask AI to fix offers options; nothing changes until the advisor picks */
+.m.opts{background:#fff;border:1px solid #bbdefb;border-left:4px solid #1976d2;max-width:100%;width:100%}.m.opts.done{opacity:.7}
+.rgrp{border-top:1px solid #eef1f5;padding:7px 0}.rbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.ropt{border:1px solid #c9d1da;background:#fff;border-radius:16px;padding:5px 11px;font-size:12.5px;color:#2c3e50;min-height:32px}
+.ropt.keep{border-style:dashed}.ropt.on{background:#1976d2;border-color:#1976d2;color:#fff}.ropt[disabled]{cursor:default}.ropt[disabled]:not(.on){opacity:.5}
+.phone .ropt{min-height:40px}

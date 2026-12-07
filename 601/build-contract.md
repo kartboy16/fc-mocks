@@ -1,6 +1,6 @@
 # #601 AI website builder: build contract (Direction C, picked)
 
-**Status:** Alex picked **Direction C (check results in the chat)** on Dec 6 2026 at 8:23 PM PT. Relayed by Chief of Staff, his words were: "I feel like the check results makes the most sense in the chat". **Not agent-ready. No build yet.** The roadmap has it later in December or January. #601 is still marked idea / parked, Question 1 (check mode) was decided by Alex on Dec 6 2026 (section 9). The other four decisions are still open.
+**Status:** Alex picked **Direction C (check results in the chat)** on Dec 6 2026 at 8:23 PM PT. Relayed by Chief of Staff, his words were: "I feel like the check results makes the most sense in the chat". **Not agent-ready. No build yet.** The roadmap has it later in December or January. #601 is still marked idea / parked, Questions 1 (check mode), 2 (testimonials and compliance modes) and 3 (Ask AI to fix) were decided by Alex on Dec 6 2026 (section 9). The Q2 interpretation still needs his confirmation, and Q4 and Q5 are still open.
 
 **Problem in one sentence:** advisors can't build or change their own website inside FC, so they use outside AI site builders that have no compliance check, no FTT hosting and no support contact.
 
@@ -45,9 +45,11 @@ Every check result is an **assistant message** in the thread, posted right after
 | `checking` | loading | "Checking…" message with the real running copy, pinned strip spinner, Publish off |
 | `clean` | success | ✓ No findings message |
 | `hero` | success | Edit diff, then a new ✓ message. The earlier check is collapsed |
-| `testi` | fail | ! 3 to review (2 compliance, 1 proofreading) with finding cards and highlights |
+| `testi` | fail (compliance mode Off) | The advisor's compliance mode is **Off (no gate)**: the testimonials section is added and the normal checks run on it. ! 3 to review (2 compliance, 1 proofreading) with finding cards and highlights |
+| `testi-req` | Q2: compliance required | The advisor's compliance mode is **Email (approval copy + APPROVED)**: the assistant doesn't add a testimonials section and offers another section instead. The wording is PLACEHOLDER pending Alex's confirmation of the Q2 reading. The top bar shows the advisor's compliance mode (desktop only) |
 | `jump` | fail | Show in preview: the highlight pulses and the card is selected (on a phone, the Preview tab opens) |
-| `aifix` | fix | Ask AI to fix sent as a chat turn, the assistant's diff, the older result collapsed, the new ! 1 to review, and the "Fixed. Checks ran again." snackbar |
+| `fixopts` | Q3: options | Ask AI to fix posts a chat message with options for each finding (up to 3 sample rewrites plus **Keep my text**). The site text and highlights **stay unchanged** until the advisor picks. Then come **Apply my choices** / Keep everything as is |
+| `aifix` | Q3: applied | The advisor's picks are echoed as their message ("Use … · Keep my text for …"). The options message is locked with the picks shown, the assistant posts the diff of only the chosen rewrites, the checks run again ("Fixed. Checks ran again."), and the finding whose text was kept stays open (! 1 to review) |
 | `reviewed` | success | Past performance marked reviewed (Undo), "Nothing left to review here · 1 resolved." |
 | `error` | error | ✕ Couldn't run with Try again, Publish off |
 | `partial` | error (one group) | ✕ Proofreading couldn't run: compliance 0, proofreading failed, Try again, Publish off |
@@ -60,6 +62,8 @@ Every check result is an **assistant message** in the thread, posted right after
 - "Older check" / "Replaced by the newer check below. These results were for the version before your last change."
 - "Before you publish" / "3 findings are still unresolved. Review them in the dialog, or go back and fix them here."
 - "Ask AI to fix these", "Show in preview", "Jump to results", "publish is off"
+- Q3 options: "Pick how to fix each one", "Nothing changes until you choose. Anything you don't choose stays as you wrote it.", "Keep my text", "Apply my choices", "Keep everything as is". The sample rewrites ("a thoughtful advisor", "a patient, clear advisor", "Remove the phrase", "Remove “grew by 12%” and reword the sentence") are placeholders written by the live assistant, which never writes disclosure or legal wording. "I" is the checker's own suggestion.
+- Q2 (compliance required): "I didn't add a testimonials section… the builder doesn't offer testimonials to advisors who need compliance." The wording is a PLACEHOLDER pending Alex's confirmation. The mode labels "Email (approval copy + APPROVED)" and "Off (no gate)" are real (`imports/utils/complianceMode.js:5-9`).
 - The partial-state copy is real (`ui/CheckerPanel.jsx:77, 98, 313-317`), with "you can't schedule, email or share this post" adapted to "you can't publish this site".
 
 ## 3. The real checker C mirrors (read-only code review)
@@ -128,6 +132,7 @@ Each published site is a static app on **FTT Cloudways servers, which are capped
 - Draft preview, a version per edit, and rollback
 - Publish flow: domain step, confirm, progress, live, error
 - Text extraction per page and section, and running the #964 checker after every edit and again at publish against the version's content hash
+- Testimonials gated by the advisor's compliance mode (Q2), and the Ask AI to fix options flow (Q3)
 - C's check messages, collapsed older results, the pinned strip, highlights and click-to-jump, Ask AI to fix, and the acknowledge or blocked gate
 - Phone layout
 
@@ -146,10 +151,12 @@ Each published site is a static app on **FTT Cloudways servers, which are capped
 | Piece | Cloud build | FC Tester | Fix loop | Total |
 |---|---|---|---|---|
 | Core (chat, generation, preview, versions and rollback, publish pipeline, domain step, site-text extraction) | 34–52 h | 8–12 h | 6–10 h | 48–74 h |
-| C: check results in the chat (messages, collapsed older results, pinned strip, highlights and jump, Ask AI to fix, acknowledge and blocked gate, partial and error states, phone tabs) | 12–17 h | 3–4.5 h | 2.5–4.5 h | 17.5–26 h |
-| **Total** | **46–69 h** | **11–16.5 h** | **8.5–14.5 h** | **65.5–100 h** |
+| C: check results in the chat (messages, collapsed older results, pinned strip, highlights and jump, acknowledge and blocked gate, partial and error states, phone tabs) | 12–17 h | 3–4.5 h | 2.5–4.5 h | 17.5–26 h |
+| Q2: testimonials gated by compliance mode (server-side read of `complianceMode`, a testimonials section type the assistant must not create when compliance is required, server-side validation, the decline reply, tests for both modes) | 2–3.5 h | 1 h | 0.5–1 h | 3.5–5.5 h |
+| Q3: Ask AI to fix offers options (options message, a choice per finding, Keep my text, apply only the chosen rewrites, re-check, no change until a choice is made) | 1.5–2.5 h | 0.5–1 h | 0.5 h | 2.5–4 h |
+| **Total** | **49.5–75 h** | **12.5–18.5 h** | **9.5–16 h** | **71.5–109.5 h** |
 
-C went up 1 h from the Nov 25 figure (16.5–25 h) because of the pinned strip, collapsed older results and the partial state. The estimate assumes the #964 checker as it is on main today. Ops work to add servers beyond the 40-site cap isn't counted.
+**C with Q2 and Q3: 23.5–35.5 h**, up from 17.5–26 h. Q2 adds 3.5–5.5 h and Q3 adds 2.5–4 h. Q1 didn't change the estimate. The Nov 25 C figure was 16.5–25 h; the Dec 6 revision added 1 h for the pinned strip, collapsed older results and the partial state. The estimate assumes the #964 checker as it is on main today. Ops work to add servers beyond the 40-site cap isn't counted.
 
 ## 8. Mobile notes
 - The tabs (Chat / Preview with a badge) sit under the top bar. Version history is hidden at 390, and Publish stays visible.
@@ -177,8 +184,28 @@ Publish in the website builder uses the #964 send gate (`evaluatePostSendGate`, 
 - **Effect on the mock:** none needed. `pub-ack` is warn, `pub-blocked` is block-compliance or block-all, and `error`, `partial` and `checking` turn Publish off. The `pub-blocked` mock note now names the shared setting.
 - **Effect on the estimate:** none. The estimate already assumed reusing the #964 gate and setting.
 
+**Q2. Testimonials (Alex, Dec 6 2026, 9:05 PM PT, via Chief of Staff): "We should have two different modes, one for advisors requiring compliance and one for advisors that do not require compliance."**
+
+*Proposed interpretation, not yet confirmed by Alex (Chief of Staff's reading):*
+- **Compliance-required advisors:** the builder offers no testimonials section. The assistant won't create one and offers another section instead (scene `testi-req`).
+- **No-compliance advisors:** they can add testimonials, and there is no testimonials-specific check.
+- **Q1 still applies to everyone:** the #964 checker and gate run for every advisor. The #964 gate doesn't read the advisor's compliance mode, so the existing rules (for example Superlative claim and Past performance) still flag text inside testimonials. Scene `testi` shows this.
+- **Testimonial rule:** no testimonial rule is added. If Legal ever adds one, its wording stays a placeholder until Legal supplies it.
+
+*The flag to reuse (it already exists on main @ 1996ce53, read-only through the GitHub API):* the per-advisor preference **`complianceMode`** on `AdvisorPreferences`.
+- **Where it lives:** an allowed field at `imports/collections/advisor_preferences.js:52`, validated at lines 83-84. Values are `email`, `external` and `off` (`imports/utils/complianceMode.js:3`), labelled "Email (approval copy + APPROVED)", "External (Red Oak attestation)" and "Off (no gate)" (lines 5-9).
+- **How it resolves:** `resolveComplianceMode(prefs)` (`imports/utils/complianceMode.js:23-27`). An explicit value wins. Otherwise the legacy `compliance` advisor category resolves to `email`, and anything else to `off`. It never auto-assigns `external`.
+- **Server read:** `loadAdvisorComplianceMode(advisorId)` (`server/compliance-gate.js:6-9`) already reads it server-side for email sends.
+- **Where it's set:** admin user edit (`imports/ui/AdminUserEdit.jsx:597`) and Email Campaigns settings (`imports/ui/EmailCampaigns/SESSettings.jsx:758-765`, "Compliance mode is per-advisor").
+- **Proposed rule:** compliance is required when `resolveComplianceMode(prefs) !== 'off'`, so both `email` and `external` count. The builder reads it on the server for every generation and edit and never trusts the client. No new setting is needed.
+- **To confirm with Alex:** (a) whether `external` counts as compliance-required (proposed: yes); (b) whether an advisor who can change their own mode in Email Campaigns settings should be able to unlock testimonials that way (proposed: the builder uses the same field, and only admins should switch an advisor from `email` or `external` to `off`).
+
+**Q3. Ask AI to fix (Alex, Dec 6 2026, 9:06 PM PT, via Chief of Staff): "It should always notify the advisor in the chat and give the advisor options."**
+- Ask AI to fix **never rewrites flagged text on its own.** It posts a chat message with rewrite options for each finding (up to 3) plus **Keep my text**.
+- **Nothing changes until the advisor chooses.** The site text, highlights and check results stay as they are.
+- Picking an option applies only that rewrite as a new version, with a diff and Undo, and the check runs again. Keep my text leaves the finding open (mark it reviewed, acknowledge it at Publish, or ask for other options).
+- The assistant never writes disclosure or legal wording, and the sample rewrites in the mock are placeholders. Scenes: `fixopts` (options, nothing changed yet) and `aifix` (choices applied, re-checked).
+
 ### Still open (with proposed defaults)
-- **Q2. Testimonials rule:** the real checker has no testimonial rule. **Proposed default:** no new rule in v1. The assistant doesn't suggest a testimonials section unprompted. If the advisor asks for one, it's built and the existing rules run on it. Legal decides whether to add a testimonial rule, and its wording stays a placeholder until Legal supplies it.
-- **Q3. Ask AI to fix:** may the assistant rewrite flagged text on its own? **Proposed default:** no. It rewrites only when the advisor clicks Ask AI to fix. Every rewrite shows a diff with Undo, the checks run again, and it never writes disclosure or legal wording (it may remove or soften a claim).
 - **Q4. Previews and the 40-site cap:** **Proposed default:** previews don't count. Drafts are served from one shared preview app per server, and only live sites count toward the cap.
 - **Q5. Hand-run pilot first:** **Proposed default:** yes. As #601 says, host one advisor's static site by hand (GitHub plus Cloudways Git deploy) for 1–2 months and track edits, breakages and support requests before the build starts later in December or January.

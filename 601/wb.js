@@ -55,6 +55,9 @@
     if(phone&&work){work.setAttribute('data-pane','chat');sc.querySelectorAll('.mtabs>span').forEach(function(t){t.classList.toggle('on',t.getAttribute('data-p')==='chat')});}
     var all=sc.querySelectorAll('.msgs .m.chk:not(.old)');var m=all[all.length-1];if(!m)return;
     var box=sc.querySelector('.msgs');box.scrollTop=m.offsetTop-box.offsetTop-8;m.classList.remove('flash');void m.offsetWidth;m.classList.add('flash');setTimeout(function(){m.classList.remove('flash')},1600);};});
+  /* Q3 options: one choice per finding */
+  sc.querySelectorAll('.rgrp').forEach(function(g){g.querySelectorAll('.ropt:not([disabled])').forEach(function(b){b.onclick=function(){
+    g.querySelectorAll('.ropt').forEach(function(x){x.classList.remove('on')});b.classList.add('on');};});});
   /* scene preselect */
   var pre=sc.getAttribute('data-pulse');if(pre){var b=sc.querySelector('[data-jump="'+pre+'"]');if(b)setTimeout(function(){b.onclick(new Event('click'))},300);}
   /* ack tick gates Continue */
