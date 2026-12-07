@@ -27,10 +27,10 @@ Every call is scoped to the one advisor behind the connection and written to an 
 | `get_preview` | Owner-only preview link (opens only for the signed-in advisor in FC) plus 1280 and 390 screenshots as images for the AI | Q4: no shareable links |
 | `keyword_research` | Keyword lookups for the build: Canada, province, city | **Capped (c14):** max 3 calls per build, 1 refresh a month, results cached 30 days, admin override with a reason, spend logged per advisor |
 | `request_approval` | Sends what needs approval to the route set by the admin-set compliance mode | Email: reviewer page with POST buttons; External: Red Oak attestation; Off: none (Q2) |
-| `publish` | Asks to put a preview version live | Blocked until gates pass and approvals are recorded. **Proposal:** creates a publish request the advisor confirms on the Website page; the AI can't acknowledge warnings for the advisor |
+| `publish` | Asks to put a preview version live | Blocked until gates pass and approvals are recorded. **Decided (Alex, Dec 7 3:05 PM PT):** the AI can only *request* a publish; the advisor confirms with a button on FC's confirm page, which shows the preview and the check results together. The AI can't acknowledge warnings for the advisor |
 | `get_publish_status` | Job progress, Live updated check, failure reason | Q5 must-have |
 | `list_versions` / `list_backups` | Saved versions (static sites) or server backups (WordPress sites) | Restore picks the right list |
-| `restore` | One unified Restore (V7) | Same confirm rule as publish |
+| `restore` | One unified Restore (V7) | **Decided (3:05 PM):** a request only; the advisor confirms on FC's restore confirm page (preview of the version + its check results; for a server backup, the backup details) |
 | `create_contact_form` | **Decided main path (Alex, Dec 7 2:54 PM PT).** Creates the site's FC contact form and returns its endpoint plus ready markup (name, email, phone, message, unticked newsletter box) with Turnstile and the honeypot already in | Wired to FC from the start; recipients = advisor + the FTT marketing backup inbox (set in config); see V6a |
 | `get_form_settings` | The site's forms, their endpoints and recipients | Read-only (c15) |
 
@@ -48,7 +48,7 @@ Every call is scoped to the one advisor behind the connection and written to an 
 2. FC runs the checker and launch gates on vN automatically; the AI and the Website page see the same results.
 3. Preview: **owner-only, per the Q4 rule** (shared preview app on a separate origin, noindex header and meta, cross-advisor 404, no shareable links). The AI gets screenshots, not a link it can share.
 4. Approval: routed by the **admin-set compliance mode** (Q2): testimonials (marked with `data-fc-testimonial` by the AI; untagged testimonial-like text is flagged) go to the reviewer page (Email) or need a recorded Red Oak attestation (External); they stay hidden on live until approved, bound to vN; any edit voids the approval. The reviewer page follows the email-link rule: opening it changes nothing, Approve / Request changes are POST buttons (`EmailCampaignApprovalLanding.jsx` pattern).
-5. Publish: gates pass + approvals recorded + the advisor's confirm (proposal) → deploy vN to FTT hosting → cache purge → Live updated check (Q5).
+5. Publish: gates pass + approvals recorded + the advisor presses **Publish** on FC's confirm page (decided 3:05 PM PT; the page shows vN's preview and its check results side by side, plus warnings to acknowledge) → deploy vN to FTT hosting → cache purge → Live updated check (Q5).
 
 ## V5. Hosting
 - **FTT hosting on FC's Cloudways servers in Canada.** The site goes onto a Canadian-region server with room (40 sites per server, Alex Dec 6). Main already has the pieces, read-only: Canadian region list `server/website-publisher/wp-connect/constants.js:64-66` (`DEFAULT_CANADIAN_REGIONS`), region check that fails closed on unknown regions `server/website-publisher/wp-connect/cloudways-v2.js:108-110, 266`, and SFTP chunked upload + unzip `imports/api/cloudwaysApi.js:639` (`cloudways.appendFileChunk`) and `:670` (`cloudways.unzipZipFile`). Those methods are admin-locked (`assertCloudwaysAdmin`, `cloudwaysApi.js:67-71`, tests `tests/cloudways-lockdown.test.js`); the MCP publish job must call server-side code under the same lock, never expose those methods to advisors or the AI.
@@ -61,13 +61,13 @@ Every call is scoped to the one advisor behind the connection and written to an 
 | Compliance checker | #964 rules on every page; blocking rules block, warnings need the advisor's acknowledgement (Q1) | Q1 |
 | Testimonial approval | Per Q2, routed by the admin-set compliance mode | Q2 |
 | **No FC branding** | No FC branding, "Powered by FC" or visible link to the FC domain anywhere, **embeds included** (calculators, widgets, iframes); embeds show the advisor's branding. FC Tester inspects rendered frames at 1280 and 390 | c13 (resolved, widened) |
-| **Forms reach FC (backup copy)** | Every form reaches FC's handler, which notifies the advisor and the FTT marketing backup inbox (set in config). Forms from `create_contact_form` and script-submitted forms that already post to FC pass. **Backstop (proposal):** plain HTML forms wired elsewhere are rewired on upload; publish is blocked only on forms that can't be rewired (V6a) | c15 (resolved); contact forms a v1 must (2:51 PM) |
+| **Every form posts through FC** | Every form must post to FC's endpoint so the lead reaches the advisor (and the FTT marketing backup inbox, set in config). Forms from `create_contact_form` and script-submitted forms that already post to FC pass; **any other form blocks publishing** with the `FORM_NOT_ON_FC` message telling the AI to use `create_contact_form` (V6a) | c15 (resolved); contact forms a v1 must (2:51 PM); forms-through-FC rule (decided 3:08 PM) |
 | **Mobile PageSpeed** | Mobile score **under 70 fails** the launch check (checklist bar, not the script's 50). Run with the same Lighthouse engine against the owner-only preview (public PageSpeed can't reach it), re-checked on live after publish | PageSpeed (resolved, 1:53 PM) |
 | **Lookup caps** | `keyword_research` enforces max 3 calls per build, 1 refresh a month, 30-day cache | c14 (resolved, 1:52 PM) |
 | Bundle validation | Allowlisted static file types only, size caps, `index.html`, no secrets | v1 |
 
 ## V6a. Contact forms (v1 must-have; Alex, Dec 7 2026, 2:51 PM PT)
-Alex: "a lot of our sites have contact forms so being able to handle contact forms is a must." **Main path decided (2:54 PM PT, "Yes"):** the MCP's `create_contact_form` tool. **The upload-time rewire is a backstop and stays a proposal.**
+Alex: "a lot of our sites have contact forms so being able to handle contact forms is a must." **Main path decided (2:54 PM PT, "Yes"):** the MCP's `create_contact_form` tool. **Every form must post through FC (decided 3:08 PM PT); the upload-time rewire backstop is dropped from v1.**
 
 **What main has today (read-only, verified on `main`):** FC's only public form endpoint is `/api/ses/forms/submit` (`server/api/ses-form-handler.js:239`). It handles **subscribe forms only**. It saves an FTT Mail contact, sends a double opt-in (`sendDoi`, `:172-174`) and sends "New subscriber" alerts through Elastic Email to the form's `notifyEmails` (`:175-204`). It has no message field, so it isn't a contact form. **Most of the plumbing is reused** by adding a `contact` form type to the same SES forms pipeline, not by building a second endpoint:
 
@@ -88,7 +88,10 @@ Alex: "a lot of our sites have contact forms so being able to handle contact for
 2. **Contact alert email template:** HTML + text, "New message from your website (example-advisor.ca)", Reply-To the visitor, sent through Elastic Email to the advisor's `notifyEmails` **and the FTT marketing backup inbox (set in config)** (c15). If the backup address is unset, the advisor still gets it and an admin alert is raised. The email is advisor-facing, so FTT/FC branding is OK there.
 3. **No list add without consent:** a contact submission never creates an FTT Mail contact or sends a double opt-in unless the visitor ticks the newsletter box. The box is unticked by default, and its wording is PLACEHOLDER. When ticked, the existing subscribe path runs (consent record + double opt-in).
 4. **MCP `create_contact_form` tool (decided main path):** while building, the advisor's AI calls it. FC creates the site's contact form (allowed origins = the site's domains, recipients = advisor + backup inbox) and returns the endpoint plus ready markup with Turnstile, the honeypot and the unticked consent box, built from the existing markup builders. The form is wired to FC from the start. Mock: `v1-website.html?s=create-form`.
-5. **Backstop upload rewire (proposal 2, not decided):** for sites built outside the MCP or wired to an outside form service, Netlify-style form attributes or a mailto form, FC rewires plain HTML forms to its contact handler on upload, so the backup-inbox copy needs no step from the advisor. Script-submitted forms that already post to FC pass. **Publish is blocked only on forms it can't rewire.** Mocks: `v1-website.html?s=forms-check` (made with the tool, already on FC, rewired) and `?s=forms-blocked` (can't rewire).
+5. **Publish check: every form posts through FC (decided, Alex Dec 7 2026, 3:08 PM PT).** Every form must post through FC so the lead can be passed to the advisor. On each upload, FC lists every form in the bundle (HTML `form` elements and known script-submitted form markup). A form passes if it came from `create_contact_form` or already posts to FC's endpoint (e.g. the existing script-submitted subscribe forms). **Any form that doesn't post to FC's endpoint blocks publishing.** FC never rewrites the advisor's forms (the upload-time rewire backstop was dropped from v1 at 3:08 PM). Outside form services, Netlify-style form attributes, `mailto:` form actions and forms posting to the advisor's own server all block until replaced.
+   - **MCP error text** (returned by `run_checks`, `publish` and the upload result, code `FORM_NOT_ON_FC`): *"Publish blocked: the form "Request a call" on /book posts to https://forms.outside-service.example/f/abc123, not to FC. Every form on an FC-hosted site must post through FC so leads reach the advisor. Call create_contact_form for this site, replace this form with the markup it returns (keep the endpoint, Turnstile and the honeypot), upload again, then run_checks."*
+   - **Advisor-facing text** (Website page and confirm page): *"Your "Request a call" form on /book sends messages somewhere other than FC, so you might not get them. Publishing is paused until it's fixed. Ask your AI to remake it with FC's contact form tool, then upload again."*
+   - Mocks: `v1-website.html?s=forms-check` (made with the tool; already posting to FC) and `?s=forms-blocked` (doesn't post to FC: blocks publish, with both texts).
 6. **Advisor view:** "Form messages + settings" on the Website page (`?s=forms`): recent submissions, where each went, spam and rate-limit counts, recipients (the backup copy is shown as always on and isn't editable).
 
 **Visitor-facing states (no FC branding; advisor's branding only):** form, newsletter box ticked, sent, invalid email, error, spam-blocked (Turnstile failed; a honeypot hit gets the uniform success body and is counted, not sent), rate-limited (429). Mock: `v1-contact-form.html`. The Cloudflare Turnstile widget is a third-party check, not FC branding.
@@ -99,7 +102,7 @@ Alex: "a lot of our sites have contact forms so being able to handle contact for
 
 ## V7. One unified Restore
 - **One Restore control**, not two buttons (Alex, Dec 7 1:56 PM PT). It detects where the site is hosted and picks the method: **version rollback** for FC-hosted static or builder sites, and a **full Cloudways backup restore** for Cloudways WordPress sites. **Advisors self-serve** (Q35 option A).
-- Static: pick a saved version → confirm → saved as a new version → same gates and publish path → Live updated (Q5).
+- Static: pick a saved version (or the AI requests one) → the advisor confirms on FC's restore confirm page, which shows that version's preview and its re-run check results → saved as a new version → same gates and publish path → Live updated (Q5).
 - WordPress on Cloudways: pick a backup → confirm → FC takes a fresh backup first → full-site restore. The backup/restore engine and its mock are a separate job (`cloudways-backup/`); v1 only wires the unified control to it. Main has related pieces read-only: `cloudways.createDatabaseBackup` (`imports/api/cloudwaysApi.js:874`).
 - Most advisor sites are WordPress today, and more static sites are expected. Sites not hosted by FTT (e.g. the pilot advisor's own server) show no FC restore until they move.
 - The advisor screens never name WordPress: they say "server backups" vs "saved versions". Mocks: `v1-website.html?s=restore` (static) and `?s=restore-b` (server backups); phase 2 C's Restore uses the same wording.
@@ -111,7 +114,7 @@ Alex: "a lot of our sites have contact forms so being able to handle contact for
 - **No invented compliance copy:** rule text and acknowledgement wording stay PLACEHOLDER.
 
 ## V9. In scope / out of scope (v1)
-**In scope:** the MCP server and tools (V2), contact forms (V6a: `create_contact_form`, the contact form type, alert email, consent-only list add, advisor view; the backstop rewire if Alex OKs it), per-advisor auth (V3), Connect your AI page, upload + validation + versions, owner-only preview (Q4), checker + launch gates (V6), testimonial approval (Q2) with the reviewer page, publish to FTT hosting in Canada with the domain step, Q5 status + cache-busting, the unified Restore (V7), the advisor Website page, Admin › Websites (sites, audit, revoke, lookup caps), and the separate admin-only compliance-mode change.
+**In scope:** the MCP server and tools (V2), contact forms (V6a: `create_contact_form`, the contact form type, alert email, consent-only list add, advisor view; the publish check that every form posts through FC), per-advisor auth (V3), Connect your AI page, upload + validation + versions, owner-only preview (Q4), checker + launch gates (V6), testimonial approval (Q2) with the reviewer page, publish to FTT hosting in Canada with the domain step, Q5 status + cache-busting, the unified Restore (V7), the advisor Website page, Admin › Websites (sites, audit, revoke, lookup caps), and the separate admin-only compliance-mode change.
 
 **Out of scope for v1:** the in-FC builder chat and AI generation (phase 2, below), Directions A and B, FC writing or editing site content, server-side code in uploaded sites, the Cloudways backup engine itself (separate job), support staff starting Log in as, automatic server provisioning, DNS automation beyond the existing helper, domain registration, care and monitoring, billing, real legal wording.
 
@@ -147,7 +150,7 @@ Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters
 | c13 | Embeds white-label | v1 · **resolved** | Launch gate (V6) |
 | c14 | Lookup caps | v1 · **resolved** | `keyword_research` caps |
 | c15 | Form backup copy | v1 · **resolved** | Launch gate (V6) |
-| c16 | Who pushes live | v1 | The AI asks, the advisor confirms (proposal); a human final yes is still open |
+| c16 | Who pushes live | v1 | The AI asks, the advisor confirms in FC (**decided 3:05 PM**); a human final yes (b10) is still open |
 
 **Counts:** b1–b12: 9 v1, 3 phase 2, 0 drop. c1–c16: 15 v1 (3 resolved), 1 phase 2, 0 drop. Still open: b1–b12 (as proposals), c1–c12, c16.
 
@@ -168,18 +171,17 @@ Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters
 | · Message + phone fields, `contact` form type, per-site storage, advisor/site in every log line | 1.5–2.5 | 0.5–1 | 0.5 | 2.5–4 |
 | · Contact alert email template (Reply-To visitor, advisor + backup inbox, unset-config alert) | 1–1.5 | 0.5 | 0–0.5 | 1.5–2.5 |
 | · No list add without the consent box (contact path skips contact/DOI unless ticked) | 0.5–1 | 0.5 | 0–0.5 | 1–2 |
-| · MCP `create_contact_form` tool (decided main path) | 1.5–2.5 | 0.5–1 | 0.5 | 2.5–4 |
-| · Backstop upload rewire + can't-rewire block (**proposal**) | 3–5 | 1–1.5 | 0.5–1 | 4.5–7.5 |
+| · MCP `create_contact_form` tool (decided main path) + the forms-through-FC publish check and its error text (the check is a form scan on the upload already parsed for the other gates) | 1.5–2.5 | 0.5–1 | 0.5 | 2.5–4 |
 | · Advisor Form messages + settings view | 2–3 | 0.5–1 | 0.5 | 3–4.5 |
-| **Contact-form subtotal** (old: 3–5 h inside the launch-gates line) | **9.5–15.5** | **3.5–5.5** | **2–3.5** | **15–24.5** |
+| **Contact-form subtotal** (was 15–24.5 with the backstop) | **6.5–10.5** | **2.5–4** | **1.5–2.5** | **10.5–17** |
 | Publish to FTT hosting in Canada: deploy job under the Cloudways lock, domain step, 40-site cap, advisor confirm | 5–8 | 1.5–2 | 1–2 | 7.5–12 |
 | Q5: preview-vs-live status | 2–3 | 0.5–1 | 0.5–1 | 3–5 |
 | Q5: cache-busting + Live updated | 3–5 | 1–1.5 | 1–1.5 | 5–8 |
 | Unified Restore: hosting detection, version rollback, dispatch to the Cloudways backup restore | 4–6.5 | 1.5–2.5 | 1–1.5 | 6.5–10.5 |
 | Advisor Website page (status, preview, approval, checks, PageSpeed, Restore) | 3–4.5 | 1–1.5 | 0.5–1 | 4.5–7 |
-| **v1 MCP total** (was 96–152) | **70–109** | **22–35** | **16–27.5** | **108–171.5** |
+| **v1 MCP total** (was 108–171.5) | **67–104** | **21–33.5** | **15.5–26.5** | **103.5–164** |
 | Separate change, risk:high: admin-only `complianceMode` (unchanged) | 2.5–4.5 | 1.5–2 | 0.5–1.5 | 4.5–8 |
-| **v1 grand total incl. the separate change** (was 100.5–160) | **72.5–113.5** | **23.5–37** | **16.5–29** | **112.5–179.5** |
+| **v1 grand total incl. the separate change** (was 112.5–179.5) | **69.5–108.5** | **22.5–35.5** | **16–28** | **108–172** |
 
 | Phase 2 piece (builder on top of v1) | Cloud build | FC Tester | Fix loop | Total |
 |---|---|---|---|---|
@@ -190,20 +192,20 @@ Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters
 | Q5 strip and phone line in the chat | 0.5–1 | 0.5 | 0–0.5 | 1–2 |
 | **Phase 2 total** | **31.5–47** | **8–12.5** | **5.5–10.5** | **45–70** |
 
-**Contact forms (Dec 7, 2:51 and 2:54 PM PT):** v1 goes from **100.5–160 h to 112.5–179.5 h** (+12–19.5 h). The contact-form work goes from 3–5 h (a form-handler line inside the gates) to a **15–24.5 h subtotal** of new parts only, because the spam checks, rate limits, CORS, recipient sanitizing, Elastic Email sending, blocked stats and markup already exist on main. Of that, the backstop rewire (4.5–7.5 h) is a proposal; without it v1 would be **108–172 h**. Both phases: **157.5–249.5 h** (was 145.5–230 h).
+**Proposals 1 and 2 decided (Dec 7, 3:05 and 3:08 PM PT):** v1 goes from **112.5–179.5 h to 108–172 h**. The backstop rewire line (4.5–7.5 h) is gone; the forms-through-FC publish check fits in the `create_contact_form` line, and the confirm page with preview + checks fits in the existing publish and Website-page lines. Contact-form subtotal: 15–24.5 → **10.5–17 h**. Both phases: 157.5–249.5 → **153–242 h**.
+
+**Earlier, contact forms (Dec 7, 2:51 and 2:54 PM PT):** v1 goes from **100.5–160 h to 112.5–179.5 h** (+12–19.5 h). The contact-form work goes from 3–5 h (a form-handler line inside the gates) to a **15–24.5 h subtotal** of new parts only, because the spam checks, rate limits, CORS, recipient sanitizing, Elastic Email sending, blocked stats and markup already exist on main. Of that, the backstop rewire (4.5–7.5 h) is a proposal; without it v1 would be **108–172 h**. Both phases: **157.5–249.5 h** (was 145.5–230 h).
 
 **Earlier, at the re-scope (2:34 PM PT):** the old plan (builder + C + separate change) was **102.5–159 h**. New: **v1 100.5–160 h** (96–152 h + the 4.5–8 h separate change), **phase 2 45–70 h**, both together **145.5–230 h**. v1 costs about the same as the old plan: it drops the chat, generation and C (about 55–85 h) but adds the MCP server, OAuth and tokens, bundle validation, the four resolved launch gates, the unified Restore and the admin views. Doing both phases costs more than the old single plan because of the MCP and auth layer and the Cloudways restore wiring.
 
 **Not counted (proposals waiting on your OK):** v1 add-ons from V10, if accepted: b6 QA 6–9.5, b7 widths 2–3.5, b8 dealer library 9.5–14.5, b9 dealer approval (slim) 5–8, b10 final yes 2.5–4, b11 domain checks 4.5–7.5, b12 other integrations 6–9, b1 brand kit 1.5–2.5 (together 37.5–58.5 h); c4 flag 1.5–2.5, c6 admin-only contact 1.5–2. Also not counted: the Cloudways backup engine (separate job), vendor costs (keyword data), and phase-2 b items.
 
 ## V12. Decisions (Dec 7) and what's waiting
-**Decided today:** re-scope to MCP first (2:34 PM); route A (2:01 / 2:03 PM); c14 lookup caps (1:52 PM); mobile PageSpeed under 70 fails (1:53 PM); unified Restore, advisors self-serve (1:56 PM); the pilot advisor's non-WordPress site is the self-edit pilot (1:58 PM); c13 embeds white-label (1:44 PM) and c15 form backup copy (1:49 PM) kept; **contact forms are a v1 must (2:51 PM)**, with the MCP `create_contact_form` tool as the **main path (2:54 PM, "Yes")** (V6a).
+**Decided today:** re-scope to MCP first (2:34 PM); route A (2:01 / 2:03 PM); c14 lookup caps (1:52 PM); mobile PageSpeed under 70 fails (1:53 PM); unified Restore, advisors self-serve (1:56 PM); the pilot advisor's non-WordPress site is the self-edit pilot (1:58 PM); c13 embeds white-label (1:44 PM) and c15 form backup copy (1:49 PM) kept; **contact forms are a v1 must (2:51 PM)**, with the MCP `create_contact_form` tool as the **main path (2:54 PM, "Yes")** (V6a); **proposal 1 (3:05 PM):** the AI only requests publish or restore, and the advisor confirms with a button on FC's confirm page showing the preview and check results together; **proposal 2 (3:08 PM):** every form must post through FC, any other form blocks publishing, and the upload-time rewire backstop is dropped.
 
 **Needs your OK (new with v1):**
-- The AI asks to publish or restore and the advisor confirms in FC (the AI can't put a version live or acknowledge warnings alone).
-- **Proposal 2 (backstop):** when a site is uploaded, the MCP automatically rewires plain HTML forms to FC's contact handler, so the backup-inbox copy is added with no step for the advisor. This is only a backstop for sites built outside the MCP or wired to an outside form service, Netlify-style forms or a mailto form; the main path is `create_contact_form`. Script-submitted forms that already post to FC pass. Publish is blocked only on forms it can't rewire.
-- Static bundles only in v1 (no PHP), so the pilot advisor's server-side bits move to FC equivalents.
-- Proposed moot A/B questions (Q4, Q5, Q6, Q11) and c5 moving to phase 2.
+- **Proposal 3:** static bundles only in v1 (no PHP), so the pilot advisor's server-side bits move to FC equivalents.
+- **Proposal 4:** proposed moot A/B questions (Q4, Q5, Q6, Q11) and c5 moving to phase 2.
 
 **Still waiting on Alex (from before):** (a) the Q4 preview isolation requirements and the Q2 testimonial approval flow; (b) whether Software developer checks the Red Oak `campaignVersion` attestation gap read-only. Still open: b1–b12, c1–c12, c16 and the other A/B questions.
 
