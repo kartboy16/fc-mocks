@@ -134,6 +134,14 @@ Source: `shared/sendGate.js:1-69` and `server/gate.js:45`. The mode comes from `
 
 ## 4. Rules applied
 - **White-label:** the generated site never links to or shows the FC domain or FC branding. It has no "Powered by" and no FC link in the footer. News page links use the advisor's domain (`example-advisor.ca/news/…`). The FC admin chrome around the builder can say FC; the mocks use the generic "Your Firm Name" logo.
+- **Embeds are white-label (Alex, Dec 7 2026, 1:44 PM PT; closes review item c13, widened to every embed):** no embed of any kind on an advisor's website (calculators, widgets, iframes, review or booking blocks) may show FC branding or a visible link to the FC domain. Embeds always show the advisor's branding. An embed's `src` may still be served from FC (same as images and form endpoints).
+  - *Acceptance criteria:* every embed renders the advisor's logo/name/colours (or none) and no FC logo, FC name or "Powered by"; no visible `href` inside or around an embed points to the FC domain; an embed that can't meet this isn't offered by the builder.
+  - *FC Tester check:* on the live site and the preview, at 1280 and 390, open every page with an embed and inspect the rendered frame: any visible FC branding or any visible link to the FC domain (in the page or inside the frame) is a **FAIL**. A `src` on the FC domain with nothing visible is fine.
+  - *Mocks:* no mock shows an embed with FC branding (the current C mock has no embeds; the News page section is native content, not an embed).
+- **Form submissions also go to the FTT marketing backup inbox (Alex, Dec 7 2026, 1:49 PM PT; privacy OK; closes review item c15):** by default, every advisor website form submission on an FC-hosted site notifies the advisor **and** the FTT marketing backup inbox (set in config), following the recipient rule in the contact-form appendix of the skills doc. The address lives in configuration, never in code, mocks or tests.
+  - *Acceptance criteria:* a submission sends the advisor's notification and one copy to the configured backup inbox; if the backup address is unset, the advisor's notification still sends and an admin alert is raised; the backup address is never shown on the advisor's site.
+  - *FC Tester check (at launch, when form testing is allowed):* one test submission arrives at the advisor's test address and at the staging value of the backup inbox config.
+  - *Mocks:* the C plan ("Contact form: sends to jane.advisor@example.com, with a backup copy to the FTT marketing backup inbox (set in config)") and both Publish confirm dialogs (new "Contact form" row) show it.
 - **Generic data only:** Jane Advisor, Alex Client, Pat Reviewer, Sam Support, Your Firm Name, example-advisor.ca, preview.example.net, compliance@example.com, jane.advisor@example.com, 604-555-0100, 123 Example St.
 - **No invented compliance or legal copy:** rule messages are the code's own placeholder text, flagged "(PLACEHOLDER rule text)". The disclosure suggestion, the acknowledgement wording, the site footer disclaimer, the licensing line and the form handler are all marked PLACEHOLDER. The assistant never writes disclosure wording.
 
@@ -167,7 +175,7 @@ Each published site is a static app on **FTT Cloudways servers, which are capped
 ## 7. Estimate: core + C (real agent hours: cloud build + FC Tester + fix loop)
 | Piece | Cloud build | FC Tester | Fix loop | Total |
 |---|---|---|---|---|
-| Core without preview hosting (chat, generation, versions and basic rollback, publish pipeline, domain step, site-text extraction) | 30–46 h | 7–10.5 h | 5–8.5 h | 42–65 h |
+| Core without preview hosting (chat, generation, versions and basic rollback, publish pipeline, domain step, site-text extraction, form handler with the backup-inbox copy) | 30.5–46.5 h | 7–11 h | 5–8.5 h | 42.5–66 h |
 | Q4: shared preview app + isolation + tests | 7–10 h | 2.5–3.5 h | 1.5–2.5 h | 11–16 h |
 | C: check results in the chat | 12–17 h | 3–4.5 h | 2.5–4.5 h | 17.5–26 h |
 | Q3: Ask AI to fix offers options | 1.5–2.5 h | 0.5–1 h | 0.5 h | 2.5–4 h |
@@ -175,11 +183,13 @@ Each published site is a static app on **FTT Cloudways servers, which are capped
 | **Q5 new:** preview-vs-live status (live/preview state per site, strip + phone line, publish job status with in-progress / done / failed, failure message in chat) | 2–3 h | 0.5–1 h | 0.5–1 h | 3–5 h |
 | **Q5 new:** one-click Restore previous version (version list with time and summary, confirm dialog, restore = new version through the same publish path and gates, append-only history, tests) | 2.5–4 h | 1–1.5 h | 0.5–1 h | 4–6.5 h |
 | **Q5 new:** cache-busting (content-hashed asset URLs, HTML served no-cache, cache purge after deploy, post-publish check that the live site serves the new version, Live updated confirmation, retry/alert when it doesn't) | 3–5 h | 1–1.5 h | 1–1.5 h | 5–8 h |
-| **Builder total** | **66–99.5 h** | **18–27.5 h** | **13.5–23 h** | **97.5–150 h** |
+| **Builder total** | **66.5–100 h** | **18–28 h** | **13.5–23 h** | **98–151 h** |
 | Separate change, risk:high: admin-only `complianceMode`, all values (`updateAdvisorPreferences` allows it only for an admin or a valid Log in as session whose real user has the support or admin role, with the impersonation token passed from SESSettings and MailchimpSettings; editable in Log in as, read-only for the advisor alone; Admin › Users as a second place; confirm step; change history with the real user id, their role and the impersonated advisor; tests for all paths) | 2.5–4.5 h | 1.5–2 h | 0.5–1.5 h | 4.5–8 h |
-| **Grand total incl. the separate change** | **68.5–104 h** | **19.5–29.5 h** | **14–24.5 h** | **102–158 h** |
+| **Grand total incl. the separate change** | **69–104.5 h** | **19.5–30 h** | **14–24.5 h** | **102.5–159 h** |
 
-**What changed with "keep log in as admin-only" (Dec 7, 10:05 AM PT):** nothing in the numbers. The piece stays **4.5–8 h** and the grand total **102–158 h**. Dropping the support Log in as test to "future" removes one small case from a suite that still covers advisor, admin Log in as, invalid sessions and Admin › Users, which is well inside the ranges. The server rule keeps its support branch unchanged, so no work is removed there.
+**What changed with the embed and form decisions (Dec 7, 1:44 and 1:49 PM PT):** the grand total goes from **102–158 h to 102.5–159 h** (builder total 97.5–150 h → 98–151 h). Only the backup-inbox copy adds work, inside core (42–65 h → 42.5–66 h): build +0.5 h (a second recipient from config, the unset-config alert) and FC Tester +0–0.5 h (one test submission at launch). The embed rule adds nothing today because the current scope has no embeds; its FC Tester check applies when embeds (calculators, reviews, booking, gap b12) come into scope.
+
+**Earlier, with "keep log in as admin-only" (Dec 7, 10:05 AM PT):** nothing in the numbers. The piece stays **4.5–8 h** and the grand total **102–158 h**. Dropping the support Log in as test to "future" removes one small case from a suite that still covers advisor, admin Log in as, invalid sessions and Admin › Users, which is well inside the ranges. The server rule keeps its support branch unchanged, so no work is removed there.
 
 **Earlier, with the support-staff answer (Dec 7, 9:58 AM PT):** nothing in the numbers. The piece stays **4.5–8 h** (was 4.5–8 h) and the grand total stays **102–158 h** (was 102–158 h). The `canActAsAdmin` check is swapped for a support-or-admin session check that main already has as a pattern (`canOverrideExternalCompliance`, `server/support-impersonation.js:37-64`, which also returns the role); storing the role is one more history field; the support Log in as test is one more case in the same suite. **Not included:** letting support staff *start* Log in as (see the dependency below).
 
@@ -300,6 +310,10 @@ Publish in the website builder uses the #964 send gate (`evaluatePostSendGate`, 
 - **Approved-snapshot pattern (#666, `tests/header-footer-approval-snapshot.test.js`):** an approved campaign sends the header/footer captured at approval, not what's live later. Same idea as binding a testimonial approval to its exact version (Q2).
 - **Not reusable:** `server/published-website-history.js` / `imports/utils/publishedWebsiteHistory.js` track which articles were published to advisor websites (backfill), not site versions.
 - The old `.cursor/plans/ai-conversational-site-create-edit.plan.md` (edits on staging or live WordPress) has no restore or cache design either.
+
+**Embeds white-label and form backup inbox (Alex, Dec 7 2026, 1:44 and 1:49 PM PT, via Chief of Staff):** review item **c13 resolved and widened**: no embed of any kind may show FC branding or a visible link to the FC domain, and embeds show the advisor's branding. Review item **c15 resolved**: every form submission also goes to the FTT marketing backup inbox (set in config) by default. Both are rules in section 4 with acceptance criteria and FC Tester checks.
+
+*Still open from the build-process review (#601 comments 7491454448 and 7491822597):* gaps b1–b12, conflicts c1–c12, c14 and c16, and the PageSpeed threshold. They are review proposals, not part of this contract yet, and wait on Alex and marketing.
 
 ### Still waiting on Alex
 - **(a)** Do the Q4 preview isolation requirements and the Q2 testimonial approval flow look right?
