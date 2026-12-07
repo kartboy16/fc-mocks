@@ -29,8 +29,9 @@ Every call is scoped to the one advisor behind the connection and written to an 
 | `request_approval` | Sends what needs approval to the route set by the admin-set compliance mode | Email: reviewer page with POST buttons; External: Red Oak attestation; Off: none (Q2) |
 | `publish` | Asks to put a preview version live | Blocked until gates pass and approvals are recorded. **Decided (Alex, Dec 7 3:05 PM PT):** the AI can only *request* a publish; the advisor confirms with a button on FC's confirm page, which shows the preview and the check results together. The AI can't acknowledge warnings for the advisor |
 | `get_publish_status` | Job progress, Live updated check, failure reason | Q5 must-have |
-| `list_versions` / `list_backups` | Saved versions (static sites) or server backups (WordPress sites) | Restore picks the right list |
-| `restore` | One unified Restore (V7) | **Decided (3:05 PM):** a request only; the advisor confirms on FC's restore confirm page (preview of the version + its check results; for a server backup, the backup details) |
+| `list_versions` | The site's upload/preview versions and which ones were published (history only; **not** a restore source, 4:24 PM) | Read-only |
+| `list_restore_points` | **Replaces `list_backups` (4:24 PM).** Static sites: the last 10 **publish snapshots** (newest first, each with time, version and summary), then **daily backups** (2 weeks), each labelled `publish_snapshot` or `daily_backup`. WordPress sites: daily backups and backups before changes (Q35) | Read-only; from FC's record of hosting backups (V7) |
+| `restore` | One unified Restore (V7) on hosting backups (4:24 PM): `restore(site, target)` with a restore point id, a published version or a time. FC picks the source (publish snapshot within the last 10 publishes, otherwise the nearest daily backup) and returns `confirm_required`, or `no_restore_point`. `get_restore_status` returns `restoring` / `restored` (source, undo until) / `restore_failed` (live unchanged, support alerted) | **Decided (3:05 PM):** a request only; the advisor confirms on FC's restore confirm page (a snapshot shows the preview of that published version + its re-run checks; a daily backup shows its details) |
 | `create_contact_form` | **Decided main path (Alex, Dec 7 2:54 PM PT).** Creates the site's FC contact form and returns its endpoint plus ready markup (name, email, phone, message, unticked newsletter box) with Turnstile and the honeypot already in | Wired to FC from the start; recipients = advisor + the FTT marketing backup inbox (set in config); see V6a |
 | `get_form_settings` | The site's forms, their endpoints and recipients, plus the FC signup markup | Read-only (c15) |
 | `replace_with_fc_forms` | **New (3:43 PM); keeps the look (3:53 PM).** After the advisor's yes: keeps each form's own markup and CSS, creates the FC form record (contact or signup), rewires the form's action and adds the small FC submit script (#617 pattern), adds the honeypot, Turnstile and an unticked consent box styled with the form's own classes; falls back to FC markup in the site's own styles only for forms it can't map; removes approved server files, saves a new normal preview version and re-runs checks; the offer stays open on every upload with the `forms_need_attention` warning (4:04 PM) | Only item ids from a `forms_need_attention` warning; partial approvals allowed; returns per-form `mode` (`rewired` or `rebuilt`), the field map and anything dropped (V6c) |
@@ -243,12 +244,58 @@ It saves the result as a new normal preview version (v8, "from v7 with FC forms"
 | `?s=replace-partial` | some connected; the checklist item lists the 2 files left; Publish greyed |
 | `?s=replace-no` | keep working; the checklist item and greyed Publish stay; the hosting offer only on request |
 
-## V7. One unified Restore
-- **One Restore control**, not two buttons (Alex, Dec 7 1:56 PM PT). It detects where the site is hosted and picks the method: **version rollback** for FC-hosted static or builder sites, and a **full Cloudways backup restore** for Cloudways WordPress sites. **Advisors self-serve** (Q35 option A).
-- Static: pick a saved version (or the AI requests one) → the advisor confirms on FC's restore confirm page, which shows that version's preview and its re-run check results → saved as a new version → same gates and publish path → Live updated (Q5).
-- WordPress on Cloudways: pick a backup → confirm → FC takes a fresh backup first → full-site restore. The backup/restore engine and its mock are a separate job (`cloudways-backup/`); v1 only wires the unified control to it. Main has related pieces read-only: `cloudways.createDatabaseBackup` (`imports/api/cloudwaysApi.js:874`).
-- Most advisor sites are WordPress today, and more static sites are expected. Sites not hosted by FTT (e.g. the pilot advisor's own server) show no FC restore until they move.
-- The advisor screens never name WordPress: they say "server backups" vs "saved versions". Mocks: `v1-website.html?s=restore` (static) and `?s=restore-b` (server backups); phase 2 C's Restore uses the same wording.
+## V7. One unified Restore on hosting backups (decided, Alex Dec 7 2026, 1:56 PM and 4:24 PM PT)
+**4:24 PM (Alex, voice call, relayed by Chief of Staff):** backup and restore use **Cloudways application backups** (per-deploy snapshots plus daily backups), not GitHub. This **replaces the earlier "version rollback for static sites"**. GitHub version control keeps running in parallel for static sites as the full-history floor, but it is **not** the advisor-facing restore path.
+
+- **One Restore control**, not two buttons (Alex, Dec 7 1:56 PM PT). **Advisors self-serve** (Q35 option A). Both static and WordPress sites restore through the same Cloudways app-restore engine (the Q35 `cloudways-backup` job). Only the list of restore points differs.
+- **Restore sources for FC static sites, in order:**
+  1. **Publish snapshots:** a Cloudways single-app backup (`POST /app/manage/takeBackup`, poll `GET /operation/{id}`) taken by the publish job right after each successful deploy. FC records the snapshot time, operation id and the published version, and lists the **last 10 publishes**.
+  2. **Daily backups:** the existing server-level Cloudways schedule, daily at about 2:00 AM PT and kept 2 weeks (Q35 A1/Q2). They cover anything older than the 10th publish.
+  3. **Older than that:** not advisor-facing. Support can rebuild from the GitHub history (the full-history floor).
+- **WordPress sites on Cloudways** keep Q35 A unchanged: daily backups, the backup FC takes before each change, and Back up now. FC doesn't deploy WordPress, so there are no publish snapshots.
+- **How a restore is requested:**
+  1. When the advisor asks their AI to roll back or restore, the AI calls `restore(site, target)`. The target is a restore point id, a published version or a time.
+  2. FC picks the source on the server. It uses the publish snapshot if the target is within the last 10 publishes, otherwise the nearest daily backup at or before the target time. If nothing covers it, FC returns `no_restore_point` ("contact support").
+  3. FC returns `status: confirm_required` with the FC confirm page. **The advisor confirms in FC** (proposal 1, 3:05 PM, still applies); the AI can't.
+- **How the restore runs (the Q35 A engine, reused):**
+  1. FC takes a fresh backup first (locked; if it fails, the restore doesn't start).
+  2. It calls `POST /app/manage/restore` (`type=complete`) with the restore point's `time`, and polls.
+  3. It checks the live site and busts the cache (Q5 Live updated).
+  4. Undo is available for 24 h (`POST /app/manage/rollback`, last restore only).
+- **Restore states and copy** (advisor copy never says Cloudways or GitHub: it says **"publish snapshots"** and **"daily backups"**):
+  - **Source shown everywhere:** the list labels each row "Publish snapshot" or "Daily backup". The confirm page names the source, the restore point time (PT) and, for a snapshot, the version.
+  - **Confirm, publish snapshot** (`restore-confirm`): a preview of the version that was published (the snapshot was taken right after it went live), its checks re-run, "Usually 1–3 minutes; your site stays up", the 24 h undo, and the failure line.
+  - **Confirm, daily backup** (`restore-b-confirm`): it can't be previewed, so the page shows details (what it restores, which publishes it predates). Checks run on the restored site. "Usually a few minutes; your site stays up."
+  - **Restoring** (`restoring`): steps (backup of the site as it is now, putting the restore point back, checking the live site and clearing old copies). The current live version stays up until it's done, and the advisor can leave the page.
+  - **Restored** (`restored`, `restored-daily`): Live updated, the source named, and **Undo restore** until +24 h.
+  - **Didn't finish** (`restore-failed`): "Nothing changed on your live site. Support has been alerted." FC raises an admin alert in Admin › Websites and alerts support (Q35 Q5), and the MCP returns `restore_failed` with `supportAlerted: true`. Recovery is the fresh backup or rollback (Q35 A4). Buttons: Try again / Pick another.
+- **Snapshot failures at publish:** the publish stays live. FC retries the snapshot once. If it still fails, FC raises an admin alert ("publish snapshot missing for v7"), and the restore list shows the gap.
+- **The 6-hour limit doesn't apply:** publish snapshots are system backups, so Q35's limit on advisor Back up now (FC policy, A2) doesn't count them.
+- **Build-time fact checks** (carried from Q35 Q1):
+  - Listing restore points: FC lists what it recorded (snapshot operations plus the derived daily times), because the API has no restore-point list.
+  - How long Cloudways keeps on-demand app backups, and whether FC can keep exactly the last 10. FC's list shows only the last 10 publish snapshots either way.
+- **Sites not hosted by FTT** (e.g. the pilot advisor's own server) show no FC restore until they move.
+- **GitHub floor:** for static sites, the publish job also commits each published version to the site's private repo. This is staff-facing only and never shown to the advisor.
+- **Mocks:**
+
+  | Scene | Shows |
+  |---|---|
+  | `v1-website.html?s=restore` | the list: 10 publish snapshots, then daily backups, each labelled |
+  | `?s=restore-confirm` | confirm a publish snapshot |
+  | `?s=restore-b-confirm` | confirm a daily backup |
+  | `?s=restoring` | restore in progress |
+  | `?s=restored` / `?s=restored-daily` | restored, with undo |
+  | `?s=restore-failed` | restore didn't finish |
+  | `?s=restore-mcp` | the MCP request and statuses |
+  | `?s=restore-b` → `?s=restore-wp-confirm` | a WordPress site (Q35 unchanged) |
+
+  Phase 2 C's Restore will follow this section when it's built; its mock still shows the older "saved versions" wording.
+
+**How this relates to the Q35 Cloudways backup mock (`/fc-mocks/cloudways-backup/`):**
+- **Same engine:** the same one-app endpoints (takeBackup, restore, rollback, operation polling), the locked fresh backup first, the 24 h undo, support alerted on failure, the 2-week daily retention, times in PT, and no platform names in advisor copy.
+- **What changes for static sites:** the Q35 A static path (`static-tab`, `restore-static`, `static-done`, method `version-rollback`, a re-publish of a saved version) is **superseded**. Static sites now use the engine, with publish snapshots first and daily backups after.
+- **What stays in sync:** the static Backups tab should list "Publish snapshot" and "Daily backup" rows like `v1-website.html?s=restore`. Q35's "No Back up now on static sites, because every publish saves a version" still holds, since every publish saves a snapshot.
+- **Not changed here:** that folder belongs to the Q35 job. Its static scenes and its +3.5–6 h static line need updating there.
 
 ## V8. Rules carried into v1
 - **White-label** (section 4 of phase 2, unchanged) now applies to uploaded sites and every embed (c13). **Form backup copy** (c15) applies to every form. Both keep their acceptance criteria and FC Tester checks in section 4 below.
@@ -327,11 +374,14 @@ Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters
 | Publish to FTT hosting in Canada: deploy job under the Cloudways lock, domain step, 40-site cap, advisor confirm | 5–8 | 1.5–2 | 1–2 | 7.5–12 |
 | Q5: preview-vs-live status | 2–3 | 0.5–1 | 0.5–1 | 3–5 |
 | Q5: cache-busting + Live updated | 3–5 | 1–1.5 | 1–1.5 | 5–8 |
-| Unified Restore: hosting detection, version rollback, dispatch to the Cloudways backup restore | 4–6.5 | 1.5–2.5 | 1–1.5 | 6.5–10.5 |
+| Unified Restore on hosting backups (4:24 PM; was "hosting detection, version rollback, dispatch to the Cloudways backup restore", 4–6.5 / 1.5–2.5 / 1–1.5 = 6.5–10.5): hosting detection + dispatch of static and WordPress restores to the Q35 A engine (not re-counted) + `restore` / `get_restore_status` MCP states + failure → admin alert and AI message | 2–3 | 1–1.5 | 0.5–1 | 3.5–5.5 |
+| · Publish snapshot after each deploy (`takeBackup` + poll, record time/operation/version, keep the last 10 in the list, retry once + admin alert on failure, publish stays live) | 1.5–2 | 0.5–1 | 0.5 | 2.5–3.5 |
+| · `list_restore_points` + source picking (10 snapshots then daily backups, labelled; target version/time → snapshot or nearest daily; `no_restore_point`) + the two confirm-page variants (snapshot with preview; daily backup with details) | 1–1.5 | 0.5 | 0–0.5 | 1.5–2.5 |
+| · GitHub full-history floor for static sites (the publish job commits each published version to the site's private repo; staff-facing only) | 0.5–1 | 0–0.5 | 0–0.5 | 0.5–2 |
 | Advisor Website page (status, preview, approval, checks, PageSpeed, Restore) | 3–4.5 | 1–1.5 | 0.5–1 | 4.5–7 |
-| **v1 MCP total** (was 116.5–185 at 3:53 PM) | **74.5–116** | **24.5–38** | **16.5–30** | **115.5–184** |
+| **v1 MCP total** (was 115.5–184 at 4:08 PM) | **75.5–117** | **25–39** | **16.5–31** | **117–187** |
 | Separate change, risk:high: admin-only `complianceMode` (unchanged) | 2.5–4.5 | 1.5–2 | 0.5–1.5 | 4.5–8 |
-| **v1 grand total incl. the separate change** (was 121–193 at 3:53 PM) | **77–120.5** | **26–40** | **17–31.5** | **120–192** |
+| **v1 grand total incl. the separate change** (was 120–192 at 4:08 PM) | **78–121.5** | **26.5–41** | **17–32.5** | **121.5–195** |
 
 | Phase 2 piece (builder on top of v1) | Cloud build | FC Tester | Fix loop | Total |
 |---|---|---|---|---|
@@ -341,6 +391,8 @@ Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters
 | Q2 in-chat testimonial UI | 1.5–2.5 | 0.5–1 | 0–0.5 | 2–4 |
 | Q5 strip and phone line in the chat | 0.5–1 | 0.5 | 0–0.5 | 1–2 |
 | **Phase 2 total** | **31.5–47** | **8–12.5** | **5.5–10.5** | **45–70** |
+
+**Restore on hosting backups (Dec 7, 4:24 PM PT):** v1 goes from **120–192 h to 121.5–195 h** (+1.5–3 h). The old restore line (6.5–10.5 h) included the static version-rollback re-publish, which is dropped. In its place: dispatch and MCP states 3.5–5.5 h, publish snapshots 2.5–3.5 h, restore-point list + source picking + confirm variants 1.5–2.5 h, and the GitHub floor 0.5–2 h, together 8–13.5 h. **Not double-counted with Q35 option A (16.5–26.5 h):** the Cloudways engine (fresh backup first, app restore, polling, 24 h undo, support alert on failure, the 2-week daily schedule and the v2/Access Token prerequisite) is counted only in Q35, and #601 only calls it. Q35's static version-rollback line (+3.5–6 h) is superseded by this decision, so the Q35 job could cut up to that much when it updates its static scenes. That's their call; this job doesn't change that folder. Phase 2 is unchanged at **45–70 h**. Both phases: **165–262 → 166.5–265 h**.
 
 **Three places for the warning (Dec 7, 4:08 PM PT):** no change. The checklist item, the one-click **Use FC forms** button and the greyed Publish line take the place of the 4:04 banner and the preview note. The checklist and Publish button already exist (Website-page and publish lines), the button calls the existing replace flow, and dropping the preview note removes a small piece of work. The FC Tester check for "three places, nothing on the preview" fits in the 1.5–3 h line. v1 stays **120–192 h**, both phases **165–262 h**.
 
@@ -361,7 +413,7 @@ Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters
 **Not counted (proposals waiting on your OK):** v1 add-ons from V10, if accepted: b6 QA 6–9.5, b7 widths 2–3.5, b8 dealer library 9.5–14.5, b9 dealer approval (slim) 5–8, b10 final yes 2.5–4, b11 domain checks 4.5–7.5, b12 other integrations 6–9, b1 brand kit 1.5–2.5 (together 37.5–58.5 h); c4 flag 1.5–2.5, c6 admin-only contact 1.5–2. Also not counted: the Cloudways backup engine (separate job), vendor costs (keyword data), and phase-2 b items.
 
 ## V12. Decisions (Dec 7) and what's waiting
-**Decided today:** **the warning appears in exactly three places (4:08 PM; V6c): every MCP upload response (the AI tells the advisor in chat and offers the swap), a yellow "Forms need attention" item in the pre-publish checklist with a one-click Use FC forms button, and the greyed Publish button with the same message; nothing on the preview, which must look like the real site**; **a no (or no answer) doesn't block work, only publish waits (4:04 PM; V6c): the `needs_replacement` hold and 30-day staged preview are dropped; uploads update the normal preview with the `forms_need_attention` warning, publish returns `publish_blocked` with the items, server files never run in preview or live, and `request_ftt_hosting` fires only when the advisor asks**; **replaced forms keep the advisor's look (3:53 PM; V6c): keep the form's markup and styles, rewire it to FC with the #617-pattern submit script, and fall back to FC markup in site styles only for forms that can't be mapped**; **ask-to-replace instead of blocking (3:43 PM; V6c)**; re-scope to MCP first (2:34 PM); route A (2:01 / 2:03 PM); c14 lookup caps (1:52 PM); mobile PageSpeed under 70 fails (1:53 PM); unified Restore, advisors self-serve (1:56 PM); the pilot advisor's non-WordPress site is the self-edit pilot (1:58 PM); c13 embeds white-label (1:44 PM) and c15 form backup copy (1:49 PM) kept; **contact forms are a v1 must (2:51 PM)**, with the MCP `create_contact_form` tool as the **main path (2:54 PM, "Yes")** (V6a); **proposal 1 (3:05 PM):** the AI only requests publish or restore, and the advisor confirms with a button on FC's confirm page showing the preview and check results together; **proposal 2 (3:08 PM):** every form must post through FC, any other form blocks publishing, and the upload-time rewire backstop is dropped; **proposal 3 (3:35 PM):** static sites only, no server code in uploads, PHP sites go to FTT's WordPress hosting (V6b); **proposal 4 (3:36 PM):** marketing's Q4, Q5, Q6 and Q11 dropped from v1, c5 to phase 2.
+**Decided today:** **restore on hosting backups (4:24 PM, voice call; V7): Cloudways application backups, with publish snapshots for the last 10 publishes and daily backups for anything older, replace the static version rollback; the AI's restore request triggers a Cloudways restore that the advisor confirms in FC; GitHub keeps running as the full-history floor but isn't advisor-facing; advisor copy says "publish snapshots" and "daily backups" only**; **the warning appears in exactly three places (4:08 PM; V6c): every MCP upload response (the AI tells the advisor in chat and offers the swap), a yellow "Forms need attention" item in the pre-publish checklist with a one-click Use FC forms button, and the greyed Publish button with the same message; nothing on the preview, which must look like the real site**; **a no (or no answer) doesn't block work, only publish waits (4:04 PM; V6c): the `needs_replacement` hold and 30-day staged preview are dropped; uploads update the normal preview with the `forms_need_attention` warning, publish returns `publish_blocked` with the items, server files never run in preview or live, and `request_ftt_hosting` fires only when the advisor asks**; **replaced forms keep the advisor's look (3:53 PM; V6c): keep the form's markup and styles, rewire it to FC with the #617-pattern submit script, and fall back to FC markup in site styles only for forms that can't be mapped**; **ask-to-replace instead of blocking (3:43 PM; V6c)**; re-scope to MCP first (2:34 PM); route A (2:01 / 2:03 PM); c14 lookup caps (1:52 PM); mobile PageSpeed under 70 fails (1:53 PM); unified Restore, advisors self-serve (1:56 PM); the pilot advisor's non-WordPress site is the self-edit pilot (1:58 PM); c13 embeds white-label (1:44 PM) and c15 form backup copy (1:49 PM) kept; **contact forms are a v1 must (2:51 PM)**, with the MCP `create_contact_form` tool as the **main path (2:54 PM, "Yes")** (V6a); **proposal 1 (3:05 PM):** the AI only requests publish or restore, and the advisor confirms with a button on FC's confirm page showing the preview and check results together; **proposal 2 (3:08 PM):** every form must post through FC, any other form blocks publishing, and the upload-time rewire backstop is dropped; **proposal 3 (3:35 PM):** static sites only, no server code in uploads, PHP sites go to FTT's WordPress hosting (V6b); **proposal 4 (3:36 PM):** marketing's Q4, Q5, Q6 and Q11 dropped from v1, c5 to phase 2.
 
 **Needs your OK:** no proposals open. Proposal 1 (3:05 PM), proposal 2 (3:08 PM), proposal 3 (3:35 PM, static only, V6b) and proposal 4 (3:36 PM, Q4/Q5/Q6/Q11 dropped from v1, c5 to phase 2) are all decided.
 
