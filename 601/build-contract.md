@@ -1,6 +1,6 @@
 # #601 AI website builder: build contract (Direction C, picked)
 
-**Status:** Alex picked **Direction C (check results in the chat)** on Dec 6 2026 at 8:23 PM PT. Relayed by Chief of Staff, his words were: "I feel like the check results makes the most sense in the chat". **Not agent-ready. No build yet.** The roadmap has it later in December or January. #601 is still marked idea / parked, Questions 1 (check mode), 2 (testimonials and compliance modes, with Alex's follow-ups), 3 (Ask AI to fix) 4 (one shared preview app, isolated per advisor) and 5 (the existing hand-run pilot site counts as the pilot) were decided by Alex on Dec 6 2026 (section 9). **Still open:** confirming the Q4 isolation requirements and the testimonial approval flow, and whether every compliance-mode change (including Email ↔ External) is admin-only.
+**Status:** Alex picked **Direction C (check results in the chat)** on Dec 6 2026 at 8:23 PM PT. Relayed by Chief of Staff, his words were: "I feel like the check results makes the most sense in the chat". **Not agent-ready. No build yet.** The roadmap has it later in December or January. #601 is still marked idea / parked, Questions 1 (check mode), 2 (testimonials and compliance modes, with Alex's follow-ups), 3 (Ask AI to fix) 4 (one shared preview app, isolated per advisor) and 5 (the existing hand-run pilot site counts as the pilot) were decided by Alex on Dec 6 2026 (section 9). Compliance mode is an admin-only change for every value (Alex, Dec 6 2026, 11:35 PM PT). **Still waiting on Alex:** whether the preview isolation and testimonial approval flow look right, and whether Software developer should check the Red Oak `campaignVersion` attestation gap read-only.
 
 **Problem in one sentence:** advisors can't build or change their own website inside FC, so they use outside AI site builders that have no compliance check, no FTT hosting and no support contact.
 
@@ -158,7 +158,7 @@ Each published site is a static app on **FTT Cloudways servers, which are capped
 - DNS automation (the existing DNS helper from #845 is reused)
 - Real legal or compliance wording
 - The optional compliance-officer sign-off email for the whole site before publish (#601 step 4). Per-testimonial approval is in scope
-- Admin-only Off for compliance mode: a **separate change** (risk:high, Email Campaigns settings), section 7
+- Admin-only compliance mode, all values (Email, External and Off): a **separate change** (risk:high, Email Campaigns settings and Admin › Users), section 7
 - Importing an existing site
 - Image and video uploads
 - Billing
@@ -175,8 +175,10 @@ Each published site is a static app on **FTT Cloudways servers, which are capped
 | **Q5 new:** one-click Restore previous version (version list with time and summary, confirm dialog, restore = new version through the same publish path and gates, append-only history, tests) | 2.5–4 h | 1–1.5 h | 0.5–1 h | 4–6.5 h |
 | **Q5 new:** cache-busting (content-hashed asset URLs, HTML served no-cache, cache purge after deploy, post-publish check that the live site serves the new version, Live updated confirmation, retry/alert when it doesn't) | 3–5 h | 1–1.5 h | 1–1.5 h | 5–8 h |
 | **Builder total** | **66–99.5 h** | **18–27.5 h** | **13.5–23 h** | **97.5–150 h** |
-| Separate change, risk:high: admin-only Off for `complianceMode` | 2–3.5 h | 1–1.5 h | 0.5–1 h | 3.5–6 h |
+| Separate change, risk:high: admin-only `complianceMode`, all values (server rejects non-admin changes in `updateAdvisorPreferences`; advisor view read-only in SESSettings and MailchimpSettings; admin control in Admin › Users with a confirm step and change history; tests) | 2–3.5 h | 1–1.5 h | 0.5–1 h | 3.5–6 h |
 | **Grand total incl. the separate change** | **68–103 h** | **19–29 h** | **14–24 h** | **101–156 h** |
+
+**What changed with the admin-only decision (Dec 6, 11:35 PM PT):** nothing in the numbers. The separate change stays **3.5–6 h** (was 3.5–6 h as admin-only Off) and the grand total stays **101–156 h** (was 101–156 h). The scope moved, not grew: the server check gets simpler (reject any `complianceMode` change from a non-admin, instead of checking the target value and the real actor behind log-in-as), which offsets the admin confirm step and change history.
 
 **What changed with Q5 (Dec 6):** was 85.5–130.5 h builder / 89–136.5 h grand. The three pilot must-haves add 12–19.5 h. Core already counted versions, basic rollback and the publish progress/live/error dialogs, so only the new parts are added: the persistent status, one-click restore through the publish path, and cache-busting with a live check. No pilot wait is added (Q5). Assumes the #964 checker, the compliance review email and the Red Oak attestation as they are on main today. Ops work to add servers beyond the 40-site cap isn't counted.
 
@@ -218,7 +220,7 @@ Publish in the website builder uses the #964 send gate (`evaluatePostSendGate`, 
 - **Proposed rule:** compliance is required when `resolveComplianceMode(prefs) !== 'off'`, so both `email` and `external` count. The builder reads it on the server for every generation and edit and never trusts the client. No new setting is needed.
 - **Rule:** compliance is required when the resolved mode is `email` or `external` (Alex confirmed External counts). `off` means testimonials go live with no approval (scene `testi`). The #964 checks run for everyone either way.
 
-**Q2 follow-ups (Alex, Dec 6 2026, 9:14 PM PT, via Chief of Staff):** (1) "I want compliance to have a testimonial section too but we'll need to have a compliance mechanism/approval process." (2) External (Red Oak) counts as compliance required. (3) Only admins can set complianceMode to off; advisors can't switch it off themselves.
+**Q2 follow-ups (Alex, Dec 6 2026, 9:14 PM PT, via Chief of Staff):** (1) "I want compliance to have a testimonial section too but we'll need to have a compliance mechanism/approval process." (2) External (Red Oak) counts as compliance required. (3) Only admins can set complianceMode to off; advisors can't switch it off themselves. **Then at 11:35 PM PT, via Chief of Staff:** "Compliance mode should be admin only change". So every compliance-mode change (Email, External and Off) is admin-only.
 
 *Proposed testimonial approval flow (for Alex to confirm; scenes `t-pending` … `t-publish`):*
 - **Reuse each advisor's existing route.** **Email mode:** the testimonial goes to the advisor's compliance contact (`complianceOfficerName` / `complianceEmail`, `imports/api/ap.js:50-51`) through the existing compliance review email (`buildComplianceReviewEmailHtml`, `imports/utils/sesFromEmail.js:141`; sent from `server/ses-methods.js` ~589). **External mode:** no email; the advisor records the Red Oak approval with the existing attestation fields and validation (`buildExternalAttestationRecord`, `imports/utils/externalComplianceAttestation.js:46-80`; method `compliance.recordExternalAttestation`, `server/external-compliance-methods.js:72`). The admin/support override with a typed reason (`compliance.recordExternalOverride`, line 115, admin or support only at 138) stays available.
@@ -228,10 +230,12 @@ Publish in the website builder uses the #964 send gate (`evaluatePostSendGate`, 
 - **Email-link rule:** a link in an approval email only opens a page. Approving or requesting changes takes a POST button on that page, with a one-time, expiring token. This is the existing campaign pattern: `EmailCampaignApprovalLanding.jsx` calls `approvalLink.inspect` on load (line 230) and `approvalLink.confirm` only on a click (316; approve handler 356-372).
 - **No invented wording:** all approval, reviewer and attestation copy is PLACEHOLDER until legal/compliance supplies it.
 
-*Admin-only Off (separate change, risk:high, its own PR and estimate in section 7; mock: [compliance-mode.html](compliance-mode.html)):*
-- **Today on main an advisor can switch themselves to Off:** Email Campaigns settings saves through `updateAdvisorPreferences` (`imports/ui/EmailCampaigns/SESSettings.jsx:295-303, 405-407`, Compliance Settings at 750-765; same in `MailchimpSettings.jsx:199`). The server method allows the owner or an admin (`imports/collections/advisor_preferences.js:139-142`) and `complianceMode` is an allowed field (52, normalized 83-84).
-- **Proposed:** the server rejects any change of `complianceMode` to `off` unless the real actor is an admin. A support "log in as" session runs with `this.userId` set to the advisor, so the check must use the impersonation session's real user, as `canActAsAdmin` does (`server/support-impersonation.js:261-272`, admin, or a log-in-as session whose source user is an admin). Precedent: social approval is admin-only via `admin.setAdvisorSocialApproval` (`advisor_preferences.js:41`). Admin user edit (`imports/ui/AdminUserEdit.jsx:597`) keeps full control.
-- **UI:** the advisor sees the mode read-only with "Contact your admin to change" (PLACEHOLDER wording). `ComplianceModeSelect` already takes `disabled` (`imports/ui/components/ComplianceModeSelect.jsx:16`). Open question inside this change for Alex: whether advisors may still switch between `email` and `external` themselves (proposed: admin-only for any change, simplest and safest).
+*Admin-only compliance mode, all values (decided Dec 6 2026, 11:35 PM PT; separate change, risk:high, its own PR and estimate in section 7; mock: [compliance-mode.html](compliance-mode.html)):*
+- **Today on main an advisor can change their own mode, to any value:** Email Campaigns settings saves through `updateAdvisorPreferences` (`imports/ui/EmailCampaigns/SESSettings.jsx:295-303, 405-407`, Compliance Settings at 750-765; same in `MailchimpSettings.jsx:199`). The server method allows the owner or an admin (`imports/collections/advisor_preferences.js:139-142`), and `complianceMode` is an allowed field (52, normalized 83-84).
+- **Server:** `updateAdvisorPreferences` rejects any `complianceMode` in the update unless `this.userId` is an admin (`isAdminUserId`). A support "log in as" session runs as the advisor, so it is rejected too; the advisor's own account never passes. Precedent: `socialApproval` is admin-only and only set through `admin.setAdvisorSocialApproval` (`advisor_preferences.js:41`, `server/admin-methods.js:754-772`).
+- **Admin method and UI:** admins already set it in Admin › Users (`imports/ui/AdminUserEdit.jsx:597`), saved by `admin.updateAdvisorDetails` (`server/admin-methods.js:774`, admin-only check at 804-806, writes `complianceMode` at 864-867). Add a confirm step when the value changes (from → to) and a change history (admin, time, old and new value) on that path.
+- **Advisor UI:** the mode shows read-only for all three values, with "Your compliance mode is set by your administrator" and a contact-admin note (PLACEHOLDER wording). No advisor-side control at all.
+- **Tests:** an advisor and a support log-in-as session each get rejected changing `complianceMode` (to Email, External and Off) and the stored value is unchanged; an admin through `admin.updateAdvisorDetails` succeeds and a history entry is written; other preference fields still save for the advisor.
 
 **Q3. Ask AI to fix (Alex, Dec 6 2026, 9:06 PM PT, via Chief of Staff): "It should always notify the advisor in the chat and give the advisor options."**
 - Ask AI to fix **never rewrites flagged text on its own.** It posts a chat message with rewrite options for each finding (up to 3) plus **Keep my text**.
@@ -286,7 +290,6 @@ Publish in the website builder uses the #964 send gate (`evaluatePostSendGate`, 
 - **Not reusable:** `server/published-website-history.js` / `imports/utils/publishedWebsiteHistory.js` track which articles were published to advisor websites (backfill), not site versions.
 - The old `.cursor/plans/ai-conversational-site-create-edit.plan.md` (edits on staging or live WordPress) has no restore or cache design either.
 
-### Still open
-- **Confirm the Q4 preview isolation requirements** (owner-only with 404, random ids, no discovery, cross-advisor tests, no sharing for now).
-- **Confirm the Q2 testimonial approval flow** (Email and Red Oak routes, hidden until approved, any edit voids approval, POST-only approval page).
-- **Is every compliance-mode change admin-only,** including Email ↔ External, or only switching to Off? (Proposed: every change.)
+### Still waiting on Alex
+- **(a)** Do the Q4 preview isolation requirements and the Q2 testimonial approval flow look right?
+- **(b)** Should Software developer check the Red Oak `campaignVersion` attestation gap read-only? (`hasValidExternalAttestation`, `imports/utils/externalComplianceAttestation.js:82-89`, stores the version but never compares it.)
