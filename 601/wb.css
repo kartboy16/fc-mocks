@@ -176,3 +176,4 @@ mark.hl.sel,mark.hl.pulse{outline:3px solid #ed6c02;animation:pl 1.2s 3}@keyfram
 .vrow.cur{background:#f3faf3}.vrow .vacts{display:flex;gap:6px;flex-shrink:0}
 .phone .vrow{flex-direction:column}.phone .vrow .vacts .btn{min-height:40px}
 .mlive{display:none}.phone .mlive{display:flex;margin:0;border-radius:0;border-width:0 0 1px;font-size:12px;padding:5px 12px}
+.arch.p2{background:#c62828}

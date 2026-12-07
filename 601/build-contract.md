@@ -1,6 +1,177 @@
-# #601 AI website builder: build contract (Direction C, picked)
+# #601 FC website: build contract (v1 = FC MCP server; the integrated builder is phase 2)
 
-**Status:** Alex picked **Direction C (check results in the chat)** on Dec 6 2026 at 8:23 PM PT. Relayed by Chief of Staff, his words were: "I feel like the check results makes the most sense in the chat". **Not agent-ready. No build yet.** The roadmap has it later in December or January. #601 is still marked idea / parked, Questions 1 (check mode), 2 (testimonials and compliance modes, with Alex's follow-ups), 3 (Ask AI to fix) 4 (one shared preview app, isolated per advisor) and 5 (the existing hand-run pilot site counts as the pilot) were decided by Alex on Dec 6 2026 (section 9). Compliance mode is an admin-only change for every value (Alex, Dec 6 2026, 11:35 PM PT), and a valid "Log in as" session can change it. Log in as itself stays admin-only for now (Alex, Dec 7 2026, 10:05 AM PT), so in practice only admins can change it. **Still waiting on Alex:** whether the preview isolation and testimonial approval flow look right, and whether Software developer should check the Red Oak `campaignVersion` attestation gap read-only.
+**Status: re-scoped by Alex on Dec 7 2026 at 2:34 PM PT** (relayed by Chief of Staff). His words: "Yes, rescope as MCP first. Integrated website builder afterwards." **v1 is an FC MCP server.** Advisors build their site with their own AI assistant, connect it to FC through the MCP, and the MCP uploads the site to FTT hosting on FC's Cloudways servers in Canada. The in-FC builder (Direction C) is **phase 2** and kept below unchanged as its contract. Alex's reasons: an in-FC builder covers too much, advisors already build with their own AI, and the pilot advisor prefers this. This matches implementation route A (Question 1 of the open questions for marketing, Alex Dec 7 2:01 / 2:03 PM PT). **Not agent-ready. No build yet.**
+
+**Mocks (v1, only what advisors and admins see inside FC):** [Connect your AI](v1-connect.html) · [Website (advisor)](v1-website.html) · [Admin › Websites](v1-admin.html) · [Reviewer page (email link)](v1-review.html) · [Compliance mode (admin-only)](compliance-mode.html). Add `?s=<scene>`; open at 390 px wide for the phone layout. **Phase 2 — not in v1:** [C. builder chat](c-chat.html).
+
+**Problem in one sentence:** advisors already build sites with their own AI, but those sites have no FC compliance check, no FTT hosting, no approval trail and no safe restore.
+
+## V1. What v1 is
+- A remote **FC MCP server** (one URL, e.g. `https://mcp.fc.example.net/mcp`, Streamable HTTP) that any MCP-capable AI assistant can connect to. FC never names a specific assistant or website platform on screen.
+- The advisor's AI writes the site (static HTML, CSS, JS, images, fonts). FC **stores, checks, previews, gets approval for, publishes, restores and reports** on it. FC does not generate or edit site content in v1.
+- Inside FC, advisors get two pages (**Connect your AI**, **Website**); admins get **Admin › Websites** plus the existing admin-only compliance-mode controls; compliance reviewers get the **Reviewer page** from the approval email.
+
+## V2. MCP tools (v1)
+Every call is scoped to the one advisor behind the connection and written to an append-only audit log (who, tool, site, version, result).
+
+| Tool | What it does | Notes / gates |
+|---|---|---|
+| `whoami` | Advisor display name, their sites, compliance mode (read-only), limits | Confirms the connection works |
+| `list_sites` | Sites for this advisor with hosting type, live and preview versions | Hosting type drives Restore (V7) |
+| `get_site_status` | Live version, preview version, last publish time, publish job (in progress / done / failed), approval state, latest checks, mobile PageSpeed | Same data as the Website page |
+| `get_brand_kit` | Name, logo, colours, contact details from the FC account | Read-only; proposal tied to b1 (slim), see V10 |
+| `put_files` | Add or replace text files (HTML, CSS, JS, SVG) in a draft, batched, up to ~2 MB per call | For chat assistants without a shell |
+| `create_upload` / `finalize_upload` | One-time upload URL (15 min, single use, bound to advisor + site) for a zip bundle, then finalize | For agents that can PUT a file |
+| `upload_site_bundle` result | Each finalized draft becomes a new **preview version** (immutable, content-hashed) | Validation: file-type allowlist (no PHP or server code), size caps, no path traversal, `index.html` present |
+| `run_checks` | FC checker (#964 rules) on every page plus the launch gates (V6) | Returns per-page results with the smallest change, so the AI can fix |
+| `get_preview` | Owner-only preview link (opens only for the signed-in advisor in FC) plus 1280 and 390 screenshots as images for the AI | Q4: no shareable links |
+| `keyword_research` | Keyword lookups for the build: Canada, province, city | **Capped (c14):** max 3 calls per build, 1 refresh a month, results cached 30 days, admin override with a reason, spend logged per advisor |
+| `request_approval` | Sends what needs approval to the route set by the admin-set compliance mode | Email: reviewer page with POST buttons; External: Red Oak attestation; Off: none (Q2) |
+| `publish` | Asks to put a preview version live | Blocked until gates pass and approvals are recorded. **Proposal:** creates a publish request the advisor confirms on the Website page; the AI can't acknowledge warnings for the advisor |
+| `get_publish_status` | Job progress, Live updated check, failure reason | Q5 must-have |
+| `list_versions` / `list_backups` | Saved versions (static sites) or server backups (WordPress sites) | Restore picks the right list |
+| `restore` | One unified Restore (V7) | Same confirm rule as publish |
+| `get_form_settings` | The FC form endpoint snippet and the recipients: the advisor plus the FTT marketing backup inbox (set in config) | Read-only (c15) |
+
+**Not exposed to the AI:** changing compliance mode (admin-only), approving or attesting anything, acknowledging compliance warnings, creating or seeing tokens, DNS changes without the advisor's go-ahead in FC, any other advisor's data.
+
+## V3. Per-advisor auth
+- **OAuth 2.1 (authorization code + PKCE)** for assistants that support connector sign-in: the advisor signs in to FC and approves a consent screen (mock `v1-connect.html?s=consent`). Access and refresh tokens are scoped to that one advisor.
+- **Connector token** for assistants that ask for a token: random 32 bytes, shown once, stored as a SHA-256 hash only (same pattern as `imports/utils/emailActionTokens.js:23-27`, `hashActionToken`), shown masked afterwards (`fcmcp_••••5GaE`), 90-day expiry, revocable.
+- **Revocation:** the advisor revokes any connection on Connect your AI; an admin can revoke all of an advisor's connections in Admin › Websites with a reason. Revocation takes effect on the next call.
+- **Admin Log in as limits:** in a Log in as session the admin can view and revoke the advisor's connections and use the Website page (publish confirm, Restore), all recorded as "Pat Reviewer (admin, via Log in as Jane Advisor)". The admin **can't** approve the OAuth consent, create a connector token or see a token value. Log in as stays admin-only (Dec 7, 10:05 AM PT).
+- **Tests:** a token for advisor A gets 404 on every tool for advisor B's sites; revoked and expired tokens are rejected; Log in as can't create tokens or approve consent; every tool call lands in the audit log.
+
+## V4. Upload → preview → approval → publish
+1. The AI uploads files (`put_files` or a bundle); FC validates them and saves **preview version vN** (immutable, content hash).
+2. FC runs the checker and launch gates on vN automatically; the AI and the Website page see the same results.
+3. Preview: **owner-only, per the Q4 rule** (shared preview app on a separate origin, noindex header and meta, cross-advisor 404, no shareable links). The AI gets screenshots, not a link it can share.
+4. Approval: routed by the **admin-set compliance mode** (Q2): testimonials (marked with `data-fc-testimonial` by the AI; untagged testimonial-like text is flagged) go to the reviewer page (Email) or need a recorded Red Oak attestation (External); they stay hidden on live until approved, bound to vN; any edit voids the approval. The reviewer page follows the email-link rule: opening it changes nothing, Approve / Request changes are POST buttons (`EmailCampaignApprovalLanding.jsx` pattern).
+5. Publish: gates pass + approvals recorded + the advisor's confirm (proposal) → deploy vN to FTT hosting → cache purge → Live updated check (Q5).
+
+## V5. Hosting
+- **FTT hosting on FC's Cloudways servers in Canada.** The site goes onto a Canadian-region server with room (40 sites per server, Alex Dec 6). Main already has the pieces, read-only: Canadian region list `server/website-publisher/wp-connect/constants.js:64-66` (`DEFAULT_CANADIAN_REGIONS`), region check that fails closed on unknown regions `server/website-publisher/wp-connect/cloudways-v2.js:108-110, 266`, and SFTP chunked upload + unzip `imports/api/cloudwaysApi.js:639` (`cloudways.appendFileChunk`) and `:670` (`cloudways.unzipZipFile`). Those methods are admin-locked (`assertCloudwaysAdmin`, `cloudwaysApi.js:67-71`, tests `tests/cloudways-lockdown.test.js`); the MCP publish job must call server-side code under the same lock, never expose those methods to advisors or the AI.
+- Previews don't use advisor slots (Q4 shared preview app).
+- **The pilot advisor's site** (non-WordPress, on their own PHP server; the advisor makes major edits themselves; Alex Dec 7 1:58 PM PT) is the v1 self-edit pilot. v1 hosts **static** bundles only, so any server-side PHP on that site (for example a form mailer) is replaced by the FC form handler when it moves to FTT hosting. Until it moves, FC can check it but can't publish or restore it.
+
+## V6. Launch gates (publish is blocked until all pass)
+| Gate | Rule | Source |
+|---|---|---|
+| Compliance checker | #964 rules on every page; blocking rules block, warnings need the advisor's acknowledgement (Q1) | Q1 |
+| Testimonial approval | Per Q2, routed by the admin-set compliance mode | Q2 |
+| **No FC branding** | No FC branding, "Powered by FC" or visible link to the FC domain anywhere, **embeds included** (calculators, widgets, iframes); embeds show the advisor's branding. FC Tester inspects rendered frames at 1280 and 390 | c13 (resolved, widened) |
+| **Form backup copy** | Every form posts to the FC form handler, which notifies the advisor and the FTT marketing backup inbox (set in config). A form that posts anywhere else fails the gate, because the copy can't be guaranteed (proposal) | c15 (resolved) |
+| **Mobile PageSpeed** | Mobile score **under 70 fails** the launch check (checklist bar, not the script's 50). Run with the same Lighthouse engine against the owner-only preview (public PageSpeed can't reach it), re-checked on live after publish | PageSpeed (resolved, 1:53 PM) |
+| **Lookup caps** | `keyword_research` enforces max 3 calls per build, 1 refresh a month, 30-day cache | c14 (resolved, 1:52 PM) |
+| Bundle validation | Allowlisted static file types only, size caps, `index.html`, no secrets | v1 |
+
+## V7. One unified Restore
+- **One Restore control**, not two buttons (Alex, Dec 7 1:56 PM PT). It detects where the site is hosted and picks the method: **version rollback** for FC-hosted static or builder sites, and a **full Cloudways backup restore** for Cloudways WordPress sites. **Advisors self-serve** (Q35 option A).
+- Static: pick a saved version → confirm → saved as a new version → same gates and publish path → Live updated (Q5).
+- WordPress on Cloudways: pick a backup → confirm → FC takes a fresh backup first → full-site restore. The backup/restore engine and its mock are a separate job (`cloudways-backup/`); v1 only wires the unified control to it. Main has related pieces read-only: `cloudways.createDatabaseBackup` (`imports/api/cloudwaysApi.js:874`).
+- Most advisor sites are WordPress today, and more static sites are expected. Sites not hosted by FTT (e.g. the pilot advisor's own server) show no FC restore until they move.
+- The advisor screens never name WordPress: they say "server backups" vs "saved versions". Mocks: `v1-website.html?s=restore` (static) and `?s=restore-b` (server backups); phase 2 C's Restore uses the same wording.
+
+## V8. Rules carried into v1
+- **White-label** (section 4 of phase 2, unchanged) now applies to uploaded sites and every embed (c13). **Form backup copy** (c15) applies to every form. Both keep their acceptance criteria and FC Tester checks in section 4 below.
+- **Compliance mode is admin-only** for every value (Alex, Dec 6 11:35 PM PT), changeable in admin Log in as and Admin › Users; Log in as is admin-only for now (Dec 7, 10:05 AM PT). The MCP has no tool to change it. The separate change (section 7 below) stays as is.
+- **Generic data only** in code, tests, fixtures and mocks; the pilot advisor is only ever "the pilot advisor".
+- **No invented compliance copy:** rule text and acknowledgement wording stay PLACEHOLDER.
+
+## V9. In scope / out of scope (v1)
+**In scope:** the MCP server and tools (V2), per-advisor auth (V3), Connect your AI page, upload + validation + versions, owner-only preview (Q4), checker + launch gates (V6), testimonial approval (Q2) with the reviewer page, publish to FTT hosting in Canada with the domain step, Q5 status + cache-busting, the unified Restore (V7), the advisor Website page, Admin › Websites (sites, audit, revoke, lookup caps), and the separate admin-only compliance-mode change.
+
+**Out of scope for v1:** the in-FC builder chat and AI generation (phase 2, below), Directions A and B, FC writing or editing site content, server-side code in uploaded sites, the Cloudways backup engine itself (separate job), support staff starting Log in as, automatic server provisioning, DNS automation beyond the existing helper, domain registration, care and monitoring, billing, real legal wording.
+
+## V10. Mapping of the build-process review items (b1–b12, c1–c16)
+Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters for the in-FC builder; "Drop" = moot.
+
+| # | Item | v1 / Phase 2 / Drop | Why |
+|---|---|---|---|
+| b1 | Zero-click prefill | v1 (slim) | `get_brand_kit` gives the advisor's AI FC's account data so it doesn't ask; the full intake is phase 2 |
+| b2 | Talking intake, brief + sitemap, build record | Phase 2 | The advisor's own AI runs intake in v1 |
+| b3 | Local keyword research | v1 | As the capped `keyword_research` tool (c14) |
+| b4 | Drag-and-drop uploads | Phase 2 | Assets arrive in the bundle in v1 |
+| b5 | 2–3 layout families | Phase 2 | FC doesn't design the site in v1 |
+| b6 | Site-quality QA | v1 | More important when FC didn't write the HTML; runs as extra launch checks |
+| b7 | Foldable / iPhone widths | v1 | Screenshot checks on the preview |
+| b8 | Dealer library + dealer-ready pass | v1 | Compliance applies whoever wrote the site |
+| b9 | Written dealer approval | v1 | Gate before publish, routed by compliance mode |
+| b10 | Human final yes | v1 | Open; ties to c16 |
+| b11 | Launch domain checks | v1 | Publish still connects the domain |
+| b12 | Integrations | v1 | Form handler is in (c15); booking, analytics, calculator embeds stay open |
+| c1 | Dealer link must open a page + POST | v1 | Applies to every approval email |
+| c2 | Dealer preview link vs owner-only | v1 | Previews stay owner-only; the AI gets screenshots |
+| c3 | Dealer approval vs compliance mode (double approval) | v1 | Same approval routing |
+| c4 | Testimonials-allowed flag | v1 | Gate can reject testimonials when off |
+| c5 | No AI rewrites inside testimonials | Phase 2 | FC doesn't write content in v1; the rule returns with FC's builder |
+| c6 | Compliance contact admin-only | v1 | Approval emails still go to that contact |
+| c7 | FTT footer credit with UTM | v1 | The white-label gate needs the answer |
+| c8 | "FC logo match" wording | v1 | Still a launch-checklist question |
+| c9 | Dealer submission email link | v1 | Same as c1 |
+| c10 | Password-off previews | v1 | Owner-only previews stay |
+| c11 | AI / social crawlers | v1 | A robots.txt in the bundle could block them |
+| c12 | Generic fixture names | v1 | Code, tests and mocks |
+| c13 | Embeds white-label | v1 · **resolved** | Launch gate (V6) |
+| c14 | Lookup caps | v1 · **resolved** | `keyword_research` caps |
+| c15 | Form backup copy | v1 · **resolved** | Launch gate (V6) |
+| c16 | Who pushes live | v1 | The AI asks, the advisor confirms (proposal); a human final yes is still open |
+
+**Counts:** b1–b12: 9 v1, 3 phase 2, 0 drop. c1–c16: 15 v1 (3 resolved), 1 phase 2, 0 drop. Still open: b1–b12 (as proposals), c1–c12, c16.
+
+**The other open questions for marketing (A/B):** Q1 is decided (route A). Proposed moot for v1: Q4 layout families, Q5 redesign after sign-off, Q6 voice in the builder, Q11 stock photo source (all about FC's own builder; they return in phase 2). Q3 (existing Divi clients) is mostly answered by the unified Restore keeping WordPress sites on Cloudways; still open. Q2, Q7, Q8, Q9, Q10, Q12 and Q13 stay open.
+
+## V11. Estimate (real agent hours: cloud build + FC Tester + fix loop)
+| v1 piece | Cloud build | FC Tester | Fix loop | Total |
+|---|---|---|---|---|
+| MCP server: endpoint, tool registry and schemas, errors, per-advisor rate limits, audit log | 5–8 | 1.5–2.5 | 1–2 | 7.5–12.5 |
+| Per-advisor auth: OAuth 2.1 + PKCE consent, connector token (hashed, masked, 90 days), revoke, Log in as limits, cross-advisor tests | 7–11 | 2–3 | 1.5–3 | 10.5–17 |
+| Connect your AI page + admin connections, revoke and audit views | 3–4.5 | 1–1.5 | 0.5–1 | 4.5–7 |
+| Upload: `put_files`, one-time bundle upload, validation, immutable versions | 4–6.5 | 1–2 | 1–1.5 | 6–10 |
+| Q4: shared preview app + isolation + tests (carried from phase-2 numbers) | 7–10 | 2.5–3.5 | 1.5–2.5 | 11–16 |
+| Checker on uploaded HTML: text extraction, #964 rules, Q1 gate, results to the AI and the page | 4–6 | 1–1.5 | 1–1.5 | 6–9 |
+| Q2: testimonial approval (tagging, Email + Red Oak routes, reviewer POST page, hidden until approved, edit voids) | 8–12 | 2.5–4 | 2–3.5 | 12.5–19.5 |
+| Launch gates: white-label incl. embeds (c13), form handler + backup copy (c15), mobile PageSpeed < 70 fails, keyword tool with caps + spend log (c14) | 7.5–11.5 | 2–4 | 2–3 | 11.5–18.5 |
+| Publish to FTT hosting in Canada: deploy job under the Cloudways lock, domain step, 40-site cap, advisor confirm | 5–8 | 1.5–2 | 1–2 | 7.5–12 |
+| Q5: preview-vs-live status | 2–3 | 0.5–1 | 0.5–1 | 3–5 |
+| Q5: cache-busting + Live updated | 3–5 | 1–1.5 | 1–1.5 | 5–8 |
+| Unified Restore: hosting detection, version rollback, dispatch to the Cloudways backup restore | 4–6.5 | 1.5–2.5 | 1–1.5 | 6.5–10.5 |
+| Advisor Website page (status, preview, approval, checks, PageSpeed, Restore) | 3–4.5 | 1–1.5 | 0.5–1 | 4.5–7 |
+| **v1 MCP total** | **62.5–96.5** | **19–30.5** | **14.5–25** | **96–152** |
+| Separate change, risk:high: admin-only `complianceMode` (unchanged) | 2.5–4.5 | 1.5–2 | 0.5–1.5 | 4.5–8 |
+| **v1 grand total incl. the separate change** | **65–101** | **20.5–32.5** | **15–26.5** | **100.5–160** |
+
+| Phase 2 piece (builder on top of v1) | Cloud build | FC Tester | Fix loop | Total |
+|---|---|---|---|---|
+| Builder chat UI + AI generation and edits (reuses v1 versions, checker, gates, publish, Restore) | 16–24 | 3.5–5.5 | 2.5–4.5 | 22–34 |
+| C: check results in the chat | 12–17 | 3–4.5 | 2.5–4.5 | 17.5–26 |
+| Q3: Ask AI to fix offers options | 1.5–2.5 | 0.5–1 | 0.5 | 2.5–4 |
+| Q2 in-chat testimonial UI | 1.5–2.5 | 0.5–1 | 0–0.5 | 2–4 |
+| Q5 strip and phone line in the chat | 0.5–1 | 0.5 | 0–0.5 | 1–2 |
+| **Phase 2 total** | **31.5–47** | **8–12.5** | **5.5–10.5** | **45–70** |
+
+**Old vs new:** the old plan (builder + C + separate change) was **102.5–159 h**. New: **v1 100.5–160 h** (96–152 h + the 4.5–8 h separate change), **phase 2 45–70 h**, both together **145.5–230 h**. v1 costs about the same as the old plan: it drops the chat, generation and C (about 55–85 h) but adds the MCP server, OAuth and tokens, bundle validation, the four resolved launch gates, the unified Restore and the admin views. Doing both phases costs more than the old single plan because of the MCP and auth layer and the Cloudways restore wiring.
+
+**Not counted (proposals waiting on your OK):** v1 add-ons from V10, if accepted: b6 QA 6–9.5, b7 widths 2–3.5, b8 dealer library 9.5–14.5, b9 dealer approval (slim) 5–8, b10 final yes 2.5–4, b11 domain checks 4.5–7.5, b12 other integrations 6–9, b1 brand kit 1.5–2.5 (together 37.5–58.5 h); c4 flag 1.5–2.5, c6 admin-only contact 1.5–2. Also not counted: the Cloudways backup engine (separate job), vendor costs (keyword data), and phase-2 b items.
+
+## V12. Decisions (Dec 7) and what's waiting
+**Decided today:** re-scope to MCP first (2:34 PM); route A (2:01 / 2:03 PM); c14 lookup caps (1:52 PM); mobile PageSpeed under 70 fails (1:53 PM); unified Restore, advisors self-serve (1:56 PM); the pilot advisor's non-WordPress site is the self-edit pilot (1:58 PM); c13 embeds white-label (1:44 PM) and c15 form backup copy (1:49 PM) kept.
+
+**Needs your OK (new with v1):**
+- The AI asks to publish or restore and the advisor confirms in FC (the AI can't put a version live or acknowledge warnings alone).
+- Forms that don't post to the FC form handler fail the c15 gate.
+- Static bundles only in v1 (no PHP), so the pilot advisor's server-side bits move to FC equivalents.
+- Proposed moot A/B questions (Q4, Q5, Q6, Q11) and c5 moving to phase 2.
+
+**Still waiting on Alex (from before):** (a) the Q4 preview isolation requirements and the Q2 testimonial approval flow; (b) whether Software developer checks the Red Oak `campaignVersion` attestation gap read-only. Still open: b1–b12, c1–c12, c16 and the other A/B questions.
+
+---
+
+# Phase 2 — not in v1: integrated builder (Direction C contract, kept as written)
+The sections below are the earlier contract for the in-FC builder. They become phase 2 and build on v1's versions, checker, gates, publish and Restore. Their estimate is replaced by V11. Rules in section 4 (white-label incl. embeds, form backup copy) also apply to v1.
+
+
+**Status (before the Dec 7 re-scope):** Alex picked **Direction C (check results in the chat)** on Dec 6 2026 at 8:23 PM PT. Relayed by Chief of Staff, his words were: "I feel like the check results makes the most sense in the chat". **Not agent-ready. No build yet.** The roadmap has it later in December or January. #601 is still marked idea / parked, Questions 1 (check mode), 2 (testimonials and compliance modes, with Alex's follow-ups), 3 (Ask AI to fix) 4 (one shared preview app, isolated per advisor) and 5 (the existing hand-run pilot site counts as the pilot) were decided by Alex on Dec 6 2026 (section 9). Compliance mode is an admin-only change for every value (Alex, Dec 6 2026, 11:35 PM PT), and a valid "Log in as" session can change it. Log in as itself stays admin-only for now (Alex, Dec 7 2026, 10:05 AM PT), so in practice only admins can change it. **Still waiting on Alex:** whether the preview isolation and testimonial approval flow look right, and whether Software developer should check the Red Oak `campaignVersion` attestation gap read-only.
 
 **Problem in one sentence:** advisors can't build or change their own website inside FC, so they use outside AI site builders that have no compliance check, no FTT hosting and no support contact.
 
@@ -8,7 +179,7 @@ Mocks: [hub](./) · **[C. Checks posted in the chat](c-chat.html) (picked)**. Ad
 
 **Scope = core + C.** Build only from `c-chat.html` and this contract.
 
-## 1. Core screens
+### P2-1. Core screens
 
 - **Layout:** chat on the left (400 px) and a live preview of the draft site on the right. The FC app rail stays on the left. The top bar holds the title, the site and draft version, Version history and Publish.
 - **Chat:** an empty state with 4 prompt suggestions. The advisor's messages are on the right and the assistant's on the left. The assistant replies with a plan and **Build it** / Change something, then a build progress list, then "Your site is ready". Every edit reply shows a before/after diff with **Show changes** and **Undo this change**.
@@ -16,7 +187,7 @@ Mocks: [hub](./) · **[C. Checks posted in the chat](c-chat.html) (picked)**. Ad
 - **Publish:** step 1 picks the address (own domain `example-advisor.ca`, or a free subdomain on a generic host). If findings are still open, the real acknowledge step follows. Step 2 confirms, then come publishing (which includes "Checks match this version"), live, and error.
 - **Pilot must-haves (Q5, section 9):** a **preview-vs-live status strip** above the preview (what's live, what's preview only, when it was last published, publishing / live updated / publish failed); **Version history** with one-click **Restore previous version**; and **cache-busting** so the live site shows the new version straight after publish, confirmed with **Live updated**.
 
-## 2. Direction C: check results in the chat
+### P2-2. Direction C: check results in the chat
 
 Every check result is an **assistant message** in the thread, posted right after the edit it checked.
 
@@ -38,7 +209,7 @@ Every check result is an **assistant message** in the thread, posted right after
 
 **Phone (390):** Chat and Preview become tabs, and the Preview tab carries a status badge (count, ✓, ! or a spinner). Check scenes open on the Chat tab and show the headline first. **Show in preview** switches to the Preview tab and pulses the highlight. **Jump to results** switches back to Chat. Dialogs go full screen, with buttons stacked full width at least 40 px tall.
 
-### Scenes (`c-chat.html?s=`)
+#### Scenes (`c-chat.html?s=`)
 | Scene | State | What it shows |
 |---|---|---|
 | `start` | empty | Empty chat with suggestions and the line "Checks run automatically after every change. The results appear here in the chat." Empty preview skeleton, Publish off |
@@ -69,7 +240,7 @@ Every check result is an **assistant message** in the thread, posted right after
 | `pub-ack` | publish with open findings (warn) | "Before you publish" message plus the acknowledge dialog with the tick box |
 | `pub-blocked` | publish with open findings (block-compliance or block-all) | The same dialog with Continue disabled |
 
-### Copy in C beyond the real checker (builder copy, not compliance copy; review it)
+#### Copy in C beyond the real checker (builder copy, not compliance copy; review it)
 - "Checks run automatically after every change. The results appear here in the chat."
 - "Older check" / "Replaced by the newer check below. These results were for the version before your last change."
 - "Before you publish" / "3 findings are still unresolved. Review them in the dialog, or go back and fix them here."
@@ -80,11 +251,11 @@ Every check result is an **assistant message** in the thread, posted right after
 - Q5 status and restore: "Not published yet", "Live: … / Preview only: … · changes not live yet", "Publishing v5… · live still shows v4", "Live updated", "Publish failed · live still shows v4", "Clearing old copies from caches", "Checking visitors see v5", "Version history", "Restore previous version", "Restore v4 to your live site?", "Saved as v6 (restored from v4). v5 stays in Version history.", "Restoring never deletes a version. It goes live through the same publish steps and checks as any publish." Builder copy, not compliance copy.
 - The partial-state copy is real (`ui/CheckerPanel.jsx:77, 98, 313-317`), with "you can't schedule, email or share this post" adapted to "you can't publish this site".
 
-## 3. The real checker C mirrors (read-only code review)
+### P2-3. The real checker C mirrors (read-only code review)
 
 Source: `kartboy16/content-library` **main @ 25956ea0** (Dec 4 2026), path `imports/features/private-posts/`. The checker came from #964 (My posts) through PR #976. Every file cited below is byte-identical on main and on staging @ 8a5e9168, which the first review used, so the line numbers hold. The exceptions are `README.md` and `shared/attribution.js`, which have been re-cited on main. The checker runs when an advisor saves a private ("My posts") post. I checked this read-only through the GitHub API.
 
-### How it works
+#### How it works
 - **When it runs:** on every save (create or update) and from the Run check button. The server runs it, and the browser never decides (`server/postCheck.js:2-3`, `shared/checker.js:1-5`).
 - **Two groups:** `compliance` and `proofreading` (`shared/constants.js:55`). Each group runs on its own. If one throws, the status is `partial`; if both throw, it's `error`; otherwise it's `ok` (`shared/checker.js:221-247`). A failed run is stored as status `error` (`server/postCheck.js:32-33`).
 - **Fields read:** the post's plain text in `name`, `excerpt` and `bodyText` (`shared/checker.js:117-123`). It returns at most 100 findings (`shared/constants.js:57`).
@@ -104,7 +275,7 @@ Source: `kartboy16/content-library` **main @ 25956ea0** (Dec 4 2026), path `impo
 - **What the owner can do with a finding:** compliance findings can be **Mark reviewed** and proofreading findings can be **Dismiss**ed, each with **Undo** (`shared/constants.js:60-64`, `ui/CheckerPanel.jsx:144-190`). **Fix** shows only when the suggestion is replacement text (`shared/checker.js:139-140, 162`). Today that means `outperform` and the proofreading rules. Past performance has an "Add disclosure" label (`ui/CheckerPanel.jsx:148`), but the rule has no `replace`, so the button doesn't show.
 - **Reviewed and dismissed states carry over only while the content is unchanged** (`shared/checker.js:250-268`).
 
-### Send gate (blocking vs warning)
+#### Send gate (blocking vs warning)
 Source: `shared/sendGate.js:1-69` and `server/gate.js:45`. The mode comes from `resolvePostCheckMode(Meteor.settings)`, which reads the **app-wide** server setting `private.postCheck.mode` (README lines 72-73). It is one value for the whole deployment, not a per-firm or per-advisor setting. These lines were re-checked on main @ 1996ce53 (Dec 6 2026).
 - **warn (default):** open findings need the owner's acknowledgement. The owner, or a support or admin user acting for them (`shared/attribution.js:23`), ticks "I've reviewed these findings and want to continue." The acknowledgement is tied to the content hash and to every open finding id.
 - **block-compliance:** open compliance findings block, and proofreading findings need the acknowledgement.
@@ -112,7 +283,7 @@ Source: `shared/sendGate.js:1-69` and `server/gate.js:45`. The mode comes from `
 - **Always blocks, in every mode (fail closed):** not checked yet, checked but the content changed since (stale), and a checker error or partial run (`shared/sendGate.js:46-50`). An unknown mode value is treated as block-all (`shared/sendGate.js:16-21`).
 - **Error codes and copy** (`shared/constants.js:80-98`): post-check-required, post-check-stale, post-check-error, post-check-unacknowledged, post-check-blocked, post-changed-since-scheduled.
 
-### UI copy reused verbatim (`ui/CheckerPanel.jsx`)
+#### UI copy reused verbatim (`ui/CheckerPanel.jsx`)
 - **Status chip (68-82):** Not checked · Checking… · Out of date · Couldn't run · *N* to review · No findings
 - **Status bar (86-110):** "**Checks** Checking compliance and proofreading…", "**Checks** No findings. Compliance and proofreading both checked.", "**Checks** *N* to review: *c* compliance, *p* proofreading."
 - **Checks panel:** the "Checks" title and the Compliance *n* and Proofreading *n* tabs (349-350). The "PLACEHOLDER: compliance rule wording to be supplied by legal." caption (361). Finding cards show the label, the “quote”, the message, "Suggested: …", then Fix, Mark reviewed or Dismiss, and Undo. The "No findings" box says "Nothing to review in compliance." or "No spelling or grammar issues found." (322-324). "Nothing left to review here · *n* resolved." (335). The footer reads "Checked 10:48 AM · Checker v1" with Run again (376-383).
@@ -120,19 +291,19 @@ Source: `shared/sendGate.js:1-69` and `server/gate.js:45`. The mode comes from `
 - **Acknowledge dialog (420-512):** the title is "Review before you continue". The alert is "*N* findings are still unresolved" with either "You can continue, but you need to confirm you've reviewed them. Your confirmation is saved with the time and your name." (warn) or "Fix or mark reviewed to continue." (blocked). The tick box says "I've reviewed these findings and want to continue." Then the "PLACEHOLDER: acknowledgement wording to be supplied by legal." caption, and the Go back and fix and Continue buttons.
 - **Snackbar (`ui/MyPostEditor.jsx:140`):** "Fixed. Checks ran again."
 
-### Adapted for a website (the wording is new; review it)
+#### Adapted for a website (the wording is new; review it)
 - **Channel line:** the real dialog subtitle uses the channel target (`ui/CheckerPanel.jsx:391`: Add to your website / Email my clients / Share on social). The builder needs a new target: **"Publish your website"**.
 - **Error copy:** "…You can't schedule, email or share yet." becomes **"…You can't publish yet."** "Your post is saved…" becomes **"Your site is saved…"**. The stale message becomes "This site changed after its last check. Re-run the check, then publish."
 - **"Checks run automatically when you save."** becomes "Checks run automatically after every change", because each assistant edit counts as a save.
 - **Findings carry a location** ("Home › What clients say") instead of a post field (`name`, `excerpt`, `body`).
 
-### New in the builder (not in the real checker)
+#### New in the builder (not in the real checker)
 - **Ask AI to fix:** it sends the selected findings to the assistant as a chat turn. The assistant edits the text, and the check runs again on the new version. The assistant never writes disclosure or legal wording itself.
 - **Show in preview / click-to-jump,** and highlights drawn in the preview, mapped from finding ranges to the rendered text.
 - **Checks re-run before go-live:** the publishing step "Checks match this version" is the gate re-check against the content hash, the same way the schedulers re-check at send time.
 
 
-## 4. Rules applied
+### P2-4. Rules applied
 - **White-label:** the generated site never links to or shows the FC domain or FC branding. It has no "Powered by" and no FC link in the footer. News page links use the advisor's domain (`example-advisor.ca/news/…`). The FC admin chrome around the builder can say FC; the mocks use the generic "Your Firm Name" logo.
 - **Embeds are white-label (Alex, Dec 7 2026, 1:44 PM PT; closes review item c13, widened to every embed):** no embed of any kind on an advisor's website (calculators, widgets, iframes, review or booking blocks) may show FC branding or a visible link to the FC domain. Embeds always show the advisor's branding. An embed's `src` may still be served from FC (same as images and form endpoints).
   - *Acceptance criteria:* every embed renders the advisor's logo/name/colours (or none) and no FC logo, FC name or "Powered by"; no visible `href` inside or around an embed points to the FC domain; an embed that can't meet this isn't offered by the builder.
@@ -145,10 +316,10 @@ Source: `shared/sendGate.js:1-69` and `server/gate.js:45`. The mode comes from `
 - **Generic data only:** Jane Advisor, Alex Client, Pat Reviewer, Sam Support, Your Firm Name, example-advisor.ca, preview.example.net, compliance@example.com, jane.advisor@example.com, 604-555-0100, 123 Example St.
 - **No invented compliance or legal copy:** rule messages are the code's own placeholder text, flagged "(PLACEHOLDER rule text)". The disclosure suggestion, the acknowledgement wording, the site footer disclaimer, the licensing line and the form handler are all marked PLACEHOLDER. The assistant never writes disclosure wording.
 
-## 5. Hosting note
+### P2-5. Hosting note
 Each published site is a static app on **FTT Cloudways servers, which are capped at 40 sites per server**. Publish puts a new site on a server that still has room. When every server is at 40, publishing a new site waits for a new server, which ops provisions by hand. The advisor sees the generic publish error, and support gets an alert. Previews don't use advisor slots (Q4): all drafts live in one shared preview app. If that app runs on a Cloudways server it takes one slot there (that server holds 39 advisor sites); hosting it off the counted servers avoids even that. Alex confirmed the 40-site cap on Dec 6.
 
-## 6. In scope / out of scope
+### P2-6. In scope / out of scope
 **In scope (core + C):**
 - Chat UI, plus generation and edits of static HTML and CSS by the assistant
 - Draft preview in one shared preview app with owner-only access (Q4), a version per edit, and rollback
@@ -172,7 +343,7 @@ Each published site is a static app on **FTT Cloudways servers, which are capped
 - Image and video uploads
 - Billing
 
-## 7. Estimate: core + C (real agent hours: cloud build + FC Tester + fix loop)
+### P2-7. Estimate (superseded by V11): core + C (real agent hours: cloud build + FC Tester + fix loop)
 | Piece | Cloud build | FC Tester | Fix loop | Total |
 |---|---|---|---|---|
 | Core without preview hosting (chat, generation, versions and basic rollback, publish pipeline, domain step, site-text extraction, form handler with the backup-inbox copy) | 30.5–46.5 h | 7–11 h | 5–8.5 h | 42.5–66 h |
@@ -199,15 +370,15 @@ Each published site is a static app on **FTT Cloudways servers, which are capped
 
 **What changed with Q5 (Dec 6):** was 85.5–130.5 h builder / 89–136.5 h grand. The three pilot must-haves add 12–19.5 h. Core already counted versions, basic rollback and the publish progress/live/error dialogs, so only the new parts are added: the persistent status, one-click restore through the publish path, and cache-busting with a live check. No pilot wait is added (Q5). Assumes the #964 checker, the compliance review email and the Red Oak attestation as they are on main today. Ops work to add servers beyond the 40-site cap isn't counted.
 
-## 8. Mobile notes
+### P2-8. Mobile notes
 - The tabs (Chat / Preview with a badge) sit under the top bar. The Version history button is hidden in the top bar at 390, but a one-line live status with a **Versions** link sits under the tabs, and Publish stays visible.
 - A check message fills the chat width. On load, the chat scrolls to the latest result's headline, not the bottom of its cards.
 - Finding buttons are at least 40 px tall. Show in preview switches tabs, and Jump to results switches back.
 - Dialogs are full screen, with the primary button full width at the bottom of the stack.
 
-## 9. Decisions
+### P2-9. Decisions
 
-### Decided
+#### Decided
 **Q1. Check mode: follow My posts (Alex, Dec 6 2026, 9:02 PM PT, via Chief of Staff: "Follow what happens in private posts for compliance.").**
 
 Publish in the website builder uses the #964 send gate (`evaluatePostSendGate`, `shared/sendGate.js:39-69`) with the same mode setting as My posts. That setting is the app-wide `private.postCheck.mode`, read by `resolvePostCheckMode` (`shared/sendGate.js:16-21`, `server/gate.js:45`). There is no separate builder setting.
@@ -313,8 +484,8 @@ Publish in the website builder uses the #964 send gate (`evaluatePostSendGate`, 
 
 **Embeds white-label and form backup inbox (Alex, Dec 7 2026, 1:44 and 1:49 PM PT, via Chief of Staff):** review item **c13 resolved and widened**: no embed of any kind may show FC branding or a visible link to the FC domain, and embeds show the advisor's branding. Review item **c15 resolved**: every form submission also goes to the FTT marketing backup inbox (set in config) by default. Both are rules in section 4 with acceptance criteria and FC Tester checks.
 
-*Still open from the build-process review (#601 comments 7491454448 and 7491822597):* gaps b1–b12, conflicts c1–c12, c14 and c16, and the PageSpeed threshold. They are review proposals, not part of this contract yet, and wait on Alex and marketing.
+*Still open from the build-process review (#601 comments 7491454448 and 7491822597):* gaps b1–b12, conflicts c1–c12, c14 and c16, and the PageSpeed threshold. (Update Dec 7: c14 and the PageSpeed threshold are now resolved, and the mapping is in V10.) They are review proposals, not part of this contract yet, and wait on Alex and marketing.
 
-### Still waiting on Alex
+#### Still waiting on Alex
 - **(a)** Do the Q4 preview isolation requirements and the Q2 testimonial approval flow look right?
 - **(b)** Should Software developer check the Red Oak `campaignVersion` attestation gap read-only? (`hasValidExternalAttestation`, `imports/utils/externalComplianceAttestation.js:82-89`, stores the version but never compares it.)
