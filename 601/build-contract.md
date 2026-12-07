@@ -1,10 +1,10 @@
 # #601 AI website builder: build contract (Direction C, picked)
 
-**Status:** Alex picked **Direction C (check results in the chat)** on Dec 6 2026 at 8:23 PM PT. Relayed by Chief of Staff, his words were: "I feel like the check results makes the most sense in the chat". **Not agent-ready. No build yet.** The roadmap has it later in December or January. #601 is still marked idea / parked, Questions 1 (check mode), 2 (testimonials and compliance modes) and 3 (Ask AI to fix) were decided by Alex on Dec 6 2026 (section 9). The Q2 interpretation still needs his confirmation, and Q4 and Q5 are still open.
+**Status:** Alex picked **Direction C (check results in the chat)** on Dec 6 2026 at 8:23 PM PT. Relayed by Chief of Staff, his words were: "I feel like the check results makes the most sense in the chat". **Not agent-ready. No build yet.** The roadmap has it later in December or January. #601 is still marked idea / parked, Questions 1 (check mode), 2 (testimonials and compliance modes, with Alex's follow-ups), 3 (Ask AI to fix) and 4 (one shared preview app, isolated per advisor) were decided by Alex on Dec 6 2026 (section 9). The Q4 isolation requirements and the testimonial approval flow are proposed designs for Alex to confirm. **Only Q5 (hand-run pilot first) is still open.**
 
 **Problem in one sentence:** advisors can't build or change their own website inside FC, so they use outside AI site builders that have no compliance check, no FTT hosting and no support contact.
 
-Mocks: [hub](./) · **[C. Checks posted in the chat](c-chat.html) (picked)**. Add `?s=<scene>` for a scene and `&phone=1` for the 390 view. A ([panel](a-panel.html)) and B ([tab](b-tab.html)) are archived alternatives, not chosen and out of scope.
+Mocks: [hub](./) · **[C. Checks posted in the chat](c-chat.html) (picked)**. Add `?s=<scene>` for a scene and `&phone=1` for the 390 view. Separate change: [compliance mode read-only for advisors](compliance-mode.html). A ([panel](a-panel.html)) and B ([tab](b-tab.html)) are archived alternatives, not chosen and out of scope.
 
 **Scope = core + C.** Build only from `c-chat.html` and this contract.
 
@@ -12,7 +12,7 @@ Mocks: [hub](./) · **[C. Checks posted in the chat](c-chat.html) (picked)**. Ad
 
 - **Layout:** chat on the left (400 px) and a live preview of the draft site on the right. The FC app rail stays on the left. The top bar holds the title, the site and draft version, Version history and Publish.
 - **Chat:** an empty state with 4 prompt suggestions. The advisor's messages are on the right and the assistant's on the left. The assistant replies with a plan and **Build it** / Change something, then a build progress list, then "Your site is ready". Every edit reply shows a before/after diff with **Show changes** and **Undo this change**.
-- **Preview:** a browser frame showing the draft address (`jane-advisor.example.net`, placeholder host) and the page picker. The site's own nav (Home, About, Services, Contact, News) switches pages. Changed blocks get a green outline tagged "Changed" or "Added", and the preview scrolls to them. Flagged text is highlighted in orange for compliance and red for proofreading. Clicking a highlight selects its finding card in the chat.
+- **Preview:** a browser frame showing the draft address from the one shared preview app (`preview.example.net/p/<random id>`, placeholder host, see Q4) with a **🔒 Only visible to you** hint, and the page picker. The site's own nav (Home, About, Services, Contact, News) switches pages. Changed blocks get a green outline tagged "Changed" or "Added", and the preview scrolls to them. Flagged text is highlighted in orange for compliance and red for proofreading. Clicking a highlight selects its finding card in the chat.
 - **Publish:** step 1 picks the address (own domain `example-advisor.ca`, or a free subdomain on a generic host). If findings are still open, the real acknowledge step follows. Step 2 confirms, then come publishing (which includes "Checks match this version"), live, and error.
 
 ## 2. Direction C: check results in the chat
@@ -45,8 +45,14 @@ Every check result is an **assistant message** in the thread, posted right after
 | `checking` | loading | "Checking…" message with the real running copy, pinned strip spinner, Publish off |
 | `clean` | success | ✓ No findings message |
 | `hero` | success | Edit diff, then a new ✓ message. The earlier check is collapsed |
-| `testi` | fail (compliance mode Off) | The advisor's compliance mode is **Off (no gate)**: the testimonials section is added and the normal checks run on it. ! 3 to review (2 compliance, 1 proofreading) with finding cards and highlights |
-| `testi-req` | Q2: compliance required | The advisor's compliance mode is **Email (approval copy + APPROVED)**: the assistant doesn't add a testimonials section and offers another section instead. The wording is PLACEHOLDER pending Alex's confirmation of the Q2 reading. The top bar shows the advisor's compliance mode (desktop only) |
+| `testi` | fail (compliance mode Off: no approval) | The advisor's compliance mode is **Off (no gate)**: the testimonials section is added and the normal checks run on it. ! 3 to review (2 compliance, 1 proofreading) with finding cards and highlights |
+| `t-pending` | Q2: testimonial pending (Email mode) | The advisor's mode is **Email (approval copy + APPROVED)**. The section is added, the normal checks run, and the testimonial is **sent for approval** to the compliance contact (Pat Reviewer, compliance@example.com). The preview tags it "Pending approval · hidden on your live site". Actions: What the reviewer sees · Resend · Withdraw |
+| `t-review` | Q2: reviewer page | The page the reviewer lands on from the email link. **Opening the link changes nothing**; **Approve** and **Request changes** are POST buttons on the page (one-time, expiring token). Request changes needs a note |
+| `t-external` | Q2: External (Red Oak) | The mode is **External (Red Oak attestation)**: no email is sent. The advisor submits in Red Oak, then fills **Record Red Oak approval** with the real attestation fields (External system, Reference id or URL, Approver name, Approval date, Notes) |
+| `t-approved` | Q2: approved | "Approved by Pat Reviewer"; it goes live on the next Publish. Editing it voids the approval |
+| `t-changes` | Q2: changes requested | Reviewer note (PLACEHOLDER), section stays hidden. Edit the quote · Remove the section |
+| `t-voided` | Q2: edited, approval voided | The advisor edits an approved quote: the diff, then "approval voided", hidden again, **Send for approval** |
+| `t-publish` | Q2: publish with a pending testimonial | The confirm dialog's Testimonials row: "1 pending approval · stays hidden on your live site until it's approved. Everything else publishes." Button: **Publish without the testimonial** |
 | `jump` | fail | Show in preview: the highlight pulses and the card is selected (on a phone, the Preview tab opens) |
 | `fixopts` | Q3: options | Ask AI to fix posts a chat message with options for each finding (up to 3 sample rewrites plus **Keep my text**). The site text and highlights **stay unchanged** until the advisor picks. Then come **Apply my choices** / Keep everything as is |
 | `aifix` | Q3: applied | The advisor's picks are echoed as their message ("Use … · Keep my text for …"). The options message is locked with the picks shown, the assistant posts the diff of only the chosen rewrites, the checks run again ("Fixed. Checks ran again."), and the finding whose text was kept stays open (! 1 to review) |
@@ -63,7 +69,8 @@ Every check result is an **assistant message** in the thread, posted right after
 - "Before you publish" / "3 findings are still unresolved. Review them in the dialog, or go back and fix them here."
 - "Ask AI to fix these", "Show in preview", "Jump to results", "publish is off"
 - Q3 options: "Pick how to fix each one", "Nothing changes until you choose. Anything you don't choose stays as you wrote it.", "Keep my text", "Apply my choices", "Keep everything as is". The sample rewrites ("a thoughtful advisor", "a patient, clear advisor", "Remove the phrase", "Remove “grew by 12%” and reword the sentence") are placeholders written by the live assistant, which never writes disclosure or legal wording. "I" is the checker's own suggestion.
-- Q2 (compliance required): "I didn't add a testimonials section… the builder doesn't offer testimonials to advisors who need compliance." The wording is a PLACEHOLDER pending Alex's confirmation. The mode labels "Email (approval copy + APPROVED)" and "Off (no gate)" are real (`imports/utils/complianceMode.js:5-9`).
+- Q2 testimonial approval: "Testimonial approval · Pending approval / Approved / Changes requested / Edited · approval voided", "hidden on your live site", "Publishing skips this section", "Send for approval", "Record Red Oak approval", "Publish without the testimonial", the reviewer page text. All of it is builder copy marked **PLACEHOLDER: approval wording to be supplied by legal/compliance.** The mode labels "Email (approval copy + APPROVED)", "External (Red Oak attestation)" and "Off (no gate)" are real (`imports/utils/complianceMode.js:5-9`), as are the Red Oak field names (`imports/utils/externalComplianceAttestation.js:46-59`).
+- Preview address hint: "🔒 Only visible to you" (Q4).
 - The partial-state copy is real (`ui/CheckerPanel.jsx:77, 98, 313-317`), with "you can't schedule, email or share this post" adapted to "you can't publish this site".
 
 ## 3. The real checker C mirrors (read-only code review)
@@ -120,19 +127,19 @@ Source: `shared/sendGate.js:1-69` and `server/gate.js:45`. The mode comes from `
 
 ## 4. Rules applied
 - **White-label:** the generated site never links to or shows the FC domain or FC branding. It has no "Powered by" and no FC link in the footer. News page links use the advisor's domain (`example-advisor.ca/news/…`). The FC admin chrome around the builder can say FC; the mocks use the generic "Your Firm Name" logo.
-- **Generic data only:** Jane Advisor, Alex Client, Your Firm Name, example-advisor.ca, jane-advisor.example.net, jane.advisor@example.com, 604-555-0100, 123 Example St.
+- **Generic data only:** Jane Advisor, Alex Client, Pat Reviewer, Sam Support, Your Firm Name, example-advisor.ca, preview.example.net, compliance@example.com, jane.advisor@example.com, 604-555-0100, 123 Example St.
 - **No invented compliance or legal copy:** rule messages are the code's own placeholder text, flagged "(PLACEHOLDER rule text)". The disclosure suggestion, the acknowledgement wording, the site footer disclaimer, the licensing line and the form handler are all marked PLACEHOLDER. The assistant never writes disclosure wording.
 
 ## 5. Hosting note
-Each published site is a static app on **FTT Cloudways servers, which are capped at 40 sites per server**. Publish puts a new site on a server that still has room. When every server is at 40, publishing a new site waits for a new server, which ops provisions by hand. The advisor sees the generic publish error, and support gets an alert. Section 9 asks whether previews count toward the cap.
+Each published site is a static app on **FTT Cloudways servers, which are capped at 40 sites per server**. Publish puts a new site on a server that still has room. When every server is at 40, publishing a new site waits for a new server, which ops provisions by hand. The advisor sees the generic publish error, and support gets an alert. Previews don't use advisor slots (Q4): all drafts live in one shared preview app. If that app runs on a Cloudways server it takes one slot there (that server holds 39 advisor sites); hosting it off the counted servers avoids even that. Alex confirmed the 40-site cap on Dec 6.
 
 ## 6. In scope / out of scope
 **In scope (core + C):**
 - Chat UI, plus generation and edits of static HTML and CSS by the assistant
-- Draft preview, a version per edit, and rollback
+- Draft preview in one shared preview app with owner-only access (Q4), a version per edit, and rollback
 - Publish flow: domain step, confirm, progress, live, error
 - Text extraction per page and section, and running the #964 checker after every edit and again at publish against the version's content hash
-- Testimonials gated by the advisor's compliance mode (Q2), and the Ask AI to fix options flow (Q3)
+- Testimonial approval for compliance-required advisors (Q2 follow-ups: Email and Red Oak routes, hidden until approved, edit voids approval), and the Ask AI to fix options flow (Q3)
 - C's check messages, collapsed older results, the pinned strip, highlights and click-to-jump, Ask AI to fix, and the acknowledge or blocked gate
 - Phone layout
 
@@ -142,7 +149,8 @@ Each published site is a static app on **FTT Cloudways servers, which are capped
 - Automatic provisioning of new Cloudways servers
 - DNS automation (the existing DNS helper from #845 is reused)
 - Real legal or compliance wording
-- The optional compliance-officer sign-off email before publish (#601 step 4)
+- The optional compliance-officer sign-off email for the whole site before publish (#601 step 4). Per-testimonial approval is in scope
+- Admin-only Off for compliance mode: a **separate change** (risk:high, Email Campaigns settings), section 7
 - Importing an existing site
 - Image and video uploads
 - Billing
@@ -150,13 +158,16 @@ Each published site is a static app on **FTT Cloudways servers, which are capped
 ## 7. Estimate: core + C (real agent hours: cloud build + FC Tester + fix loop)
 | Piece | Cloud build | FC Tester | Fix loop | Total |
 |---|---|---|---|---|
-| Core (chat, generation, preview, versions and rollback, publish pipeline, domain step, site-text extraction) | 34–52 h | 8–12 h | 6–10 h | 48–74 h |
+| Core without preview hosting (chat, generation, versions and rollback, publish pipeline, domain step, site-text extraction) | 30–46 h | 7–10.5 h | 5–8.5 h | 42–65 h |
+| Q4: shared preview app + isolation + tests (one app for all drafts, random ids, FC-minted path tokens checked on every request and asset, 404 for everyone else, noindex/no-store/no-referrer headers, log-in-as handling, cross-advisor automated test, FC Tester staging check) | 7–10 h | 2.5–3.5 h | 1.5–2.5 h | 11–16 h |
 | C: check results in the chat (messages, collapsed older results, pinned strip, highlights and jump, acknowledge and blocked gate, partial and error states, phone tabs) | 12–17 h | 3–4.5 h | 2.5–4.5 h | 17.5–26 h |
-| Q2: testimonials gated by compliance mode (server-side read of `complianceMode`, a testimonials section type the assistant must not create when compliance is required, server-side validation, the decline reply, tests for both modes) | 2–3.5 h | 1 h | 0.5–1 h | 3.5–5.5 h |
-| Q3: Ask AI to fix offers options (options message, a choice per finding, Keep my text, apply only the chosen rewrites, re-check, no change until a choice is made) | 1.5–2.5 h | 0.5–1 h | 0.5 h | 2.5–4 h |
-| **Total** | **49.5–75 h** | **12.5–18.5 h** | **9.5–16 h** | **71.5–109.5 h** |
+| Q3: Ask AI to fix offers options | 1.5–2.5 h | 0.5–1 h | 0.5 h | 2.5–4 h |
+| Q2: testimonial approval (server-side mode read; approval record per testimonial version; Email route reusing the compliance review email and a GET-shows/POST-decides review page; Red Oak route reusing the attestation fields with a version check; hidden on live and skipped at Publish until approved; edit voids; the four states in chat and preview; tests for off/email/external) | 8–12 h | 2.5–4 h | 2–3.5 h | 12.5–19.5 h |
+| **Builder total** | **58.5–87.5 h** | **15.5–23.5 h** | **11.5–19.5 h** | **85.5–130.5 h** |
+| Separate change, risk:high: admin-only Off for `complianceMode` (server rejects a change to `off` unless the real actor is an admin; read-only select with "Contact your admin to change" for advisors and support log-in-as; tests) | 2–3.5 h | 1–1.5 h | 0.5–1 h | 3.5–6 h |
+| **Grand total incl. the separate change** | **60.5–91 h** | **16.5–25 h** | **12–20.5 h** | **89–136.5 h** |
 
-**C with Q2 and Q3: 23.5–35.5 h**, up from 17.5–26 h. Q2 adds 3.5–5.5 h and Q3 adds 2.5–4 h. Q1 didn't change the estimate. The Nov 25 C figure was 16.5–25 h; the Dec 6 revision added 1 h for the pinned strip, collapsed older results and the partial state. The estimate assumes the #964 checker as it is on main today. Ops work to add servers beyond the 40-site cap isn't counted.
+**What changed on Dec 6 (Q4 + Q2 follow-ups):** was 71.5–109.5 h. Core's preview part is split out: core drops 6–9 h (48–74 → 42–65) and the shared preview app with isolation and tests is 11–16 h, net +5–7 h for the isolation work. Q2 grows from 3.5–5.5 h (decline testimonials) to 12.5–19.5 h (approval flow). Builder total 85.5–130.5 h; the separate admin-only Off change adds 3.5–6 h. Assumes the #964 checker, the compliance review email and the Red Oak attestation as they are on main today. Ops work to add servers beyond the 40-site cap isn't counted.
 
 ## 8. Mobile notes
 - The tabs (Chat / Preview with a badge) sit under the top bar. Version history is hidden at 390, and Publish stays visible.
@@ -186,11 +197,7 @@ Publish in the website builder uses the #964 send gate (`evaluatePostSendGate`, 
 
 **Q2. Testimonials (Alex, Dec 6 2026, 9:05 PM PT, via Chief of Staff): "We should have two different modes, one for advisors requiring compliance and one for advisors that do not require compliance."**
 
-*Proposed interpretation, not yet confirmed by Alex (Chief of Staff's reading):*
-- **Compliance-required advisors:** the builder offers no testimonials section. The assistant won't create one and offers another section instead (scene `testi-req`).
-- **No-compliance advisors:** they can add testimonials, and there is no testimonials-specific check.
-- **Q1 still applies to everyone:** the #964 checker and gate run for every advisor. The #964 gate doesn't read the advisor's compliance mode, so the existing rules (for example Superlative claim and Past performance) still flag text inside testimonials. Scene `testi` shows this.
-- **Testimonial rule:** no testimonial rule is added. If Legal ever adds one, its wording stays a placeholder until Legal supplies it.
+*Superseded first reading:* Chief of Staff first read this as "no testimonials for compliance-required advisors". Alex corrected it at 9:14 PM (below); the decline scene is removed.
 
 *The flag to reuse (it already exists on main @ 1996ce53, read-only through the GitHub API):* the per-advisor preference **`complianceMode`** on `AdvisorPreferences`.
 - **Where it lives:** an allowed field at `imports/collections/advisor_preferences.js:52`, validated at lines 83-84. Values are `email`, `external` and `off` (`imports/utils/complianceMode.js:3`), labelled "Email (approval copy + APPROVED)", "External (Red Oak attestation)" and "Off (no gate)" (lines 5-9).
@@ -198,7 +205,22 @@ Publish in the website builder uses the #964 send gate (`evaluatePostSendGate`, 
 - **Server read:** `loadAdvisorComplianceMode(advisorId)` (`server/compliance-gate.js:6-9`) already reads it server-side for email sends.
 - **Where it's set:** admin user edit (`imports/ui/AdminUserEdit.jsx:597`) and Email Campaigns settings (`imports/ui/EmailCampaigns/SESSettings.jsx:758-765`, "Compliance mode is per-advisor").
 - **Proposed rule:** compliance is required when `resolveComplianceMode(prefs) !== 'off'`, so both `email` and `external` count. The builder reads it on the server for every generation and edit and never trusts the client. No new setting is needed.
-- **To confirm with Alex:** (a) whether `external` counts as compliance-required (proposed: yes); (b) whether an advisor who can change their own mode in Email Campaigns settings should be able to unlock testimonials that way (proposed: the builder uses the same field, and only admins should switch an advisor from `email` or `external` to `off`).
+- **Rule:** compliance is required when the resolved mode is `email` or `external` (Alex confirmed External counts). `off` means testimonials go live with no approval (scene `testi`). The #964 checks run for everyone either way.
+
+**Q2 follow-ups (Alex, Dec 6 2026, 9:14 PM PT, via Chief of Staff):** (1) "I want compliance to have a testimonial section too but we'll need to have a compliance mechanism/approval process." (2) External (Red Oak) counts as compliance required. (3) Only admins can set complianceMode to off; advisors can't switch it off themselves.
+
+*Proposed testimonial approval flow (for Alex to confirm; scenes `t-pending` … `t-publish`):*
+- **Reuse each advisor's existing route.** **Email mode:** the testimonial goes to the advisor's compliance contact (`complianceOfficerName` / `complianceEmail`, `imports/api/ap.js:50-51`) through the existing compliance review email (`buildComplianceReviewEmailHtml`, `imports/utils/sesFromEmail.js:141`; sent from `server/ses-methods.js` ~589). **External mode:** no email; the advisor records the Red Oak approval with the existing attestation fields and validation (`buildExternalAttestationRecord`, `imports/utils/externalComplianceAttestation.js:46-80`; method `compliance.recordExternalAttestation`, `server/external-compliance-methods.js:72`). The admin/support override with a typed reason (`compliance.recordExternalOverride`, line 115, admin or support only at 138) stays available.
+- **Hidden until approved:** an unapproved testimonial never appears on the live site, and Publish skips that section (the rest of the site publishes). The preview and chat show the state.
+- **Any edit voids the approval.** The approval is stored against the testimonial's exact text/version. **Finding:** today `hasValidExternalAttestation` (`externalComplianceAttestation.js:82-89`) stores `campaignVersion` but never compares it, so editing a campaign does **not** void a Red Oak attestation. The builder must compare the version (and the campaign gap is worth its own fix).
+- **States:** Pending approval · Approved · Changes requested (reviewer note) · Edited (approval voided) → Send for approval.
+- **Email-link rule:** a link in an approval email only opens a page. Approving or requesting changes takes a POST button on that page, with a one-time, expiring token. This is the existing campaign pattern: `EmailCampaignApprovalLanding.jsx` calls `approvalLink.inspect` on load (line 230) and `approvalLink.confirm` only on a click (316; approve handler 356-372).
+- **No invented wording:** all approval, reviewer and attestation copy is PLACEHOLDER until legal/compliance supplies it.
+
+*Admin-only Off (separate change, risk:high, its own PR and estimate in section 7; mock: [compliance-mode.html](compliance-mode.html)):*
+- **Today on main an advisor can switch themselves to Off:** Email Campaigns settings saves through `updateAdvisorPreferences` (`imports/ui/EmailCampaigns/SESSettings.jsx:295-303, 405-407`, Compliance Settings at 750-765; same in `MailchimpSettings.jsx:199`). The server method allows the owner or an admin (`imports/collections/advisor_preferences.js:139-142`) and `complianceMode` is an allowed field (52, normalized 83-84).
+- **Proposed:** the server rejects any change of `complianceMode` to `off` unless the real actor is an admin. A support "log in as" session runs with `this.userId` set to the advisor, so the check must use the impersonation session's real user, as `canActAsAdmin` does (`server/support-impersonation.js:261-272`, admin, or a log-in-as session whose source user is an admin). Precedent: social approval is admin-only via `admin.setAdvisorSocialApproval` (`advisor_preferences.js:41`). Admin user edit (`imports/ui/AdminUserEdit.jsx:597`) keeps full control.
+- **UI:** the advisor sees the mode read-only with "Contact your admin to change" (PLACEHOLDER wording). `ComplianceModeSelect` already takes `disabled` (`imports/ui/components/ComplianceModeSelect.jsx:16`). Open question inside this change for Alex: whether advisors may still switch between `email` and `external` themselves (proposed: admin-only for any change, simplest and safest).
 
 **Q3. Ask AI to fix (Alex, Dec 6 2026, 9:06 PM PT, via Chief of Staff): "It should always notify the advisor in the chat and give the advisor options."**
 - Ask AI to fix **never rewrites flagged text on its own.** It posts a chat message with rewrite options for each finding (up to 3) plus **Keep my text**.
@@ -206,6 +228,27 @@ Publish in the website builder uses the #964 send gate (`evaluatePostSendGate`, 
 - Picking an option applies only that rewrite as a new version, with a diff and Undo, and the check runs again. Keep my text leaves the finding open (mark it reviewed, acknowledge it at Publish, or ask for other options).
 - The assistant never writes disclosure or legal wording, and the sample rewrites in the mock are placeholders. Scenes: `fixopts` (options, nothing changed yet) and `aifix` (choices applied, re-checked).
 
+**Q4. Previews (Alex, Dec 6 2026, 9:12 PM PT, via Chief of Staff): "Can I have one app where all reviews [previews] reside and make sure that each user never can access another users preview accidentally??? That's my major worry."** He also confirmed the 40-site cap.
+
+*Decision:* **one shared preview app for all advisors and all servers**, kept out of the 40-site cap (section 5). **Cross-advisor isolation is the top requirement.**
+
+*Isolation requirements, proposed by Chief of Staff, for Alex to confirm:*
+1. **Owner-only:** a preview opens only for its owning advisor while signed in to FC. The server checks ownership on **every request, including assets** (CSS, images, fonts). A non-owner gets a **404, never a 403** (no hint the preview exists).
+2. **Unguessable ids:** long random ids (at least 128 bits, e.g. `/p/7Kq9xV2mT4bR8wZ3nL6cJ1`), never names, domains or sequential numbers.
+3. **No discovery:** no listing or index page; `X-Robots-Tag: noindex` header **and** `<meta name="robots" content="noindex">`; `robots.txt` Disallow all.
+4. **Tests:** an automated cross-advisor test (advisor B gets 404 on advisor A's preview page **and** its assets; signed out gets 404; an expired or tampered token gets 404) plus an FC Tester check on staging with two test advisors.
+5. **No sharing for now.** Any future share link outside FC must be time-limited and revocable, and needs Alex's OK first.
+
+*How it works (design, following patterns already on main @ 1996ce53):*
+- **Separate origin.** The preview app runs on its own host (placeholder `preview.example.net`), never on FC's origin, because generated site HTML/JS must not run where FC's login token lives (Meteor keeps it in localStorage).
+- **Token in the path, no cookies.** FC's login can't be shared with another origin, and third-party cookies in an iframe get blocked. FC mints a short-lived signed token for the viewer and the preview loads as `/p/<previewId>/t/<token>/…`, so every asset URL carries it and is checked. FC re-mints on expiry. This is the existing private-post preview pattern: HMAC-SHA256 tokens with a 15-minute TTL, verified with `timingSafeEqual` (`imports/server/postVisibility.js:145-185`, `PREVIEW_TTL_MS`).
+- **Who gets a token:** FC checks the viewer server-side before minting: the owner, an admin, or a live "log in as" session for that advisor. Same rule as `/html-post` private posts, which serve a non-public post only to its advisor or with a preview token minted for owner, admin or support-as-owner, and otherwise return "the same plain 404 as a missing post" (`server/api/html-post-serve.js:7-12, 56-63`).
+- **Log in as:** sessions last up to 24 h (`DEFAULT_IMPERSONATION_TTL_MS`, `server/support-impersonation.js:8`) and are valid only while not revoked and unexpired (`getValidImpersonationSession`, 102-120). Support acting as the advisor gets a token for that advisor's previews only, so it can't reach another advisor's. An ended session gets no new token, and an already-minted one dies within 15 minutes.
+- **Response headers:** `Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` (keeps the token out of Referer). Matches private media, which serves signed short-lived URLs, 404s "Not found" on any failure, and sets `noindex` and `private, no-store` (`imports/features/private-media/server/routes.js:1-9, 39-48, 136-150`).
+- **Test pattern to copy:** `tests/private-post-leak.test.js:117` (private post is a plain 404 signed out and for another advisor) and `:138` (preview tokens minted for owner/admin/support-as-owner only).
+- **White-label:** previews are advisor-only (FC staff included), not client-facing, so FC branding on the preview host would be allowed by the rule. Still proposed: a generic host with no FC name, because advisors share screenshots, and the generated content never links to FC either way.
+- **Stale plan on main:** `.cursor/plans/ai-conversational-site-create-edit.plan.md` (#70, Sep 17 2026, fb185915) assumes a Cloudways WordPress app per site, edits on a staging or live site, and prototyping on the playground. #601's static sites plus one shared preview app supersede it; the builder agent should ignore it (or it should be marked superseded).
+- **Mock:** the preview address bar shows `preview.example.net/p/7Kq9xV2mT4bR8wZ3nL6cJ1` with "🔒 Only visible to you" on every C scene.
+
 ### Still open (with proposed defaults)
-- **Q4. Previews and the 40-site cap:** **Proposed default:** previews don't count. Drafts are served from one shared preview app per server, and only live sites count toward the cap.
 - **Q5. Hand-run pilot first:** **Proposed default:** yes. As #601 says, host one advisor's static site by hand (GitHub plus Cloudways Git deploy) for 1–2 months and track edits, breakages and support requests before the build starts later in December or January.
