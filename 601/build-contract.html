@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#601 build contract (C, picked)</title><style>body{font:15px/1.55 Roboto,Inter,system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#2c3e50}a{color:#1976d2}table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #dfe5ec;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f5f8fc}code{background:#f1f3f6;padding:1px 4px;border-radius:3px}h2{margin-top:28px}</style></head><body><p><a href="./">#601 hub</a> · <a href="c-chat.html">C (picked)</a> · <a href="build-contract.md">.md</a></p><h1>#601 AI website builder: build contract (Direction C, picked)</h1>
-<p><strong>Status:</strong> Alex picked <strong>Direction C (check results in the chat)</strong> on Dec 6 2026 at 8:23 PM PT. Relayed by Chief of Staff, his words were: "I feel like the check results makes the most sense in the chat". <strong>Not agent-ready. No build yet.</strong> The roadmap has it later in December or January. #601 is still marked idea / parked, Questions 1 (check mode), 2 (testimonials and compliance modes, with Alex's follow-ups), 3 (Ask AI to fix) and 4 (one shared preview app, isolated per advisor) were decided by Alex on Dec 6 2026 (section 9). The Q4 isolation requirements and the testimonial approval flow are proposed designs for Alex to confirm. <strong>Only Q5 (hand-run pilot first) is still open.</strong></p>
+<p><strong>Status:</strong> Alex picked <strong>Direction C (check results in the chat)</strong> on Dec 6 2026 at 8:23 PM PT. Relayed by Chief of Staff, his words were: "I feel like the check results makes the most sense in the chat". <strong>Not agent-ready. No build yet.</strong> The roadmap has it later in December or January. #601 is still marked idea / parked, Questions 1 (check mode), 2 (testimonials and compliance modes, with Alex's follow-ups), 3 (Ask AI to fix) 4 (one shared preview app, isolated per advisor) and 5 (the existing hand-run pilot site counts as the pilot) were decided by Alex on Dec 6 2026 (section 9). <strong>Still open:</strong> confirming the Q4 isolation requirements and the testimonial approval flow, and whether every compliance-mode change (including Email ↔ External) is admin-only.</p>
 <p><strong>Problem in one sentence:</strong> advisors can't build or change their own website inside FC, so they use outside AI site builders that have no compliance check, no FTT hosting and no support contact.</p>
 <p>Mocks: <a href="./">hub</a> · <strong><a href="c-chat.html">C. Checks posted in the chat</a> (picked)</strong>. Add <code>?s=&lt;scene&gt;</code> for a scene and <code>&amp;phone=1</code> for the 390 view. Separate change: <a href="compliance-mode.html">compliance mode read-only for advisors</a>. A (<a href="a-panel.html">panel</a>) and B (<a href="b-tab.html">tab</a>) are archived alternatives, not chosen and out of scope.</p>
 <p><strong>Scope = core + C.</strong> Build only from <code>c-chat.html</code> and this contract.</p>
@@ -9,6 +9,7 @@
 <li><strong>Chat:</strong> an empty state with 4 prompt suggestions. The advisor's messages are on the right and the assistant's on the left. The assistant replies with a plan and <strong>Build it</strong> / Change something, then a build progress list, then "Your site is ready". Every edit reply shows a before/after diff with <strong>Show changes</strong> and <strong>Undo this change</strong>.</li>
 <li><strong>Preview:</strong> a browser frame showing the draft address from the one shared preview app (<code>preview.example.net/p/&lt;random id&gt;</code>, placeholder host, see Q4) with a <strong>🔒 Only visible to you</strong> hint, and the page picker. The site's own nav (Home, About, Services, Contact, News) switches pages. Changed blocks get a green outline tagged "Changed" or "Added", and the preview scrolls to them. Flagged text is highlighted in orange for compliance and red for proofreading. Clicking a highlight selects its finding card in the chat.</li>
 <li><strong>Publish:</strong> step 1 picks the address (own domain <code>example-advisor.ca</code>, or a free subdomain on a generic host). If findings are still open, the real acknowledge step follows. Step 2 confirms, then come publishing (which includes "Checks match this version"), live, and error.</li>
+<li><strong>Pilot must-haves (Q5, section 9):</strong> a <strong>preview-vs-live status strip</strong> above the preview (what's live, what's preview only, when it was last published, publishing / live updated / publish failed); <strong>Version history</strong> with one-click <strong>Restore previous version</strong>; and <strong>cache-busting</strong> so the live site shows the new version straight after publish, confirmed with <strong>Live updated</strong>.</li>
 </ul>
 <h2>2. Direction C: check results in the chat</h2>
 <p>Every check result is an <strong>assistant message</strong> in the thread, posted right after the edit it checked.</p>
@@ -132,7 +133,32 @@
 <tr>
 <td><code>pub-domain</code>, <code>pub-confirm</code>, <code>publishing</code>, <code>success</code>, <code>pub-error</code></td>
 <td>publish</td>
-<td>Address, confirm, progress, live, failure (live site unchanged)</td>
+<td>Address, confirm, progress (now with "Clearing old copies from caches" and "Checking visitors see v5"), live (<strong>Live updated</strong> in the dialog, a chat message and the strip), failure (chat message "Publish failed · live still shows v4" with Try again, and the strip turns red).</td>
+</tr>
+<tr>
+<td>status strip (every C scene)</td>
+<td>Q5: preview vs live</td>
+<td>Above the preview: <strong>Not published yet</strong> · <strong>Live: v4 · published Dec 3, 4:10 PM / Preview only: v5 · changes not live yet</strong> · <strong>Publishing v5… live still shows v4</strong> · <strong>✓ Live updated</strong> · <strong>✕ Publish failed · live still shows v4 · Try again</strong> · Restoring… · Version history link. On a phone, a one-line version sits under the tabs with a <strong>Versions</strong> link</td>
+</tr>
+<tr>
+<td><code>versions</code></td>
+<td>Q5: Version history</td>
+<td>List of versions with label (Live / Was live / Preview only), summary and time, a Restore and Preview per row, and one-click <strong>↶ Restore previous version (v4)</strong> at the top</td>
+</tr>
+<tr>
+<td><code>restore-confirm</code></td>
+<td>Q5: restore confirm</td>
+<td>"Restore v4 to your live site?" Live now v5 → goes live v4, saved as v6 (restored from v4), v5 kept, checks run first like any publish</td>
+</tr>
+<tr>
+<td><code>restoring</code></td>
+<td>Q5: restoring</td>
+<td>The same publish steps as <code>publishing</code> (save, checks match, put live, clear caches, check visitors see v6). Live still shows v5 until done</td>
+</tr>
+<tr>
+<td><code>restored</code></td>
+<td>Q5: restored</td>
+<td><strong>Live updated</strong>: visitors see the v4 site, saved as v6. A chat message confirms it; v5 stays in Version history</td>
 </tr>
 <tr>
 <td><code>pub-ack</code></td>
@@ -155,6 +181,7 @@
 <li>Q3 options: "Pick how to fix each one", "Nothing changes until you choose. Anything you don't choose stays as you wrote it.", "Keep my text", "Apply my choices", "Keep everything as is". The sample rewrites ("a thoughtful advisor", "a patient, clear advisor", "Remove the phrase", "Remove “grew by 12%” and reword the sentence") are placeholders written by the live assistant, which never writes disclosure or legal wording. "I" is the checker's own suggestion.</li>
 <li>Q2 testimonial approval: "Testimonial approval · Pending approval / Approved / Changes requested / Edited · approval voided", "hidden on your live site", "Publishing skips this section", "Send for approval", "Record Red Oak approval", "Publish without the testimonial", the reviewer page text. All of it is builder copy marked <strong>PLACEHOLDER: approval wording to be supplied by legal/compliance.</strong> The mode labels "Email (approval copy + APPROVED)", "External (Red Oak attestation)" and "Off (no gate)" are real (<code>imports/utils/complianceMode.js:5-9</code>), as are the Red Oak field names (<code>imports/utils/externalComplianceAttestation.js:46-59</code>).</li>
 <li>Preview address hint: "🔒 Only visible to you" (Q4).</li>
+<li>Q5 status and restore: "Not published yet", "Live: … / Preview only: … · changes not live yet", "Publishing v5… · live still shows v4", "Live updated", "Publish failed · live still shows v4", "Clearing old copies from caches", "Checking visitors see v5", "Version history", "Restore previous version", "Restore v4 to your live site?", "Saved as v6 (restored from v4). v5 stays in Version history.", "Restoring never deletes a version. It goes live through the same publish steps and checks as any publish." Builder copy, not compliance copy.</li>
 <li>The partial-state copy is real (<code>ui/CheckerPanel.jsx:77, 98, 313-317</code>), with "you can't schedule, email or share this post" adapted to "you can't publish this site".</li>
 </ul>
 <h2>3. The real checker C mirrors (read-only code review)</h2>
@@ -268,6 +295,7 @@
 <p><strong>In scope (core + C):</strong>
 - Chat UI, plus generation and edits of static HTML and CSS by the assistant
 - Draft preview in one shared preview app with owner-only access (Q4), a version per edit, and rollback
+- Q5 pilot must-haves: preview-vs-live status, one-click Restore previous version through the publish path, cache-busting with a Live updated check
 - Publish flow: domain step, confirm, progress, live, error
 - Text extraction per page and section, and running the #964 checker after every edit and again at publish against the version's content hash
 - Testimonial approval for compliance-required advisors (Q2 follow-ups: Email and Red Oak routes, hidden until approved, edit voids approval), and the Ask AI to fix options flow (Q3)
@@ -297,21 +325,21 @@
 </thead>
 <tbody>
 <tr>
-<td>Core without preview hosting (chat, generation, versions and rollback, publish pipeline, domain step, site-text extraction)</td>
+<td>Core without preview hosting (chat, generation, versions and basic rollback, publish pipeline, domain step, site-text extraction)</td>
 <td>30–46 h</td>
 <td>7–10.5 h</td>
 <td>5–8.5 h</td>
 <td>42–65 h</td>
 </tr>
 <tr>
-<td>Q4: shared preview app + isolation + tests (one app for all drafts, random ids, FC-minted path tokens checked on every request and asset, 404 for everyone else, noindex/no-store/no-referrer headers, log-in-as handling, cross-advisor automated test, FC Tester staging check)</td>
+<td>Q4: shared preview app + isolation + tests</td>
 <td>7–10 h</td>
 <td>2.5–3.5 h</td>
 <td>1.5–2.5 h</td>
 <td>11–16 h</td>
 </tr>
 <tr>
-<td>C: check results in the chat (messages, collapsed older results, pinned strip, highlights and jump, acknowledge and blocked gate, partial and error states, phone tabs)</td>
+<td>C: check results in the chat</td>
 <td>12–17 h</td>
 <td>3–4.5 h</td>
 <td>2.5–4.5 h</td>
@@ -325,21 +353,42 @@
 <td>2.5–4 h</td>
 </tr>
 <tr>
-<td>Q2: testimonial approval (server-side mode read; approval record per testimonial version; Email route reusing the compliance review email and a GET-shows/POST-decides review page; Red Oak route reusing the attestation fields with a version check; hidden on live and skipped at Publish until approved; edit voids; the four states in chat and preview; tests for off/email/external)</td>
+<td>Q2: testimonial approval</td>
 <td>8–12 h</td>
 <td>2.5–4 h</td>
 <td>2–3.5 h</td>
 <td>12.5–19.5 h</td>
 </tr>
 <tr>
-<td><strong>Builder total</strong></td>
-<td><strong>58.5–87.5 h</strong></td>
-<td><strong>15.5–23.5 h</strong></td>
-<td><strong>11.5–19.5 h</strong></td>
-<td><strong>85.5–130.5 h</strong></td>
+<td><strong>Q5 new:</strong> preview-vs-live status (live/preview state per site, strip + phone line, publish job status with in-progress / done / failed, failure message in chat)</td>
+<td>2–3 h</td>
+<td>0.5–1 h</td>
+<td>0.5–1 h</td>
+<td>3–5 h</td>
 </tr>
 <tr>
-<td>Separate change, risk:high: admin-only Off for <code>complianceMode</code> (server rejects a change to <code>off</code> unless the real actor is an admin; read-only select with "Contact your admin to change" for advisors and support log-in-as; tests)</td>
+<td><strong>Q5 new:</strong> one-click Restore previous version (version list with time and summary, confirm dialog, restore = new version through the same publish path and gates, append-only history, tests)</td>
+<td>2.5–4 h</td>
+<td>1–1.5 h</td>
+<td>0.5–1 h</td>
+<td>4–6.5 h</td>
+</tr>
+<tr>
+<td><strong>Q5 new:</strong> cache-busting (content-hashed asset URLs, HTML served no-cache, cache purge after deploy, post-publish check that the live site serves the new version, Live updated confirmation, retry/alert when it doesn't)</td>
+<td>3–5 h</td>
+<td>1–1.5 h</td>
+<td>1–1.5 h</td>
+<td>5–8 h</td>
+</tr>
+<tr>
+<td><strong>Builder total</strong></td>
+<td><strong>66–99.5 h</strong></td>
+<td><strong>18–27.5 h</strong></td>
+<td><strong>13.5–23 h</strong></td>
+<td><strong>97.5–150 h</strong></td>
+</tr>
+<tr>
+<td>Separate change, risk:high: admin-only Off for <code>complianceMode</code></td>
 <td>2–3.5 h</td>
 <td>1–1.5 h</td>
 <td>0.5–1 h</td>
@@ -347,17 +396,17 @@
 </tr>
 <tr>
 <td><strong>Grand total incl. the separate change</strong></td>
-<td><strong>60.5–91 h</strong></td>
-<td><strong>16.5–25 h</strong></td>
-<td><strong>12–20.5 h</strong></td>
-<td><strong>89–136.5 h</strong></td>
+<td><strong>68–103 h</strong></td>
+<td><strong>19–29 h</strong></td>
+<td><strong>14–24 h</strong></td>
+<td><strong>101–156 h</strong></td>
 </tr>
 </tbody>
 </table>
-<p><strong>What changed on Dec 6 (Q4 + Q2 follow-ups):</strong> was 71.5–109.5 h. Core's preview part is split out: core drops 6–9 h (48–74 → 42–65) and the shared preview app with isolation and tests is 11–16 h, net +5–7 h for the isolation work. Q2 grows from 3.5–5.5 h (decline testimonials) to 12.5–19.5 h (approval flow). Builder total 85.5–130.5 h; the separate admin-only Off change adds 3.5–6 h. Assumes the #964 checker, the compliance review email and the Red Oak attestation as they are on main today. Ops work to add servers beyond the 40-site cap isn't counted.</p>
+<p><strong>What changed with Q5 (Dec 6):</strong> was 85.5–130.5 h builder / 89–136.5 h grand. The three pilot must-haves add 12–19.5 h. Core already counted versions, basic rollback and the publish progress/live/error dialogs, so only the new parts are added: the persistent status, one-click restore through the publish path, and cache-busting with a live check. No pilot wait is added (Q5). Assumes the #964 checker, the compliance review email and the Red Oak attestation as they are on main today. Ops work to add servers beyond the 40-site cap isn't counted.</p>
 <h2>8. Mobile notes</h2>
 <ul>
-<li>The tabs (Chat / Preview with a badge) sit under the top bar. Version history is hidden at 390, and Publish stays visible.</li>
+<li>The tabs (Chat / Preview with a badge) sit under the top bar. The Version history button is hidden in the top bar at 390, but a one-line live status with a <strong>Versions</strong> link sits under the tabs, and Publish stays visible.</li>
 <li>A check message fills the chat width. On load, the chat scrolls to the latest result's headline, not the bottom of its cards.</li>
 <li>Finding buttons are at least 40 px tall. Show in preview switches tabs, and Jump to results switches back.</li>
 <li>Dialogs are full screen, with the primary button full width at the bottom of the stack.</li>
@@ -448,7 +497,54 @@
 - <strong>White-label:</strong> previews are advisor-only (FC staff included), not client-facing, so FC branding on the preview host would be allowed by the rule. Still proposed: a generic host with no FC name, because advisors share screenshots, and the generated content never links to FC either way.
 - <strong>Stale plan on main:</strong> <code>.cursor/plans/ai-conversational-site-create-edit.plan.md</code> (#70, Sep 17 2026, fb185915) assumes a Cloudways WordPress app per site, edits on a staging or live site, and prototyping on the playground. #601's static sites plus one shared preview app supersede it; the builder agent should ignore it (or it should be marked superseded).
 - <strong>Mock:</strong> the preview address bar shows <code>preview.example.net/p/7Kq9xV2mT4bR8wZ3nL6cJ1</code> with "🔒 Only visible to you" on every C scene.</p>
-<h3>Still open (with proposed defaults)</h3>
+<p><strong>Q5. Hand-run pilot (Alex, Dec 6 2026, 9:27 PM PT, via Chief of Staff):</strong> Alex agreed that <strong>the existing hand-run pilot site already counts as the pilot.</strong> It has been edited with an AI chat and released preview-then-main since late October. <strong>No new pilot and no waiting.</strong></p>
+<p><em>Pilot findings (evidence, anonymised; per Chief of Staff):</em>
+- <strong>4 small releases over 3 days (Oct 23 – Nov 1), none broke anything.</strong> Editing with an AI chat worked; the risk is not the editing itself.
+- <strong>The pain was around releasing:</strong> knowing the deploy status, stale caches showing the old version, and wanting an obvious "restore previous version".
+- <strong>The copy went live with no compliance check.</strong> That is exactly the gap Q1 (the #964 gate at Publish) and Q2 (testimonial approval by compliance mode) close, so the pilot supports keeping both gates mandatory.</p>
+<p><em>Must-haves added to C and this contract:</em></p>
+<table>
+<thead>
+<tr>
+<th>Must-have</th>
+<th>Already in the mocks/contract before Q5</th>
+<th>Added now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clear preview-vs-live status</td>
+<td>Partly: Publishing, Live and Publish error <strong>dialogs</strong> (live site unchanged on error), and "Draft v5" in the top bar</td>
+<td>A persistent <strong>status strip</strong> above the preview (what's live, what's preview only, last published time, publishing / live updated / failed), a phone line under the tabs, chat messages for <strong>Live updated</strong> and <strong>Publish failed</strong></td>
+</tr>
+<tr>
+<td>One-click Restore previous version</td>
+<td>Partly: per-edit <strong>Undo this change</strong>, a Version history <strong>button</strong> with nothing behind it, "roll back from Version history" text, "versions and rollback" in core scope</td>
+<td>Scenes <code>versions</code>, <code>restore-confirm</code>, <code>restoring</code>, <code>restored</code>: version list with time and summary, one-click <strong>Restore previous version</strong>, confirm dialog. Restore saves a new version (v6 restored from v4) and goes live <strong>through the same publish path</strong>: checks must match that version, the Q1 gate and Q2 testimonial approvals apply, and history is never deleted</td>
+</tr>
+<tr>
+<td>Cache-busting + Live updated</td>
+<td>Partly: a "Checking the site loads" publish step</td>
+<td>Content-hashed asset URLs (e.g. <code>/assets/site.&lt;hash&gt;.css</code>), HTML served <code>Cache-Control: no-cache</code>, a cache purge after every deploy, then a check that the live site serves the new version (a version marker in the HTML) before saying <strong>Live updated</strong>. If the check fails: retry, then a "Live, but some visitors may still see the old version for a few minutes" warning and a support alert (wording PLACEHOLDER, not mocked)</td>
+</tr>
+<tr>
+<td>Publish failed state</td>
+<td>Already there: <code>pub-error</code> (live site unchanged, Try again, Contact support)</td>
+<td>Kept; added the chat message and the red strip</td>
+</tr>
+</tbody>
+</table>
+<p><em>Read-only check of main @ 1996ce53 for versioning, restore and cache patterns:</em>
+- <strong>No site versioning, restore or cache purge exists on main.</strong> Nothing wraps a Cloudways app backup/restore or a Varnish/CDN purge; the purge needs a new <code>cloudwaysApi</code> method. The Cloudways backup/restore work is still a plan (#165, offboarding: backup then stop the app; open, not built).
+- <strong><code>cloudways.getOperationStatus</code></strong> (<code>imports/api/cloudwaysApi.js:171-196</code>) polls an async Cloudways operation and maps an expired one to <code>operation-expired</code>. Reuse it for "publishing / done / failed" if a deploy step runs as a Cloudways operation.
+- <strong><code>cloudways.writeRemoteFile</code></strong> (<code>imports/api/cloudwaysApi.js:1151-1162</code>) keeps a <code>.cl-backup-&lt;timestamp&gt;</code> copy of a file before overwriting it. A single-file safety copy, not a version list; the builder keeps its own version records instead.
+- <strong>Restore pattern to copy (#727, <code>server/website-publisher/wp-connect/delivery-restore.js</code>):</strong> a read-only preview of what the restore will do feeds the confirm dialog (<code>disconnectPreview</code>, 56-73); the confirm copy only claims what's known (<code>known</code>, 21-42); a failed later step undoes the switch (<code>undoDeliverySwitch</code>, 101-107); a history record is written (<code>recordDisconnect</code>, 110-127). The restore confirm and "live still shows v5 until done" follow this.
+- <strong>Approved-snapshot pattern (#666, <code>tests/header-footer-approval-snapshot.test.js</code>):</strong> an approved campaign sends the header/footer captured at approval, not what's live later. Same idea as binding a testimonial approval to its exact version (Q2).
+- <strong>Not reusable:</strong> <code>server/published-website-history.js</code> / <code>imports/utils/publishedWebsiteHistory.js</code> track which articles were published to advisor websites (backfill), not site versions.
+- The old <code>.cursor/plans/ai-conversational-site-create-edit.plan.md</code> (edits on staging or live WordPress) has no restore or cache design either.</p>
+<h3>Still open</h3>
 <ul>
-<li><strong>Q5. Hand-run pilot first:</strong> <strong>Proposed default:</strong> yes. As #601 says, host one advisor's static site by hand (GitHub plus Cloudways Git deploy) for 1–2 months and track edits, breakages and support requests before the build starts later in December or January.</li>
+<li><strong>Confirm the Q4 preview isolation requirements</strong> (owner-only with 404, random ids, no discovery, cross-advisor tests, no sharing for now).</li>
+<li><strong>Confirm the Q2 testimonial approval flow</strong> (Email and Red Oak routes, hidden until approved, any edit voids approval, POST-only approval page).</li>
+<li><strong>Is every compliance-mode change admin-only,</strong> including Email ↔ External, or only switching to Off? (Proposed: every change.)</li>
 </ul></body></html>
