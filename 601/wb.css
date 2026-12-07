@@ -130,3 +130,19 @@ mark.hl.sel,mark.hl.pulse{outline:3px solid #ed6c02;animation:pl 1.2s 3}@keyfram
 .bchecks{flex:1;margin:10px 12px 12px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .phone .work[data-pane="checks"] .frame{display:none}.phone .work[data-pane="checks"] .bchecks{display:block}.phone .work[data-pane="preview"] .bchecks{display:none}.phone .work[data-pane="preview"] .frame{display:flex}
 .phone .phead{display:none}.phone .frame{min-height:340px;flex:1 0 340px}.phone .dirA .checks{max-height:300px}.phone .right{overflow:auto}
+/* C (picked Dec 6): check results as chat messages */
+.arch{background:#5d6b85;color:#fff;border-radius:10px;padding:2px 9px;font-size:11.5px;margin-left:6px}.arch.pick{background:#2e7d32}
+.ico{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:700;flex-shrink:0;color:#fff}
+.ico.ok{background:#2e7d32}.ico.warn{background:#ed6c02}.ico.err{background:#c62828}.ico.info{background:#e3f0fd;color:#1976d2}.ico.out{background:#fff;border:1px solid #c9d1da;color:#5b6572}
+.ico .spin{width:10px;height:10px}
+.ckh{display:flex;align-items:center;gap:7px;margin-bottom:3px}.ckh b{font-size:14px}
+.m.chk{background:#fff;border:1px solid #e0e5eb;border-left-width:4px;max-width:100%;width:100%}
+.m.chk.ok{border-left-color:#2e7d32}.m.chk.warn{border-left-color:#ed6c02}.m.chk.err{border-left-color:#c62828}.m.chk.info{border-left-color:#1976d2}
+.m.chk.old{opacity:.6;padding:6px 10px;background:#f7f9fb}.m.chk.old .who{display:none}
+.m.chk .fc{margin:6px 0}.cgl{font-size:12px;font-weight:600;color:#5b6572;text-transform:uppercase;letter-spacing:.3px;margin:8px 0 2px}
+.ckf{display:flex;align-items:center;gap:8px;font-size:12px;color:#5b6572;border-top:1px solid #eef1f5;margin-top:8px;padding-top:6px}.ckf span:first-child{flex:1}
+.cempty{display:flex;gap:8px;align-items:center;justify-content:center;font-size:12.5px;color:#5b6572;margin-top:12px}
+.cpin{display:flex;align-items:center;gap:8px;margin:0 12px 0;padding:6px 10px;border-radius:8px;font-size:12.5px;border:1px solid #e0e5eb;background:#fff}
+.cpin span:nth-child(2){flex:1}.cpin.warn{background:#fff3e0;border-color:#ffd8a8}.cpin.ok{background:#e8f5e9;border-color:#c8e6c9}.cpin.err{background:#fdecea;border-color:#f5c2c0}.cpin.info{background:#e3f0fd;border-color:#bbdefb}
+.m.chk.flash{box-shadow:0 0 0 3px #90caf9}
+.phone .m{max-width:96%}.phone .cpin{margin:0 8px}.phone .fc .acts .btn{min-height:40px}

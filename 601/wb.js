@@ -47,9 +47,14 @@
       if(phone&&f.closest('.bchecks')){work.setAttribute('data-pane','checks');}
       f.scrollIntoView({block:'nearest',behavior:'smooth'});}});};});
   /* chat shows the latest message; preview shows what changed */
-  setTimeout(function(){sc.querySelectorAll('.msgs').forEach(function(m){m.scrollTop=m.scrollHeight});
+  setTimeout(function(){sc.querySelectorAll('.msgs').forEach(function(m){m.scrollTop=m.scrollHeight;var ck=m.querySelectorAll('.m.chk:not(.old)');var l=ck[ck.length-1];if(l&&(l===m.lastElementChild||l.nextElementSibling===m.lastElementChild)&&l.offsetHeight>m.clientHeight*0.6){m.scrollTop=l.offsetTop-m.offsetTop-8;}});
     var c=sc.querySelector('.viewport .chg')||sc.querySelector('.viewport mark.hl');var vp=sc.querySelector('.viewport');
     if(c&&vp){vp.scrollTop=Math.max(0,c.offsetTop-40);}},50);
+  /* C: jump to the latest check message in the chat */
+  sc.querySelectorAll('[data-jumpmsg]').forEach(function(a){a.onclick=function(e){e.preventDefault();
+    if(phone&&work){work.setAttribute('data-pane','chat');sc.querySelectorAll('.mtabs>span').forEach(function(t){t.classList.toggle('on',t.getAttribute('data-p')==='chat')});}
+    var all=sc.querySelectorAll('.msgs .m.chk:not(.old)');var m=all[all.length-1];if(!m)return;
+    var box=sc.querySelector('.msgs');box.scrollTop=m.offsetTop-box.offsetTop-8;m.classList.remove('flash');void m.offsetWidth;m.classList.add('flash');setTimeout(function(){m.classList.remove('flash')},1600);};});
   /* scene preselect */
   var pre=sc.getAttribute('data-pulse');if(pre){var b=sc.querySelector('[data-jump="'+pre+'"]');if(b)setTimeout(function(){b.onclick(new Event('click'))},300);}
   /* ack tick gates Continue */

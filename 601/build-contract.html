@@ -1,110 +1,127 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#601 build contract</title><style>body{font:15px/1.55 Roboto,Inter,system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#2c3e50}a{color:#1976d2}table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #dfe5ec;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f5f8fc}code{background:#f1f3f6;padding:1px 4px;border-radius:3px}h2{margin-top:28px}</style></head><body><p><a href="./">#601 hub</a> · <a href="a-panel.html">A</a> · <a href="b-tab.html">B</a> · <a href="c-chat.html">C</a> · <a href="build-contract.md">.md</a></p><h1>#601 AI website builder: build contract (mock stage)</h1>
-<p><strong>Status:</strong> mocks for review. Not agent-ready. Soft Dev hold until a direction is picked. Issue #601 is still "idea / parked", and its plan calls for a hand-run hosting pilot before any build.</p>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#601 build contract (C, picked)</title><style>body{font:15px/1.55 Roboto,Inter,system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#2c3e50}a{color:#1976d2}table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #dfe5ec;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f5f8fc}code{background:#f1f3f6;padding:1px 4px;border-radius:3px}h2{margin-top:28px}</style></head><body><p><a href="./">#601 hub</a> · <a href="c-chat.html">C (picked)</a> · <a href="build-contract.md">.md</a></p><h1>#601 AI website builder: build contract (Direction C, picked)</h1>
+<p><strong>Status:</strong> Alex picked <strong>Direction C (check results in the chat)</strong> on Dec 6 2026 at 8:23 PM PT. Relayed by Chief of Staff, his words were: "I feel like the check results makes the most sense in the chat". <strong>Not agent-ready. No build yet.</strong> The roadmap has it later in December or January. #601 is still marked idea / parked, and the decisions in section 9 are still open.</p>
 <p><strong>Problem in one sentence:</strong> advisors can't build or change their own website inside FC, so they use outside AI site builders that have no compliance check, no FTT hosting and no support contact.</p>
-<p>Mocks: <a href="./">hub</a> · <a href="a-panel.html">A. Checks panel under the preview</a> (recommended) · <a href="b-tab.html">B. Checks tab in the right pane</a> · <a href="c-chat.html">C. Checks posted in the chat</a>. Add <code>?s=&lt;scene&gt;</code> for a scene and <code>&amp;phone=1</code> for the 390 view.</p>
-<h2>1. What stays the same in every direction</h2>
+<p>Mocks: <a href="./">hub</a> · <strong><a href="c-chat.html">C. Checks posted in the chat</a> (picked)</strong>. Add <code>?s=&lt;scene&gt;</code> for a scene and <code>&amp;phone=1</code> for the 390 view. A (<a href="a-panel.html">panel</a>) and B (<a href="b-tab.html">tab</a>) are archived alternatives, not chosen and out of scope.</p>
+<p><strong>Scope = core + C.</strong> Build only from <code>c-chat.html</code> and this contract.</p>
+<h2>1. Core screens</h2>
 <ul>
-<li><strong>Layout:</strong> chat on the left (400 px) and a live preview of the draft site on the right. The FC app rail stays on the left. The top bar holds the title, the site and draft version, Version history, and Publish.</li>
-<li><strong>Chat:</strong> an empty state with prompt suggestions. The advisor's messages appear on the right and the assistant's on the left. The assistant replies with a plan and a <strong>Build it</strong> button, then a build progress list, then "Your site is ready". Every edit reply shows a before/after diff with <strong>Show changes</strong> and <strong>Undo this change</strong>.</li>
-<li><strong>Preview:</strong> a browser frame showing the draft address (<code>jane-advisor.example.net</code>, placeholder host) and the page picker. The site's own nav (Home, About, Services, Contact, News) switches pages in the mock. Changed blocks get a green outline with a "Changed" or "Added" tag, and the preview scrolls to the change.</li>
-<li><strong>Publish:</strong> step 1 picks the address (own domain <code>example-advisor.ca</code> or a free subdomain on a generic host). If findings are still open, the real acknowledge step follows. Step 2 confirms, then come the publishing progress, success and error screens.</li>
-<li><strong>Phone (390):</strong> Chat and Preview become tabs under the top bar (B adds a third Checks tab). The preview frame and Checks stack in the Preview tab. Dialogs go full screen, with buttons stacked full width at least 40 px tall.</li>
+<li><strong>Layout:</strong> chat on the left (400 px) and a live preview of the draft site on the right. The FC app rail stays on the left. The top bar holds the title, the site and draft version, Version history and Publish.</li>
+<li><strong>Chat:</strong> an empty state with 4 prompt suggestions. The advisor's messages are on the right and the assistant's on the left. The assistant replies with a plan and <strong>Build it</strong> / Change something, then a build progress list, then "Your site is ready". Every edit reply shows a before/after diff with <strong>Show changes</strong> and <strong>Undo this change</strong>.</li>
+<li><strong>Preview:</strong> a browser frame showing the draft address (<code>jane-advisor.example.net</code>, placeholder host) and the page picker. The site's own nav (Home, About, Services, Contact, News) switches pages. Changed blocks get a green outline tagged "Changed" or "Added", and the preview scrolls to them. Flagged text is highlighted in orange for compliance and red for proofreading. Clicking a highlight selects its finding card in the chat.</li>
+<li><strong>Publish:</strong> step 1 picks the address (own domain <code>example-advisor.ca</code>, or a free subdomain on a generic host). If findings are still open, the real acknowledge step follows. Step 2 confirms, then come publishing (which includes "Checks match this version"), live, and error.</li>
 </ul>
-<h2>2. Scenes (same ids on A, B and C)</h2>
+<h2>2. Direction C: check results in the chat</h2>
+<p>Every check result is an <strong>assistant message</strong> in the thread, posted right after the edit it checked.</p>
+<p><strong>Message anatomy (top to bottom):</strong>
+1. A status icon plus a headline. The headline is the real chip label: ✓ No findings / ! <em>N</em> to review / ✕ Couldn't run / ✕ Proofreading couldn't run / spinner Checking….
+2. The real status-bar sentence (for example "3 to review: 2 compliance, 1 proofreading.").
+3. When findings are open, the <strong>actions sit right under the summary</strong>: <strong>Ask AI to fix these</strong> and <strong>Show in preview</strong>.
+4. The "PLACEHOLDER: compliance rule wording to be supplied by legal." caption, shown whenever compliance findings are listed.
+5. Group headings (Compliance <em>n</em>, Proofreading <em>n</em>) with finding cards. Each card shows the location, label, “quote”, message and "Suggested: …", then <strong>Fix</strong> (only when fixable) · <strong>Mark reviewed</strong> (compliance) or <strong>Dismiss</strong> (proofreading) · <strong>Show in preview</strong>. A resolved card shows "Reviewed by you · time" with <strong>Undo</strong>.
+6. A footer reading "Checked 10:48 AM · Checker v1" with <strong>Run again</strong>.</p>
+<p><strong>State colours:</strong> a left border of green (pass), orange (to review), red (couldn't run) or blue (checking).</p>
+<p><strong>Older results collapse:</strong> when a newer check posts, the previous result shrinks to a one-line "Older check" row ("Replaced by the newer check below…"). Only the latest result has live actions, which matches the real behaviour: findings belong to one content version (<code>shared/checker.js:250-268</code>).</p>
+<p><strong>Pinned status strip</strong> above the composer shows the latest check state with <strong>Jump to results</strong>. It covers C's main risk, results scrolling away. The Preview header chip also jumps to the latest result.</p>
+<p><strong>At Publish:</strong> an assistant "Before you publish" message is posted, then the real acknowledge dialog (warn) or blocked dialog opens.</p>
+<p><strong>Phone (390):</strong> Chat and Preview become tabs, and the Preview tab carries a status badge (count, ✓, ! or a spinner). Check scenes open on the Chat tab and show the headline first. <strong>Show in preview</strong> switches to the Preview tab and pulses the highlight. <strong>Jump to results</strong> switches back to Chat. Dialogs go full screen, with buttons stacked full width at least 40 px tall.</p>
+<h3>Scenes (<code>c-chat.html?s=</code>)</h3>
 <table>
 <thead>
 <tr>
-<th><code>?s=</code></th>
+<th>Scene</th>
+<th>State</th>
 <th>What it shows</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>start</code></td>
-<td>Empty chat with 4 suggestions, an empty preview skeleton, and Publish off</td>
+<td>empty</td>
+<td>Empty chat with suggestions and the line "Checks run automatically after every change. The results appear here in the chat." Empty preview skeleton, Publish off</td>
 </tr>
 <tr>
-<td><code>typed</code></td>
-<td>The sample prompt typed in the composer</td>
-</tr>
-<tr>
-<td><code>plan</code></td>
-<td>The assistant's plan with Build it / Change something</td>
-</tr>
-<tr>
-<td><code>generating</code></td>
-<td>Build progress in chat and a shimmering skeleton</td>
+<td><code>typed</code>, <code>plan</code>, <code>generating</code></td>
+<td>before the first check</td>
+<td>Prompt, plan, build progress ("Checks run when it's done")</td>
 </tr>
 <tr>
 <td><code>checking</code></td>
-<td>Site generated, checks running ("Checking…"), Publish off while checking</td>
+<td>loading</td>
+<td>"Checking…" message with the real running copy, pinned strip spinner, Publish off</td>
 </tr>
 <tr>
 <td><code>clean</code></td>
-<td>No findings</td>
+<td>success</td>
+<td>✓ No findings message</td>
 </tr>
 <tr>
 <td><code>hero</code></td>
-<td>"Make the hero shorter", with the diff in chat and the changed hero outlined</td>
+<td>success</td>
+<td>Edit diff, then a new ✓ message. The earlier check is collapsed</td>
 </tr>
 <tr>
 <td><code>testi</code></td>
-<td>"Add a testimonials section" with the advisor's own quote. 3 findings (2 compliance, 1 proofreading), highlighted in the preview</td>
+<td>fail</td>
+<td>! 3 to review (2 compliance, 1 proofreading) with finding cards and highlights</td>
 </tr>
 <tr>
 <td><code>jump</code></td>
-<td>Click-to-jump: Show in preview scrolls to and pulses the highlight. Clicking a highlight selects its finding</td>
+<td>fail</td>
+<td>Show in preview: the highlight pulses and the card is selected (on a phone, the Preview tab opens)</td>
 </tr>
 <tr>
 <td><code>aifix</code></td>
-<td>Ask AI to fix: 2 fixed, 1 left (past performance), "Fixed. Checks ran again."</td>
+<td>fix</td>
+<td>Ask AI to fix sent as a chat turn, the assistant's diff, the older result collapsed, the new ! 1 to review, and the "Fixed. Checks ran again." snackbar</td>
 </tr>
 <tr>
 <td><code>reviewed</code></td>
-<td>The past-performance finding marked reviewed (Undo), "Nothing left to review here"</td>
+<td>success</td>
+<td>Past performance marked reviewed (Undo), "Nothing left to review here · 1 resolved."</td>
 </tr>
 <tr>
 <td><code>error</code></td>
-<td>The checker couldn't run, so Publish is off</td>
+<td>error</td>
+<td>✕ Couldn't run with Try again, Publish off</td>
 </tr>
 <tr>
-<td><code>pub-domain</code></td>
-<td>Publish step 1: pick the address</td>
+<td><code>partial</code></td>
+<td>error (one group)</td>
+<td>✕ Proofreading couldn't run: compliance 0, proofreading failed, Try again, Publish off</td>
+</tr>
+<tr>
+<td><code>pub-domain</code>, <code>pub-confirm</code>, <code>publishing</code>, <code>success</code>, <code>pub-error</code></td>
+<td>publish</td>
+<td>Address, confirm, progress, live, failure (live site unchanged)</td>
 </tr>
 <tr>
 <td><code>pub-ack</code></td>
-<td>The acknowledge dialog (warn mode, the default) with the tick box</td>
+<td>publish with open findings (warn)</td>
+<td>"Before you publish" message plus the acknowledge dialog with the tick box</td>
 </tr>
 <tr>
 <td><code>pub-blocked</code></td>
-<td>The same dialog in block-compliance or block-all mode, with Continue disabled</td>
-</tr>
-<tr>
-<td><code>pub-confirm</code></td>
-<td>Publish step 2: confirm</td>
-</tr>
-<tr>
-<td><code>publishing</code></td>
-<td>Progress</td>
-</tr>
-<tr>
-<td><code>success</code></td>
-<td>Live</td>
-</tr>
-<tr>
-<td><code>pub-error</code></td>
-<td>Publish failed and the live site is unchanged. This scene also shows the adapted stale-check message</td>
+<td>publish with open findings (block-compliance or block-all)</td>
+<td>The same dialog with Continue disabled</td>
 </tr>
 </tbody>
 </table>
-<h2>3. The real checker this mock mirrors (read-only code review)</h2>
-<p>Source: <code>kartboy16/content-library</code>, branch <strong>staging @ 8a5e9168</strong> (Nov 24 2026), path <code>imports/features/private-posts/</code>. It came from #964 "Private owner-only advisor posts" through PR #976, merged to staging on Nov 19 2026 at 4:04 PM PT. It is <strong>not on main yet</strong> (main is at eeb5987a, Nov 19). The checker runs when an advisor saves a private ("My posts") post.</p>
+<h3>Copy in C beyond the real checker (builder copy, not compliance copy; review it)</h3>
+<ul>
+<li>"Checks run automatically after every change. The results appear here in the chat."</li>
+<li>"Older check" / "Replaced by the newer check below. These results were for the version before your last change."</li>
+<li>"Before you publish" / "3 findings are still unresolved. Review them in the dialog, or go back and fix them here."</li>
+<li>"Ask AI to fix these", "Show in preview", "Jump to results", "publish is off"</li>
+<li>The partial-state copy is real (<code>ui/CheckerPanel.jsx:77, 98, 313-317</code>), with "you can't schedule, email or share this post" adapted to "you can't publish this site".</li>
+</ul>
+<h2>3. The real checker C mirrors (read-only code review)</h2>
+<p>Source: <code>kartboy16/content-library</code> <strong>main @ 25956ea0</strong> (Dec 4 2026), path <code>imports/features/private-posts/</code>. The checker came from #964 (My posts) through PR #976. Every file cited below is byte-identical on main and on staging @ 8a5e9168, which the first review used, so the line numbers hold. The exceptions are <code>README.md</code> and <code>shared/attribution.js</code>, which have been re-cited on main. The checker runs when an advisor saves a private ("My posts") post. I checked this read-only through the GitHub API.</p>
 <h3>How it works</h3>
 <ul>
 <li><strong>When it runs:</strong> on every save (create or update) and from the Run check button. The server runs it, and the browser never decides (<code>server/postCheck.js:2-3</code>, <code>shared/checker.js:1-5</code>).</li>
 <li><strong>Two groups:</strong> <code>compliance</code> and <code>proofreading</code> (<code>shared/constants.js:55</code>). Each group runs on its own. If one throws, the status is <code>partial</code>; if both throw, it's <code>error</code>; otherwise it's <code>ok</code> (<code>shared/checker.js:221-247</code>). A failed run is stored as status <code>error</code> (<code>server/postCheck.js:32-33</code>).</li>
 <li><strong>Fields read:</strong> the post's plain text in <code>name</code>, <code>excerpt</code> and <code>bodyText</code> (<code>shared/checker.js:117-123</code>). It returns at most 100 findings (<code>shared/constants.js:57</code>).</li>
-<li><strong>Compliance rules are regex placeholders</strong> until Legal supplies the wording (<code>shared/checker.js:7-8, 13-61</code>, README line 86):</li>
+<li><strong>Compliance rules are regex placeholders</strong> until Legal supplies the wording (<code>shared/checker.js:7-8, 13-61</code>, README line 76):</li>
 </ul>
 <table>
 <thead>
@@ -168,7 +185,7 @@
 <li><strong>Reviewed and dismissed states carry over only while the content is unchanged</strong> (<code>shared/checker.js:250-268</code>).</li>
 </ul>
 <h3>Send gate (blocking vs warning)</h3>
-<p>Source: <code>shared/sendGate.js:1-69</code> and <code>server/gate.js</code>. The mode comes from the setting <code>private.postCheck.mode</code> (README lines 82-84):
+<p>Source: <code>shared/sendGate.js:1-69</code> and <code>server/gate.js</code>. The mode comes from the setting <code>private.postCheck.mode</code> (README lines 73-74):
 - <strong>warn (default):</strong> open findings need the owner's acknowledgement. The owner, or a support or admin user acting for them (<code>shared/attribution.js:23</code>), ticks "I've reviewed these findings and want to continue." The acknowledgement is tied to the content hash and to every open finding id.
 - <strong>block-compliance:</strong> open compliance findings block, and proofreading findings need the acknowledgement.
 - <strong>block-all:</strong> any open finding blocks.
@@ -196,73 +213,38 @@
 <li><strong>Show in preview / click-to-jump,</strong> and highlights drawn in the preview, mapped from finding ranges to the rendered text.</li>
 <li><strong>Checks re-run before go-live:</strong> the publishing step "Checks match this version" is the gate re-check against the content hash, the same way the schedulers re-check at send time.</li>
 </ul>
-<h2>4. How each direction places the checker</h2>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>A. Panel (recommended)</th>
-<th>B. Tab</th>
-<th>C. Chat</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Where results live</td>
-<td>A Checks panel (300 px) docked under the preview, with the status bar above the preview</td>
-<td>A Checks tab next to Preview, with a badge (count, ✓, ! or a spinner)</td>
-<td>Assistant messages in the thread ("<strong>Checks</strong> 3 to review…") with finding cards inside</td>
-</tr>
-<tr>
-<td>After each generation or edit</td>
-<td>The panel and bar update in place</td>
-<td>The badge updates and a toast reads "Checks: 3 to review · Open Checks"</td>
-<td>A new Checks message after the edit reply</td>
-</tr>
-<tr>
-<td>Highlights in preview</td>
-<td>Yes</td>
-<td>Yes. Clicking one opens the Checks tab on that finding</td>
-<td>Yes. Clicking one selects the card in chat</td>
-</tr>
-<tr>
-<td>At Publish</td>
-<td>The acknowledge or blocked dialog</td>
-<td>The Checks tab opens automatically behind the dialog</td>
-<td>An assistant "Before you publish…" message plus the dialog</td>
-</tr>
-<tr>
-<td>Phone</td>
-<td>Preview tab: frame plus panel stacked</td>
-<td>A third Checks tab with the badge</td>
-<td>Cards in the Chat tab, and Show in preview switches tabs</td>
-</tr>
-<tr>
-<td>Reuse of #964 UI</td>
-<td>Highest. Same panel, bar, chip and cards (<code>CheckerPanel.jsx</code>)</td>
-<td>High. The same panel, in a tab</td>
-<td>Lower. Cards re-laid out for chat bubbles, which scroll away</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Recommendation: A.</strong> It matches the checker UI Alex already approved for My posts (a persistent Checks panel plus status bar), so advisors see the same thing in both places, and it reuses <code>CheckerPanel.jsx</code> almost as-is. Findings stay visible while the advisor keeps chatting, so they can't scroll away (C's risk) or hide behind a tab (B's risk). The trade-off is a shorter preview. The panel can collapse to its status bar.</p>
-<h2>5. Rules applied</h2>
+<h2>4. Rules applied</h2>
 <ul>
-<li><strong>White-label:</strong> the generated site never links to or shows the FC domain or FC branding. It has no "Powered by" and no FC link in the footer. News page links use the advisor's domain (<code>example-advisor.ca/news/…</code>). The FC admin chrome around the builder can say FC. The mocks use the generic "Your Firm Name" logo.</li>
+<li><strong>White-label:</strong> the generated site never links to or shows the FC domain or FC branding. It has no "Powered by" and no FC link in the footer. News page links use the advisor's domain (<code>example-advisor.ca/news/…</code>). The FC admin chrome around the builder can say FC; the mocks use the generic "Your Firm Name" logo.</li>
 <li><strong>Generic data only:</strong> Jane Advisor, Alex Client, Your Firm Name, example-advisor.ca, jane-advisor.example.net, jane.advisor@example.com, 604-555-0100, 123 Example St.</li>
-<li><strong>No invented legal copy:</strong> the site footer disclaimer, the licensing line and the form handler are marked placeholders. Rule messages are the code's own placeholder text.</li>
+<li><strong>No invented compliance or legal copy:</strong> rule messages are the code's own placeholder text, flagged "(PLACEHOLDER rule text)". The disclosure suggestion, the acknowledgement wording, the site footer disclaimer, the licensing line and the form handler are all marked PLACEHOLDER. The assistant never writes disclosure wording.</li>
 </ul>
-<h2>6. Hosting note</h2>
-<p>Each published site is a static app on <strong>FTT Cloudways servers, which are capped at 40 sites per server</strong>. Publish puts a new site on a server that still has room. When every server is at 40, publishing a new site waits for a new server, which ops provisions by hand. The advisor sees the generic publish error, and support gets an alert. Staging previews count toward the cap if they run as their own Cloudways app. <strong>Open question:</strong> do previews run as separate apps, or as one shared preview app?</p>
-<h2>7. In scope (for a later build) / out of scope</h2>
-<p><strong>In scope for v1, once a direction is picked:</strong> chat UI; assistant generation and edits of static HTML and CSS; the draft preview; version per edit and rollback; the publish flow (domain step, confirm, progress, success, error); running the #964 checker on the extracted site text after every edit and again at publish; highlights, Checks UI per the chosen direction, and the acknowledge gate; phone layout.</p>
-<p><strong>Out of scope for this mock:</strong> live AI wiring and prompts; hosting provisioning and the Cloudways or GitHub automation; DNS automation (the existing DNS helper is reused, as in #845); real legal or compliance wording; an optional compliance-officer sign-off email before publish (#601 step 4, which would reuse FC's approval email pattern); importing an existing site; image or video uploads; billing.</p>
-<h2>8. Estimates (real agent hours: cloud build + FC Tester + fix loop)</h2>
+<h2>5. Hosting note</h2>
+<p>Each published site is a static app on <strong>FTT Cloudways servers, which are capped at 40 sites per server</strong>. Publish puts a new site on a server that still has room. When every server is at 40, publishing a new site waits for a new server, which ops provisions by hand. The advisor sees the generic publish error, and support gets an alert. Section 9 asks whether previews count toward the cap.</p>
+<h2>6. In scope / out of scope</h2>
+<p><strong>In scope (core + C):</strong>
+- Chat UI, plus generation and edits of static HTML and CSS by the assistant
+- Draft preview, a version per edit, and rollback
+- Publish flow: domain step, confirm, progress, live, error
+- Text extraction per page and section, and running the #964 checker after every edit and again at publish against the version's content hash
+- C's check messages, collapsed older results, the pinned strip, highlights and click-to-jump, Ask AI to fix, and the acknowledge or blocked gate
+- Phone layout</p>
+<p><strong>Out of scope:</strong>
+- Directions A and B
+- Live AI prompt tuning beyond v1
+- Automatic provisioning of new Cloudways servers
+- DNS automation (the existing DNS helper from #845 is reused)
+- Real legal or compliance wording
+- The optional compliance-officer sign-off email before publish (#601 step 4)
+- Importing an existing site
+- Image and video uploads
+- Billing</p>
+<h2>7. Estimate: core + C (real agent hours: cloud build + FC Tester + fix loop)</h2>
 <table>
 <thead>
 <tr>
 <th>Piece</th>
-<th>Build</th>
+<th>Cloud build</th>
 <th>FC Tester</th>
 <th>Fix loop</th>
 <th>Total</th>
@@ -270,43 +252,41 @@
 </thead>
 <tbody>
 <tr>
-<td>Shared core (chat, generation, preview, versions and rollback, publish pipeline, domain step, site-text extraction)</td>
+<td>Core (chat, generation, preview, versions and rollback, publish pipeline, domain step, site-text extraction)</td>
 <td>34–52 h</td>
 <td>8–12 h</td>
 <td>6–10 h</td>
-<td><strong>48–74 h</strong></td>
+<td>48–74 h</td>
 </tr>
 <tr>
-<td>A. Panel integration</td>
-<td>7–11 h</td>
-<td>2–3 h</td>
-<td>1.5–3 h</td>
-<td><strong>10.5–17 h</strong></td>
-</tr>
-<tr>
-<td>B. Tab integration</td>
-<td>8–12 h</td>
-<td>2.5–3.5 h</td>
-<td>2–3.5 h</td>
-<td><strong>12.5–19 h</strong></td>
-</tr>
-<tr>
-<td>C. Chat integration</td>
-<td>11–16 h</td>
+<td>C: check results in the chat (messages, collapsed older results, pinned strip, highlights and jump, Ask AI to fix, acknowledge and blocked gate, partial and error states, phone tabs)</td>
+<td>12–17 h</td>
 <td>3–4.5 h</td>
 <td>2.5–4.5 h</td>
-<td><strong>16.5–25 h</strong></td>
+<td>17.5–26 h</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>46–69 h</strong></td>
+<td><strong>11–16.5 h</strong></td>
+<td><strong>8.5–14.5 h</strong></td>
+<td><strong>65.5–100 h</strong></td>
 </tr>
 </tbody>
 </table>
-<p><strong>Totals:</strong> A 58.5–91 h · B 60.5–93 h · C 64.5–99 h. These assume the #964 checker is on main first. Hosting server provisioning beyond the 40-site cap is ops work and isn't counted.</p>
-<h2>9. Open questions</h2>
+<p>C went up 1 h from the Nov 25 figure (16.5–25 h) because of the pinned strip, collapsed older results and the partial state. The estimate assumes the #964 checker as it is on main today. Ops work to add servers beyond the 40-site cap isn't counted.</p>
+<h2>8. Mobile notes</h2>
+<ul>
+<li>The tabs (Chat / Preview with a badge) sit under the top bar. Version history is hidden at 390, and Publish stays visible.</li>
+<li>A check message fills the chat width. On load, the chat scrolls to the latest result's headline, not the bottom of its cards.</li>
+<li>Finding buttons are at least 40 px tall. Show in preview switches tabs, and Jump to results switches back.</li>
+<li>Dialogs are full screen, with the primary button full width at the bottom of the stack.</li>
+</ul>
+<h2>9. Still-open decisions (with proposed defaults)</h2>
 <ol>
-<li><strong>Mode:</strong> should the builder use the same firm-level <code>private.postCheck.mode</code> as My posts (default warn, which means acknowledge and continue), or always block compliance findings for a public website?</li>
-<li><strong>Testimonials:</strong> the real checker has no testimonial rule. Should Legal add one (for example "client testimonial needs review") before the builder offers a testimonials section, or should the assistant not offer testimonials at all?</li>
-<li><strong>Ask AI to fix:</strong> is it OK for the assistant to rewrite flagged text automatically (the advisor still sees the diff and can undo it)? Should it ever add the past-performance disclosure, or only remove the number?</li>
-<li><strong>Compliance sign-off:</strong> does #601's optional "send the preview to compliance before Publish" step belong in v1?</li>
-<li><strong>Free address host:</strong> which generic host name should the free subdomain use (shown as <code>jane-advisor.example.net</code>)?</li>
-<li><strong>Previews and the 40-site cap:</strong> see section 6.</li>
-<li><strong>Pilot first:</strong> #601 says to pilot by hand (one advisor's static site on GitHub and Cloudways) for 1–2 months before building. Do these mocks wait for that, or does the pilot run alongside?</li>
+<li><strong>Check mode:</strong> use My posts' firm-level <code>private.postCheck.mode</code>, or always block compliance findings on a public website? <strong>Proposed default:</strong> reuse the My posts mode (warn plus acknowledge by default; block-compliance or block-all if the firm sets it), so each firm has one setting and one behaviour.</li>
+<li><strong>Testimonials rule:</strong> the real checker has no testimonial rule. <strong>Proposed default:</strong> no new rule in v1. The assistant doesn't suggest a testimonials section unprompted. If the advisor asks for one, it's built and the existing rules run on it. Legal decides whether to add a testimonial rule, and its wording stays a placeholder until Legal supplies it.</li>
+<li><strong>Ask AI to fix:</strong> may the assistant rewrite flagged text on its own? <strong>Proposed default:</strong> no. It rewrites only when the advisor clicks Ask AI to fix. Every rewrite shows a diff with Undo, the checks run again, and it never writes disclosure or legal wording (it may remove or soften a claim).</li>
+<li><strong>Previews and the 40-site cap:</strong> <strong>Proposed default:</strong> previews don't count. Drafts are served from one shared preview app per server, and only live sites count toward the cap.</li>
+<li><strong>Hand-run pilot first:</strong> <strong>Proposed default:</strong> yes. As #601 says, host one advisor's static site by hand (GitHub plus Cloudways Git deploy) for 1–2 months and track edits, breakages and support requests before the build starts later in December or January.</li>
 </ol></body></html>
