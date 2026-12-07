@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#601 build contract (C, picked)</title><style>body{font:15px/1.55 Roboto,Inter,system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#2c3e50}a{color:#1976d2}table{border-collapse:collapse;width:100%;margin:8px 0}th,td{border:1px solid #dfe5ec;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f5f8fc}code{background:#f1f3f6;padding:1px 4px;border-radius:3px}h2{margin-top:28px}</style></head><body><p><a href="./">#601 hub</a> · <a href="c-chat.html">C (picked)</a> · <a href="build-contract.md">.md</a></p><h1>#601 AI website builder: build contract (Direction C, picked)</h1>
-<p><strong>Status:</strong> Alex picked <strong>Direction C (check results in the chat)</strong> on Dec 6 2026 at 8:23 PM PT. Relayed by Chief of Staff, his words were: "I feel like the check results makes the most sense in the chat". <strong>Not agent-ready. No build yet.</strong> The roadmap has it later in December or January. #601 is still marked idea / parked, and the decisions in section 9 are still open.</p>
+<p><strong>Status:</strong> Alex picked <strong>Direction C (check results in the chat)</strong> on Dec 6 2026 at 8:23 PM PT. Relayed by Chief of Staff, his words were: "I feel like the check results makes the most sense in the chat". <strong>Not agent-ready. No build yet.</strong> The roadmap has it later in December or January. #601 is still marked idea / parked, Question 1 (check mode) was decided by Alex on Dec 6 2026 (section 9). The other four decisions are still open.</p>
 <p><strong>Problem in one sentence:</strong> advisors can't build or change their own website inside FC, so they use outside AI site builders that have no compliance check, no FTT hosting and no support contact.</p>
 <p>Mocks: <a href="./">hub</a> · <strong><a href="c-chat.html">C. Checks posted in the chat</a> (picked)</strong>. Add <code>?s=&lt;scene&gt;</code> for a scene and <code>&amp;phone=1</code> for the 390 view. A (<a href="a-panel.html">panel</a>) and B (<a href="b-tab.html">tab</a>) are archived alternatives, not chosen and out of scope.</p>
 <p><strong>Scope = core + C.</strong> Build only from <code>c-chat.html</code> and this contract.</p>
@@ -185,7 +185,7 @@
 <li><strong>Reviewed and dismissed states carry over only while the content is unchanged</strong> (<code>shared/checker.js:250-268</code>).</li>
 </ul>
 <h3>Send gate (blocking vs warning)</h3>
-<p>Source: <code>shared/sendGate.js:1-69</code> and <code>server/gate.js</code>. The mode comes from the setting <code>private.postCheck.mode</code> (README lines 73-74):
+<p>Source: <code>shared/sendGate.js:1-69</code> and <code>server/gate.js:45</code>. The mode comes from <code>resolvePostCheckMode(Meteor.settings)</code>, which reads the <strong>app-wide</strong> server setting <code>private.postCheck.mode</code> (README lines 72-73). It is one value for the whole deployment, not a per-firm or per-advisor setting. These lines were re-checked on main @ 1996ce53 (Dec 6 2026).
 - <strong>warn (default):</strong> open findings need the owner's acknowledgement. The owner, or a support or admin user acting for them (<code>shared/attribution.js:23</code>), ticks "I've reviewed these findings and want to continue." The acknowledgement is tied to the content hash and to every open finding id.
 - <strong>block-compliance:</strong> open compliance findings block, and proofreading findings need the acknowledgement.
 - <strong>block-all:</strong> any open finding blocks.
@@ -282,11 +282,52 @@
 <li>Finding buttons are at least 40 px tall. Show in preview switches tabs, and Jump to results switches back.</li>
 <li>Dialogs are full screen, with the primary button full width at the bottom of the stack.</li>
 </ul>
-<h2>9. Still-open decisions (with proposed defaults)</h2>
-<ol>
-<li><strong>Check mode:</strong> use My posts' firm-level <code>private.postCheck.mode</code>, or always block compliance findings on a public website? <strong>Proposed default:</strong> reuse the My posts mode (warn plus acknowledge by default; block-compliance or block-all if the firm sets it), so each firm has one setting and one behaviour.</li>
-<li><strong>Testimonials rule:</strong> the real checker has no testimonial rule. <strong>Proposed default:</strong> no new rule in v1. The assistant doesn't suggest a testimonials section unprompted. If the advisor asks for one, it's built and the existing rules run on it. Legal decides whether to add a testimonial rule, and its wording stays a placeholder until Legal supplies it.</li>
-<li><strong>Ask AI to fix:</strong> may the assistant rewrite flagged text on its own? <strong>Proposed default:</strong> no. It rewrites only when the advisor clicks Ask AI to fix. Every rewrite shows a diff with Undo, the checks run again, and it never writes disclosure or legal wording (it may remove or soften a claim).</li>
-<li><strong>Previews and the 40-site cap:</strong> <strong>Proposed default:</strong> previews don't count. Drafts are served from one shared preview app per server, and only live sites count toward the cap.</li>
-<li><strong>Hand-run pilot first:</strong> <strong>Proposed default:</strong> yes. As #601 says, host one advisor's static site by hand (GitHub plus Cloudways Git deploy) for 1–2 months and track edits, breakages and support requests before the build starts later in December or January.</li>
-</ol></body></html>
+<h2>9. Decisions</h2>
+<h3>Decided</h3>
+<p><strong>Q1. Check mode: follow My posts (Alex, Dec 6 2026, 9:02 PM PT, via Chief of Staff: "Follow what happens in private posts for compliance.").</strong></p>
+<p>Publish in the website builder uses the #964 send gate (<code>evaluatePostSendGate</code>, <code>shared/sendGate.js:39-69</code>) with the same mode setting as My posts. That setting is the app-wide <code>private.postCheck.mode</code>, read by <code>resolvePostCheckMode</code> (<code>shared/sendGate.js:16-21</code>, <code>server/gate.js:45</code>). There is no separate builder setting.</p>
+<table>
+<thead>
+<tr>
+<th>Mode (<code>private.postCheck.mode</code>)</th>
+<th>Open compliance findings</th>
+<th>Open proofreading findings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>warn</code> (<strong>default</strong>: unset or empty)</td>
+<td>Need an acknowledgement (the tick box)</td>
+<td>Need an acknowledgement</td>
+</tr>
+<tr>
+<td><code>block-compliance</code></td>
+<td>Block Publish</td>
+<td>Need an acknowledgement</td>
+</tr>
+<tr>
+<td><code>block-all</code></td>
+<td>Block Publish</td>
+<td>Block Publish</td>
+</tr>
+<tr>
+<td>any other value</td>
+<td>Treated as <code>block-all</code> (fail closed)</td>
+<td>Treated as <code>block-all</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Always blocks Publish, in every mode (<code>shared/sendGate.js:46-50</code>):</strong> the site has not been checked (<code>post-check-required</code>); it changed since its last check (<code>post-check-stale</code>, a content-hash mismatch); or the check status isn't <code>ok</code>. The last case covers both a full checker error and a <strong>partial</strong> run where only one group ran (<code>post-check-error</code>).</li>
+<li><strong>Findings that are resolved don't count:</strong> compliance findings marked reviewed and proofreading findings dismissed are no longer open, so they don't block or need an acknowledgement.</li>
+<li><strong>The acknowledgement is valid only</strong> when it comes from the owner, or from a support or admin user acting for them (<code>shared/attribution.js:23</code>). It must match the current content hash and cover every open finding id (<code>shared/sendGate.js:58-67</code>).</li>
+<li><strong>Effect on the mock:</strong> none needed. <code>pub-ack</code> is warn, <code>pub-blocked</code> is block-compliance or block-all, and <code>error</code>, <code>partial</code> and <code>checking</code> turn Publish off. The <code>pub-blocked</code> mock note now names the shared setting.</li>
+<li><strong>Effect on the estimate:</strong> none. The estimate already assumed reusing the #964 gate and setting.</li>
+</ul>
+<h3>Still open (with proposed defaults)</h3>
+<ul>
+<li><strong>Q2. Testimonials rule:</strong> the real checker has no testimonial rule. <strong>Proposed default:</strong> no new rule in v1. The assistant doesn't suggest a testimonials section unprompted. If the advisor asks for one, it's built and the existing rules run on it. Legal decides whether to add a testimonial rule, and its wording stays a placeholder until Legal supplies it.</li>
+<li><strong>Q3. Ask AI to fix:</strong> may the assistant rewrite flagged text on its own? <strong>Proposed default:</strong> no. It rewrites only when the advisor clicks Ask AI to fix. Every rewrite shows a diff with Undo, the checks run again, and it never writes disclosure or legal wording (it may remove or soften a claim).</li>
+<li><strong>Q4. Previews and the 40-site cap:</strong> <strong>Proposed default:</strong> previews don't count. Drafts are served from one shared preview app per server, and only live sites count toward the cap.</li>
+<li><strong>Q5. Hand-run pilot first:</strong> <strong>Proposed default:</strong> yes. As #601 says, host one advisor's static site by hand (GitHub plus Cloudways Git deploy) for 1–2 months and track edits, breakages and support requests before the build starts later in December or January.</li>
+</ul></body></html>
