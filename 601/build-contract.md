@@ -22,7 +22,7 @@ Every call is scoped to the one advisor behind the connection and written to an 
 | `get_brand_kit` | Name, logo, colours, contact details from the FC account | Read-only; proposal tied to b1 (slim), see V10 |
 | `put_files` | Add or replace text files (HTML, CSS, JS, SVG) in a draft, batched, up to ~2 MB per call | For chat assistants without a shell |
 | `create_upload` / `finalize_upload` | One-time upload URL (15 min, single use, bound to advisor + site) for a zip bundle, then finalize | For agents that can PUT a file |
-| `upload_site_bundle` result | Each finalized draft becomes a new **preview version** (immutable, content-hashed) | Validation: static allowlist; PHP and other server files rejected with `SERVER_CODE_NOT_ALLOWED` (V6b), size caps, no path traversal, `index.html` present |
+| `upload_site_bundle` result | Each finalized draft becomes a new **preview version** (immutable, content-hashed) | Validation: static allowlist, size caps, no path traversal, `index.html` present. Server files or off-FC forms make it a **held staged preview** and return `status: needs_replacement` (V6c), not an error |
 | `run_checks` | FC checker (#964 rules) on every page plus the launch gates (V6) | Returns per-page results with the smallest change, so the AI can fix |
 | `get_preview` | Owner-only preview link (opens only for the signed-in advisor in FC) plus 1280 and 390 screenshots as images for the AI | Q4: no shareable links |
 | `keyword_research` | Keyword lookups for the build: Canada, province, city | **Capped (c14):** max 3 calls per build, 1 refresh a month, results cached 30 days, admin override with a reason, spend logged per advisor |
@@ -32,7 +32,9 @@ Every call is scoped to the one advisor behind the connection and written to an 
 | `list_versions` / `list_backups` | Saved versions (static sites) or server backups (WordPress sites) | Restore picks the right list |
 | `restore` | One unified Restore (V7) | **Decided (3:05 PM):** a request only; the advisor confirms on FC's restore confirm page (preview of the version + its check results; for a server backup, the backup details) |
 | `create_contact_form` | **Decided main path (Alex, Dec 7 2:54 PM PT).** Creates the site's FC contact form and returns its endpoint plus ready markup (name, email, phone, message, unticked newsletter box) with Turnstile and the honeypot already in | Wired to FC from the start; recipients = advisor + the FTT marketing backup inbox (set in config); see V6a |
-| `get_form_settings` | The site's forms, their endpoints and recipients | Read-only (c15) |
+| `get_form_settings` | The site's forms, their endpoints and recipients, plus the FC signup markup | Read-only (c15) |
+| `replace_with_fc_forms` | **New (3:43 PM).** After the advisor's yes, swaps the approved items for FC forms (contact form / signup), removes approved server files, saves a new staged version and re-runs checks | Only item ids from a `needs_replacement` result; partial approvals allowed (V6c) |
+| `request_ftt_hosting` | **New (3:43 PM).** After the advisor's no, asks FTT to contact the advisor about hosting that supports server code | Creates an admin alert only (V6c) |
 
 **Not exposed to the AI:** changing compliance mode (admin-only), approving or attesting anything, acknowledging compliance warnings, creating or seeing tokens, DNS changes without the advisor's go-ahead in FC, any other advisor's data.
 
@@ -62,13 +64,13 @@ Every call is scoped to the one advisor behind the connection and written to an 
 | Compliance checker | #964 rules on every page; blocking rules block, warnings need the advisor's acknowledgement (Q1) | Q1 |
 | Testimonial approval | Per Q2, routed by the admin-set compliance mode | Q2 |
 | **No FC branding** | No FC branding, "Powered by FC" or visible link to the FC domain anywhere, **embeds included** (calculators, widgets, iframes); embeds show the advisor's branding. FC Tester inspects rendered frames at 1280 and 390 | c13 (resolved, widened) |
-| **Every form posts through FC** | Every form must post to FC's endpoint so the lead reaches the advisor (and the FTT marketing backup inbox, set in config). Forms from `create_contact_form` and script-submitted forms that already post to FC pass; **any other form blocks publishing** with the `FORM_NOT_ON_FC` message telling the AI to use `create_contact_form` (V6a) | c15 (resolved); contact forms a v1 must (2:51 PM); forms-through-FC rule (decided 3:08 PM) |
+| **Every form posts through FC** | Every form must post to FC's endpoint so the lead reaches the advisor (and the FTT marketing backup inbox, set in config). Forms from `create_contact_form` and script-submitted forms that already post to FC pass. **Any other form makes the upload a held staged preview, and FC asks the advisor to replace it** (`needs_replacement`, V6c); it can't be published until replaced | c15 (resolved); contact forms a v1 must (2:51 PM); forms through FC (3:08 PM); ask-to-replace (3:43 PM) |
 | **Mobile PageSpeed** | Mobile score **under 70 fails** the launch check (checklist bar, not the script's 50). Run with the same Lighthouse engine against the owner-only preview (public PageSpeed can't reach it), re-checked on live after publish | PageSpeed (resolved, 1:53 PM) |
 | **Lookup caps** | `keyword_research` enforces max 3 calls per build, 1 refresh a month, 30-day cache | c14 (resolved, 1:52 PM) |
-| **Static only, no server code** | Static allowlist only; PHP, CGI, Python, Ruby, Perl, ASP, JSP, shell, `.htaccess`, server config and executable bits are rejected at upload and re-checked at publish, with `SERVER_CODE_NOT_ALLOWED`; size caps, `index.html`, no secrets (V6b) | Decided 3:35 PM |
+| **Static only, no server code** | Static allowlist only. PHP, CGI, Python, Ruby, Perl, ASP, JSP, shell, `.htaccess`, server config and executable bits make the upload a held staged preview, and FC asks the advisor to replace or drop them (`needs_replacement`, V6c). Server code is never published; the publish job re-checks (V6b) | Static only (3:35 PM); ask-to-replace (3:43 PM) |
 
 ## V6a. Contact forms (v1 must-have; Alex, Dec 7 2026, 2:51 PM PT)
-Alex: "a lot of our sites have contact forms so being able to handle contact forms is a must." **Main path decided (2:54 PM PT, "Yes"):** the MCP's `create_contact_form` tool. **Every form must post through FC (decided 3:08 PM PT); the upload-time rewire backstop is dropped from v1.**
+Alex: "a lot of our sites have contact forms so being able to handle contact forms is a must." **Main path decided (2:54 PM PT, "Yes"):** the MCP's `create_contact_form` tool. **Every form must post through FC (decided 3:08 PM PT). Off-FC forms are replaced only with the advisor's OK (ask-to-replace, 3:43 PM, V6c).**
 
 **What main has today (read-only, verified on `main`):** FC's only public form endpoint is `/api/ses/forms/submit` (`server/api/ses-form-handler.js:239`). It handles **subscribe forms only**. It saves an FTT Mail contact, sends a double opt-in (`sendDoi`, `:172-174`) and sends "New subscriber" alerts through Elastic Email to the form's `notifyEmails` (`:175-204`). It has no message field, so it isn't a contact form. **Most of the plumbing is reused** by adding a `contact` form type to the same SES forms pipeline, not by building a second endpoint:
 
@@ -89,10 +91,8 @@ Alex: "a lot of our sites have contact forms so being able to handle contact for
 2. **Contact alert email template:** HTML + text, "New message from your website (example-advisor.ca)", Reply-To the visitor, sent through Elastic Email to the advisor's `notifyEmails` **and the FTT marketing backup inbox (set in config)** (c15). If the backup address is unset, the advisor still gets it and an admin alert is raised. The email is advisor-facing, so FTT/FC branding is OK there.
 3. **No list add without consent:** a contact submission never creates an FTT Mail contact or sends a double opt-in unless the visitor ticks the newsletter box. The box is unticked by default, and its wording is PLACEHOLDER. When ticked, the existing subscribe path runs (consent record + double opt-in).
 4. **MCP `create_contact_form` tool (decided main path):** while building, the advisor's AI calls it. FC creates the site's contact form (allowed origins = the site's domains, recipients = advisor + backup inbox) and returns the endpoint plus ready markup with Turnstile, the honeypot and the unticked consent box, built from the existing markup builders. The form is wired to FC from the start. Mock: `v1-website.html?s=create-form`.
-5. **Publish check: every form posts through FC (decided, Alex Dec 7 2026, 3:08 PM PT).** Every form must post through FC so the lead can be passed to the advisor. On each upload, FC lists every form in the bundle (HTML `form` elements and known script-submitted form markup). A form passes if it came from `create_contact_form` or already posts to FC's endpoint (e.g. the existing script-submitted subscribe forms). **Any form that doesn't post to FC's endpoint blocks publishing.** FC never rewrites the advisor's forms (the upload-time rewire backstop was dropped from v1 at 3:08 PM). Outside form services, Netlify-style form attributes, `mailto:` form actions and forms posting to the advisor's own server all block until replaced.
-   - **MCP error text** (returned by `run_checks`, `publish` and the upload result, code `FORM_NOT_ON_FC`): *"Publish blocked: the form "Request a call" on /book posts to https://forms.outside-service.example/f/abc123, not to FC. Every form on an FC-hosted site must post through FC so leads reach the advisor. Call create_contact_form for this site, replace this form with the markup it returns (keep the endpoint, Turnstile and the honeypot), upload again, then run_checks."*
-   - **Advisor-facing text** (Website page and confirm page): *"Your "Request a call" form on /book sends messages somewhere other than FC, so you might not get them. Publishing is paused until it's fixed. Ask your AI to remake it with FC's contact form tool, then upload again."*
-   - Mocks: `v1-website.html?s=forms-check` (made with the tool; already posting to FC) and `?s=forms-blocked` (doesn't post to FC: blocks publish, with both texts).
+5. **Every form posts through FC (decided, Alex Dec 7 2026, 3:08 PM PT).** Every form must post through FC so the lead can be passed to the advisor. On each upload, FC lists every form in the bundle (HTML `form` elements and known script-submitted form markup). A form passes if it came from `create_contact_form` or already posts to FC's endpoint (e.g. the existing script-submitted subscribe forms). **Any other form** (outside form services, Netlify-style form attributes, `mailto:` actions, forms posting to the advisor's own server) **makes the upload a held staged preview, and FC asks the advisor to replace it with an FC form** (V6c, Alex 3:43 PM: ask-to-replace instead of blocking). FC never swaps a form without the advisor's yes, and never publishes an off-FC form.
+   - Mocks: `v1-website.html?s=forms-check` (made with the tool; already posting to FC). The ask-to-replace flow is in V6c.
 6. **Advisor view:** "Form messages + settings" on the Website page (`?s=forms`): recent submissions, where each went, spam and rate-limit counts, recipients (the backup copy is shown as always on and isn't editable).
 
 **Visitor-facing states (no FC branding; advisor's branding only):** form, newsletter box ticked, sent, invalid email, error, spam-blocked (Turnstile failed; a honeypot hit gets the uniform success body and is counted, not sent), rate-limited (429). Mock: `v1-contact-form.html`. The Cloudflare Turnstile widget is a third-party check, not FC branding.
@@ -104,18 +104,68 @@ Alex: "a lot of our sites have contact forms so being able to handle contact for
 ## V6b. Static sites only (decided, Alex Dec 7 2026, 3:35 PM PT)
 v1 hosts **static sites only**, and uploads through the MCP **can't include server code**. A site that needs PHP or other server code belongs on **FTT's existing WordPress hosting** (outside the MCP); the advisor contacts FTT. Server-side pieces are replaced by FC equivalents: PHP contact forms → `create_contact_form` (V6a); PHP newsletter signup → the FC signup markup (the existing SES subscribe form embed, `buildFormEmbedFragment`, `server/api/ses-form-markup.js:323`, returned by `get_form_settings`).
 
-**Allowlist (static assets; everything else is rejected):** `.html` `.htm` · `.css` · `.js` `.mjs` (run in the visitor's browser) · `.json` `.xml` `.txt` (data, `sitemap.xml`, `robots.txt`, `llms.txt`) · `.webmanifest` · images `.svg` `.png` `.jpg` `.jpeg` `.gif` `.webp` `.avif` `.ico` · fonts `.woff` `.woff2` `.ttf` `.otf` · documents `.pdf` · media `.mp4` `.webm` `.mp3` `.vtt`.
+**Allowlist (static assets; everything else is flagged):** `.html` `.htm` · `.css` · `.js` `.mjs` (run in the visitor's browser) · `.json` `.xml` `.txt` (data, `sitemap.xml`, `robots.txt`, `llms.txt`) · `.webmanifest` · images `.svg` `.png` `.jpg` `.jpeg` `.gif` `.webp` `.avif` `.ico` · fonts `.woff` `.woff2` `.ttf` `.otf` · documents `.pdf` · media `.mp4` `.webm` `.mp3` `.vtt`.
 
-**Always rejected (named in the error):**
+**Always flagged (named in the `needs_replacement` result, V6c):**
 - Server scripts: `.php` `.php3`–`.php8` `.phtml` `.phar` `.cgi` `.fcgi` `.py` `.rb` `.pl` `.pm` `.asp` `.aspx` `.ashx` `.jsp` `.jspx` `.sh` `.bash`, and binaries `.exe` `.dll` `.so` `.bin`.
 - Server config: `.htaccess` `.htpasswd` `.user.ini` `php.ini` `web.config` `nginx.conf` `httpd.conf`, `.env` files, and anything under `cgi-bin/`.
 - Any file with an **executable bit** set (from the zip's file mode), symlinks, and allowlisted files that contain server code (a `<?php` or `<%` opening tag inside `.html`, for example).
 
-**Where it runs:** at upload (`put_files`, `finalize_upload`). A rejected upload saves no preview version, and the live site is unchanged. The publish job re-checks the stored version before deploying, as a second line of defence. FC Tester uploads one bundle per rejected type, plus an executable-bit file and a `.html` with `<?php`, and expects each to be rejected by name. A clean static bundle must pass.
+**Where it runs:** at upload (`put_files`, `finalize_upload`). Instead of rejecting (Alex, 3:43 PM), FC saves the upload as a **held staged preview** that can't be published and returns `status: needs_replacement`, listing each flagged file and what it would become (FC contact form, FC signup, or dropped). The advisor decides through their AI or on the Website page (V6c). The live site is unchanged, and the publish job re-checks that no server code is deployed. The withdrawn `SERVER_CODE_NOT_ALLOWED` block error is replaced by V6c's texts.
 
-- **MCP error text** (code `SERVER_CODE_NOT_ALLOWED`): *"Upload rejected: FC hosts static sites only, and this upload has server-side files: contact.php, subscribe.php, .htaccess, cgi-bin/mail.cgi (executable). Nothing was saved and the live site is unchanged. Remove these files and upload again. For a PHP contact form, call create_contact_form and use the markup it returns. For a newsletter signup, call get_form_settings and use the FC signup markup. If the site truly needs server code, it belongs on FTT's WordPress hosting: tell the advisor to contact FTT."*
-- **Advisor-facing text** (never names a website platform on screen, per the build-process rule): *"Your AI tried to upload files that run code on a web server (contact.php, subscribe.php, .htaccess, cgi-bin/mail.cgi). FC hosts simple, static websites only, so this upload wasn't saved and your live site hasn't changed. Your AI can swap the contact form and newsletter signup for FC's versions. If your site really needs server code, contact FTT about our other hosting, which supports it."*
-- Mock: `v1-website.html?s=server-code`.
+## V6c. Ask to replace, not hard-reject (decided, Alex Dec 7 2026, 3:43 PM PT)
+Alex: don't hard-reject. Static-only hosting (V6b) and every form posting through FC (V6a) are **still decided**. When an upload breaks either rule, FC **asks the advisor (through their AI, or on the Website page) whether it may replace those pieces with FC's pre-wired forms**. It no longer returns a block error. The earlier `SERVER_CODE_NOT_ALLOWED` and `FORM_NOT_ON_FC` block errors are withdrawn.
+
+**Trigger:** an upload contains a non-allowlisted or server-side file (V6b list) or a form that doesn't post to FC's endpoint (V6a).
+
+**What FC does at upload:** it saves the upload as a **held staged preview** (e.g. v7). The preview is owner-only like any other preview. Its server files are never served or run, and the flagged forms are shown disabled with a "will be replaced" note. Its checks run, but it **can't be published** while any flagged item remains. The live site is unchanged.
+
+**MCP response** (`put_files` / `finalize_upload` / `run_checks` / `publish` on a held version). This is a normal result, not an error:
+```json
+{
+  "status": "needs_replacement",
+  "site": "site_jane",
+  "stagedVersion": "v7",
+  "publishable": false,
+  "items": [
+    {"id": "i1", "kind": "server_file", "path": "contact.php", "found": "PHP contact-form mailer", "becomes": "fc_contact_form"},
+    {"id": "i2", "kind": "server_file", "path": "subscribe.php", "found": "PHP newsletter signup", "becomes": "fc_signup"},
+    {"id": "i3", "kind": "form", "page": "/book", "name": "Request a call", "postsTo": "https://forms.outside-service.example/f/abc123", "becomes": "fc_contact_form"},
+    {"id": "i4", "kind": "server_file", "path": ".htaccess", "found": "server config (redirects)", "becomes": "dropped", "note": "FC sets redirects and security headers"},
+    {"id": "i5", "kind": "server_file", "path": "cgi-bin/stats.cgi", "found": "CGI script, executable, no FC equivalent", "becomes": "dropped"}
+  ],
+  "askAdvisor": "Your site has a few pieces FC can't host as they are: your contact form, your newsletter signup and the \"Request a call\" form. Is it OK to replace these with FC's easy pre-wired forms? Messages will still come straight to you. Two behind-the-scenes server files (.htaccess and cgi-bin/stats.cgi) aren't needed on FC and would be removed.",
+  "onYes": "replace_with_fc_forms",
+  "onNo": "offer_wordpress_hosting",
+  "message": "<AI-facing text below>"
+}
+```
+
+**AI-facing text (`message`):** *"Needs the advisor's OK (this is not an error). FC hosts static sites only, and every form must post through FC so leads reach the advisor. I saved this upload as staged preview v7, but it can't be published yet: it has 4 server-side files and 1 form that doesn't post to FC. FC can replace them: contact.php and the "Request a call" form on /book become an FC contact form; subscribe.php becomes the FC signup; .htaccess is dropped (FC sets redirects and security headers); cgi-bin/stats.cgi is dropped (no FC equivalent). Ask the advisor the question in askAdvisor, in your own words if you like. If they say yes to all or some, call replace_with_fc_forms(site, version, items) with the approved item ids. If they say no, don't re-upload these files. Offer FTT's WordPress hosting instead (see onNo). Nothing with server code or off-FC forms will be published."*
+
+**Suggested advisor question (`askAdvisor`):** *"Your site has a few pieces FC can't host as they are: your contact form, your newsletter signup and the "Request a call" form. Is it OK to replace these with FC's easy pre-wired forms? Messages will still come straight to you. Two behind-the-scenes server files (.htaccess and cgi-bin/stats.cgi) aren't needed on FC and would be removed."*
+
+**On yes:** the AI calls **`replace_with_fc_forms(site, version, items)`**, a new MCP tool. For each approved item, FC:
+- creates the FC contact form (the `create_contact_form` logic) or uses the FC signup markup;
+- swaps the off-FC `form` element for FC's markup, keeping the page's surrounding layout and CSS classes;
+- removes the approved server files.
+
+It saves the result as a new staged version (v8, "from v7 with FC forms") and re-runs every check. It returns the new version, what changed, and `publishable: true` when nothing flagged is left. The AI may also call `create_contact_form` itself and re-upload; either way works. Publish still goes through the **decided advisor-confirm page** (preview + check results together, 3:05 PM), and the checks pass.
+
+**On no:** nothing with server code or off-FC forms is published, and the held preview stays unpublished (kept for 30 days, then removed with a notice). The AI offers FTT's WordPress hosting. AI-facing `onNo` text: *"The advisor declined. Don't publish or re-upload these files. Say something like: "No problem. If your site needs to keep its own server code or forms, FTT can host it on their WordPress hosting instead. Do you want me to ask FTT to contact you?" If they agree, call request_ftt_hosting(site, note); FTT gets the request and follows up. Their live site stays as it is."* `request_ftt_hosting` is a new MCP tool that creates an admin alert in Admin › Websites. It sends nothing outside FC.
+
+**In FC (advisor-facing; names no website platform):** the Website page shows the same items with **Replace with FC forms** / **Not now** buttons, so the advisor can answer there too. On no, FC says: *"No problem. Your live site hasn't changed, and this upload stays as a private, unpublished preview. If your site needs to keep its own code or forms, FTT has other hosting that supports it."*, with a button **Ask FTT to contact me** (it calls the same `request_ftt_hosting`).
+
+**Edge cases:**
+- **Server files with no FC equivalent** (a random `.php`, a CGI script): listed with `becomes: "dropped"`. On yes they're removed and named in the result. If the advisor won't drop them, that's a no, and FTT's WordPress hosting is offered.
+- **The advisor approves only some items:** `replace_with_fc_forms` replaces only those ids and returns `status: needs_replacement` for the rest, with a shorter `askAdvisor`. The new staged version stays unpublishable until every remaining item is replaced or removed (the AI can also re-upload without them).
+- **Waiting for an answer:** the upload stays as the held staged preview, and the live site never changes. A later upload replaces the held preview. The Website page shows "Waiting for your OK".
+- **Allowlisted files containing server code** (`<?php` in `.html`): flagged as server code. The PHP block is removed only on yes; if the page can't work without it, it's offered as `dropped` with the page named.
+- Security doesn't change: held server files are stored inert (never executed, served as downloads or listed publicly), and the publish job re-checks that the deployed version has no server code and no off-FC forms.
+
+**FC Tester:** a bundle with each flagged type returns `needs_replacement` with every item named and `publishable: false`; yes-all leads to a publishable staged version whose checks pass; yes-some leaves only the remaining items; no leaves nothing published, and `request_ftt_hosting` creates one admin alert; the held preview never serves `.php` or runs CGI; publishing a held version is refused with the same `needs_replacement` result; advisor-facing FC screens contain no website-platform name.
+
+Mocks: `v1-website.html?s=forms-blocked` (the MCP response), `?s=replace-ask` (the AI asks the advisor), `?s=server-code` (the held preview in FC, waiting for the OK), `?s=replace-yes` (replaced, ready to confirm), `?s=replace-partial` (some approved), `?s=replace-no` (the hosting offer).
 
 ## V7. One unified Restore
 - **One Restore control**, not two buttons (Alex, Dec 7 1:56 PM PT). It detects where the site is hosted and picks the method: **version rollback** for FC-hosted static or builder sites, and a **full Cloudways backup restore** for Cloudways WordPress sites. **Advisors self-serve** (Q35 option A).
@@ -131,7 +181,7 @@ v1 hosts **static sites only**, and uploads through the MCP **can't include serv
 - **No invented compliance copy:** rule text and acknowledgement wording stay PLACEHOLDER.
 
 ## V9. In scope / out of scope (v1)
-**In scope:** static sites only (V6b: allowlist, server-code rejection), the MCP server and tools (V2), contact forms (V6a: `create_contact_form`, the contact form type, alert email, consent-only list add, advisor view; the publish check that every form posts through FC), per-advisor auth (V3), Connect your AI page, upload + validation + versions, owner-only preview (Q4), checker + launch gates (V6), testimonial approval (Q2) with the reviewer page, publish to FTT hosting in Canada with the domain step, Q5 status + cache-busting, the unified Restore (V7), the advisor Website page, Admin › Websites (sites, audit, revoke, lookup caps), and the separate admin-only compliance-mode change.
+**In scope:** static sites only (V6b: allowlist; ask-to-replace for server code and off-FC forms, V6c, with `replace_with_fc_forms` and `request_ftt_hosting`), the MCP server and tools (V2), contact forms (V6a: `create_contact_form`, the contact form type, alert email, consent-only list add, advisor view; the publish check that every form posts through FC), per-advisor auth (V3), Connect your AI page, upload + validation + versions, owner-only preview (Q4), checker + launch gates (V6), testimonial approval (Q2) with the reviewer page, publish to FTT hosting in Canada with the domain step, Q5 status + cache-busting, the unified Restore (V7), the advisor Website page, Admin › Websites (sites, audit, revoke, lookup caps), and the separate admin-only compliance-mode change.
 
 **Out of scope for v1:** the in-FC builder chat and AI generation (phase 2, below), Directions A and B, marketing's Q4 (layout families), Q5 (redesign after sign-off), Q6 (voice in the builder) and Q11 (stock photo source) (dropped from v1, 3:36 PM), FC writing or editing site content, server-side code (static only, decided 3:35 PM; PHP sites go to FTT's WordPress hosting) in uploaded sites, the Cloudways backup engine itself (separate job), **any server code in uploads** (PHP sites go to FTT's WordPress hosting, decided 3:35 PM), support staff starting Log in as, automatic server provisioning, DNS automation beyond the existing helper, domain registration, care and monitoring, billing, real legal wording.
 
@@ -191,14 +241,18 @@ Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters
 | · MCP `create_contact_form` tool (decided main path) + the forms-through-FC publish check and its error text (the check is a form scan on the upload already parsed for the other gates) | 1.5–2.5 | 0.5–1 | 0.5 | 2.5–4 |
 | · Advisor Form messages + settings view | 2–3 | 0.5–1 | 0.5 | 3–4.5 |
 | **Contact-form subtotal** (was 15–24.5 with the backstop) | **6.5–10.5** | **2.5–4** | **1.5–2.5** | **10.5–17** |
+| *Ask-to-replace (V6c, Alex 3:43 PM):* | | | | |
+| · `replace_with_fc_forms` tool + swap logic (swap off-FC form elements for FC markup keeping layout, use the signup markup, remove approved server files, new staged version, partial approvals, re-run checks) | 3–5 | 1–1.5 | 0.5–1 | 4.5–7.5 |
+| · `needs_replacement` result + held staged preview (inert server files, disabled forms, 30-day expiry) + Website-page ask (Replace / Not now) + `request_ftt_hosting` admin alert | 1.5–2.5 | 0.5–1 | 0.5 | 2.5–4 |
+| **Ask-to-replace subtotal** | **4.5–7.5** | **1.5–2.5** | **1–1.5** | **7–11.5** |
 | Publish to FTT hosting in Canada: deploy job under the Cloudways lock, domain step, 40-site cap, advisor confirm | 5–8 | 1.5–2 | 1–2 | 7.5–12 |
 | Q5: preview-vs-live status | 2–3 | 0.5–1 | 0.5–1 | 3–5 |
 | Q5: cache-busting + Live updated | 3–5 | 1–1.5 | 1–1.5 | 5–8 |
 | Unified Restore: hosting detection, version rollback, dispatch to the Cloudways backup restore | 4–6.5 | 1.5–2.5 | 1–1.5 | 6.5–10.5 |
 | Advisor Website page (status, preview, approval, checks, PageSpeed, Restore) | 3–4.5 | 1–1.5 | 0.5–1 | 4.5–7 |
-| **v1 MCP total** (was 108–171.5) | **67–104** | **21–33.5** | **15.5–26.5** | **103.5–164** |
+| **v1 MCP total** (was 103.5–164) | **71.5–111.5** | **22.5–36** | **16.5–28** | **110.5–175.5** |
 | Separate change, risk:high: admin-only `complianceMode` (unchanged) | 2.5–4.5 | 1.5–2 | 0.5–1.5 | 4.5–8 |
-| **v1 grand total incl. the separate change** (was 112.5–179.5) | **69.5–108.5** | **22.5–35.5** | **16–28** | **108–172** |
+| **v1 grand total incl. the separate change** (was 108–172) | **74–116** | **24–38** | **17–29.5** | **115–183.5** |
 
 | Phase 2 piece (builder on top of v1) | Cloud build | FC Tester | Fix loop | Total |
 |---|---|---|---|---|
@@ -208,6 +262,8 @@ Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters
 | Q2 in-chat testimonial UI | 1.5–2.5 | 0.5–1 | 0–0.5 | 2–4 |
 | Q5 strip and phone line in the chat | 0.5–1 | 0.5 | 0–0.5 | 1–2 |
 | **Phase 2 total** | **31.5–47** | **8–12.5** | **5.5–10.5** | **45–70** |
+
+**Ask-to-replace instead of blocking (Dec 7, 3:43 PM PT):** v1 goes from **108–172 h to 115–183.5 h** (+7–11.5 h): the `replace_with_fc_forms` tool and swap logic (4.5–7.5 h; it brings back the form-swap work dropped at 3:08 PM, now only with the advisor's yes) and the `needs_replacement` result, held preview, Website-page ask and `request_ftt_hosting` (2.5–4 h). Phase 2 is unchanged at **45–70 h**. Both phases: **153–242 → 160–253.5 h**.
 
 **Proposals 3 and 4 decided (Dec 7, 3:35 and 3:36 PM PT):** no change. The static allowlist and server-code rejection were already in the upload-validation line (6–10 h); the denylist, executable-bit check and error texts fit inside it. Proposal 4 only moves items out of v1 that were never estimated. v1 stays **108–172 h**, phase 2 **45–70 h**, both **153–242 h**.
 
@@ -220,7 +276,7 @@ Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters
 **Not counted (proposals waiting on your OK):** v1 add-ons from V10, if accepted: b6 QA 6–9.5, b7 widths 2–3.5, b8 dealer library 9.5–14.5, b9 dealer approval (slim) 5–8, b10 final yes 2.5–4, b11 domain checks 4.5–7.5, b12 other integrations 6–9, b1 brand kit 1.5–2.5 (together 37.5–58.5 h); c4 flag 1.5–2.5, c6 admin-only contact 1.5–2. Also not counted: the Cloudways backup engine (separate job), vendor costs (keyword data), and phase-2 b items.
 
 ## V12. Decisions (Dec 7) and what's waiting
-**Decided today:** re-scope to MCP first (2:34 PM); route A (2:01 / 2:03 PM); c14 lookup caps (1:52 PM); mobile PageSpeed under 70 fails (1:53 PM); unified Restore, advisors self-serve (1:56 PM); the pilot advisor's non-WordPress site is the self-edit pilot (1:58 PM); c13 embeds white-label (1:44 PM) and c15 form backup copy (1:49 PM) kept; **contact forms are a v1 must (2:51 PM)**, with the MCP `create_contact_form` tool as the **main path (2:54 PM, "Yes")** (V6a); **proposal 1 (3:05 PM):** the AI only requests publish or restore, and the advisor confirms with a button on FC's confirm page showing the preview and check results together; **proposal 2 (3:08 PM):** every form must post through FC, any other form blocks publishing, and the upload-time rewire backstop is dropped; **proposal 3 (3:35 PM):** static sites only, no server code in uploads, PHP sites go to FTT's WordPress hosting (V6b); **proposal 4 (3:36 PM):** marketing's Q4, Q5, Q6 and Q11 dropped from v1, c5 to phase 2.
+**Decided today:** **ask-to-replace instead of blocking (3:43 PM; V6c)**; re-scope to MCP first (2:34 PM); route A (2:01 / 2:03 PM); c14 lookup caps (1:52 PM); mobile PageSpeed under 70 fails (1:53 PM); unified Restore, advisors self-serve (1:56 PM); the pilot advisor's non-WordPress site is the self-edit pilot (1:58 PM); c13 embeds white-label (1:44 PM) and c15 form backup copy (1:49 PM) kept; **contact forms are a v1 must (2:51 PM)**, with the MCP `create_contact_form` tool as the **main path (2:54 PM, "Yes")** (V6a); **proposal 1 (3:05 PM):** the AI only requests publish or restore, and the advisor confirms with a button on FC's confirm page showing the preview and check results together; **proposal 2 (3:08 PM):** every form must post through FC, any other form blocks publishing, and the upload-time rewire backstop is dropped; **proposal 3 (3:35 PM):** static sites only, no server code in uploads, PHP sites go to FTT's WordPress hosting (V6b); **proposal 4 (3:36 PM):** marketing's Q4, Q5, Q6 and Q11 dropped from v1, c5 to phase 2.
 
 **Needs your OK:** no proposals open. Proposal 1 (3:05 PM), proposal 2 (3:08 PM), proposal 3 (3:35 PM, static only, V6b) and proposal 4 (3:36 PM, Q4/Q5/Q6/Q11 dropped from v1, c5 to phase 2) are all decided.
 
