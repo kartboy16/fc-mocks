@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1155 Editor: save status, close, restored, Hold vs Block</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fc1155.css"></head>
+<body data-default="st-a-editor-saved">
+<div class="mockbar">
+  <a href="../">All mocks</a> · <a href="./">#1155 + #1154 hub</a> · <a href="drafts.html">1. Drafts</a> · <b>2–5. Editor</b> · <a href="ai.html">6–8. AI chats</a> · <a href="build-contract.html">Contract</a>
+  <span class="sp"></span>
+  <span class="grp"><span class="gl">Size</span><button data-k="dev" data-v="desk">Desktop 1280</button><button data-k="dev" data-v="phone">Phone 390</button></span>
+  <div class="row2">
+    <span class="grp"><span class="gl">2A. Status: quiet text (recommended)</span>
+      <button data-k="s" data-v="st-a-editor-none">Nothing yet</button><button data-k="s" data-v="st-a-editor-saving">Saving…</button><button data-k="s" data-v="st-a-editor-saved">Saved</button><button data-k="s" data-v="st-a-editor-retry">Not saved — retrying</button>
+      <button data-k="s" data-v="st-a-sesDialog-saved">FTT dialog</button><button data-k="s" data-v="st-a-mc-saved">Mailchimp dialog</button></span>
+    <span class="grp"><span class="gl">2B. Status: small pill</span>
+      <button data-k="s" data-v="st-b-editor-none">Nothing yet</button><button data-k="s" data-v="st-b-editor-saving">Saving…</button><button data-k="s" data-v="st-b-editor-saved">Saved</button><button data-k="s" data-v="st-b-editor-retry">Not saved — retrying</button>
+      <button data-k="s" data-v="st-b-sesDialog-saved">FTT dialog</button><button data-k="s" data-v="st-b-mc-saved">Mailchimp dialog</button></span>
+  </div>
+  <div class="row2">
+    <span class="grp"><span class="gl">3. Close</span><button data-k="s" data-v="close-saved">Saved → toast</button><button data-k="s" data-v="close-unsaved">Not saved → warning</button><button data-k="s" data-v="close-saving">Saving… → warning</button><button data-k="s" data-v="switch-toast">Provider switch toast</button></span>
+    <span class="grp"><span class="gl">4. Restored</span><button data-k="s" data-v="restored">Draft restored</button></span>
+    <span class="grp"><span class="gl">5. Scheduled campaign</span><button data-k="s" data-v="hold">Hold: reopen prompt</button><button data-k="s" data-v="hold&amp;after=restore">Hold: after Restore</button><button data-k="s" data-v="hold&amp;after=discard">Hold: after Discard</button><button data-k="s" data-v="block">Block: inline note</button></span>
+  </div>
+</div>
+<div class="banner">Design mock for #1155 (auto-save email campaigns before Save as Draft), ships with #1154. Nothing is saved, sent or deleted. Generic names only. Amber outline = new UI.</div>
+<div class="stagewrap"><div id="stage"></div></div>
+<script src="common.js"></script><script src="editor.js"></script><script>render();</script>
+</body></html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1155 + #1154 Auto-save email campaigns and AI chats saved to the account</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{font:15px/1.55 "Inter","Roboto",system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#1e2a4a}
+a{color:#1976d2}li{margin:12px 0}h1{font-size:24px}h2{font-size:18px;margin:26px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+.tag{display:inline-block;background:#ede7f6;color:#4527a0;border:1px solid #b39ddb;border-radius:12px;padding:0 8px;font-size:12px}
+</style></head><body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1155">#1155</a> · <a href="https://github.com/kartboy16/content-library/issues/1154">#1154</a> · <a href="build-contract.html">Build contract</a></p>
+<h1>#1155 Auto-save email campaigns before Save as Draft + #1154 AI chats saved to the account</h1>
+<p class="sub">One combined change (risk:high, one PR, one FC Tester gate). Advisor-facing UI only. No code starts until Alex picks the mock.</p>
+
+<div class="r"><b>Recommended picks.</b>
+<ul style="margin:6px 0 0">
+<li><b>Drafts row: A, <span class="tag">Auto-saved</span> in the Status column.</b> It uses the column advisors already scan for draft / scheduled / sent, and "Edited 5 min ago" goes in the Created column, so the rows line up with real drafts.</li>
+<li><b>Editor save status: A, quiet grey text</b> on the left of the action bar. It's the quieter of the two and doesn't compete with the buttons.</li>
+<li><b>AI chats list home: Email Campaigns › Settings › "AI chats" section</b>, with a "Your AI chats" link in both AI panel headers. Alternative: a list panel opened from the AI drawer.</li>
+<li><b>Existing scheduled campaigns: Hold and Block are both mocked.</b> Hold keeps the unsaved edits and asks on reopen; Block turns auto-save off for those campaigns. Alex decides.</li>
+</ul></div>
+
+<div class="note"><b>Look and data.</b> Matches the Email Marketing pages on staging (90 px left rail, blue "Email Marketing" heading, MUI tabs, MUI table and chips, fullscreen create dialogs, right-side AI drawers). Amber outline = new UI. Nothing is saved, sent or deleted in these mocks. Generic names only (Jane Advisor, Your Firm Name, example.com). The email footer wording is marked PLACEHOLDER; no compliance copy is proposed.</div>
+
+<h2>1. Drafts list: <span class="tag">Auto-saved</span> rows (#1155)</h2>
+<ul>
+<li><a href="drafts.html#s=a-ftt"><b>A. Tag in the Status column (recommended)</b></a>: <a href="drafts.html#s=a-ftt">FTT Mail</a> · <a href="drafts.html#s=a-ftt-discard">Discard confirm</a> · <a href="drafts.html#s=a-mc">Mailchimp</a> · <a href="drafts.html#s=a-mc-discard">Mailchimp discard confirm</a> · <a href="drafts.html#s=a-empty">Empty</a> · <a href="drafts.html#s=a-ftt&dev=phone">Phone 390</a> · <a href="drafts.html#s=a-mc&dev=phone">Mailchimp phone</a></li>
+<li><a href="drafts.html#s=b-ftt"><b>B. Tag and "Edited …" stacked under the campaign name</b></a>: <a href="drafts.html#s=b-ftt">FTT Mail</a> · <a href="drafts.html#s=b-ftt-discard">Discard confirm</a> · <a href="drafts.html#s=b-mc">Mailchimp</a> · <a href="drafts.html#s=b-mc-discard">Mailchimp discard confirm</a> · <a href="drafts.html#s=b-empty">Empty</a> · <a href="drafts.html#s=b-ftt&dev=phone">Phone 390</a> · <a href="drafts.html#s=b-mc&dev=phone">Mailchimp phone</a></li>
+</ul>
+<p class="sub">Both show 3 Auto-saved rows mixed with real drafts, ordered by last edited. Auto-saved rows only have <b>Resume</b> and <b>Discard</b>. Discard asks "Discard this auto-saved campaign? This can't be undone." (Cancel / Discard).</p>
+
+<h2>2. Editor action bar: save status (#1155)</h2>
+<ul>
+<li><a href="editor.html#s=st-a-editor-saved"><b>A. Quiet grey text (recommended)</b></a>: <a href="editor.html#s=st-a-editor-none">Nothing yet</a> · <a href="editor.html#s=st-a-editor-saving">Saving…</a> · <a href="editor.html#s=st-a-editor-saved">Saved · 2 min ago</a> · <a href="editor.html#s=st-a-editor-retry">Not saved — retrying</a> · <a href="editor.html#s=st-a-sesDialog-saved">FTT Mail dialog</a> · <a href="editor.html#s=st-a-mc-saved">Mailchimp dialog</a> · <a href="editor.html#s=st-a-editor-retry&dev=phone">Phone 390</a></li>
+<li><a href="editor.html#s=st-b-editor-saved"><b>B. Small pill</b></a>: <a href="editor.html#s=st-b-editor-none">Nothing yet</a> · <a href="editor.html#s=st-b-editor-saving">Saving…</a> · <a href="editor.html#s=st-b-editor-saved">Saved · 2 min ago</a> · <a href="editor.html#s=st-b-editor-retry">Not saved — retrying</a> · <a href="editor.html#s=st-b-sesDialog-saved">FTT Mail dialog</a> · <a href="editor.html#s=st-b-mc-saved">Mailchimp dialog</a> · <a href="editor.html#s=st-b-editor-retry&dev=phone">Phone 390</a></li>
+</ul>
+
+<h2>3–5. Close, restored, and existing scheduled campaigns (#1155)</h2>
+<ul>
+<li><b>3. Close:</b> <a href="editor.html#s=close-saved">Saved → closes with toast "Kept in Drafts as Auto-saved."</a> · <a href="editor.html#s=close-unsaved">Not saved → "Close anyway?" warning</a> · <a href="editor.html#s=close-saving">Still saving → warning</a> · <a href="editor.html#s=switch-toast">Provider switch toast</a> · <a href="editor.html#s=close-unsaved&dev=phone">Phone 390</a></li>
+<li><b>4. Restored:</b> <a href="editor.html#s=restored">"Draft restored · last edited Dec 7, 1:40 PM" with dismiss</a></li>
+<li><b>5. Scheduled campaign, both options:</b> <a href="editor.html#s=hold">Hold: reopen prompt (Restore / Discard)</a> · <a href="editor.html#s=hold&after=restore">Hold: after Restore</a> · <a href="editor.html#s=hold&after=discard">Hold: after Discard</a> · <a href="editor.html#s=block">Block: inline note</a></li>
+</ul>
+
+<h2>6–8. AI chats (#1154)</h2>
+<ul>
+<li><b>6. Create with AI (text):</b> <a href="ai.html#s=text-newer">Newer copy loaded</a> · <a href="ai.html#s=text-retry">Not saved to your account yet. Retrying.</a> · <a href="ai.html#s=text-restored">Chat restored</a> · <a href="ai.html#s=text-delete">Delete chat confirm</a></li>
+<li><b>6. Create image with AI:</b> <a href="ai.html#s=image-newer">Newer copy loaded</a> · <a href="ai.html#s=image-retry">Not saved hint</a> · <a href="ai.html#s=image-restored">Chat restored</a> · <a href="ai.html#s=image-delete">Delete chat confirm</a></li>
+<li><b>7. AI chats list:</b> <a href="ai.html#s=chats">Email Campaigns › Settings › AI chats (recommended)</a> · <a href="ai.html#s=chats-delete">Delete from list</a> · <a href="ai.html#s=chats-empty">Empty</a> · <a href="ai.html#s=chats&dev=phone">Phone 390</a> · <a href="ai.html#s=chats-alt">Alternative: panel from the AI drawer</a></li>
+<li><b>8. Start over:</b> <a href="ai.html#s=text-startover-typed">Text: typed, nothing sent → Start over shows</a> · <a href="ai.html#s=text-empty">Text: empty → hidden</a> · <a href="ai.html#s=image-startover-typed">Image: typed, nothing sent</a></li>
+</ul>
+
+<h2>Open decisions for Alex</h2>
+<table>
+<tr><th>Decision</th><th>Options</th><th>Recommendation</th></tr>
+<tr><td>Drafts "Auto-saved" row</td><td>A Status column · B under the name</td><td>A</td></tr>
+<tr><td>Editor save status</td><td>A quiet text · B small pill</td><td>A</td></tr>
+<tr><td>Existing scheduled / approved / Mailchimp campaigns (#1155 §2a)</td><td>Hold (Restore / Discard on reopen) · Block (auto-save off, inline note)</td><td>Both shown; Alex decides</td></tr>
+<tr><td>AI chats list home</td><td>Settings › AI chats · panel from the AI drawer</td><td>Settings › AI chats, plus a "Your AI chats" link in the AI panels</td></tr>
+</table>
+</body></html>

@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1155 + #1154 Build contract</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{font:15px/1.55 "Inter","Roboto",system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1e2a4a}
+a{color:#1976d2}h1{font-size:24px}h2{font-size:19px;margin-top:28px}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
+</style></head><body>
+<p><a href="../">All mocks</a> · <a href="./">#1155 + #1154 hub</a> · <a href="build-contract.md">Markdown</a></p>
+<h1>#1155 + #1154 Build contract: auto-save email campaigns before Save as Draft, and AI chats saved to the account</h1>
+<p><strong>Status:</strong> Mock published at https://kartboy16.github.io/fc-mocks/1155/. <strong>Not agent-ready until Alex picks.</strong> No code, server or UI, starts before the pick (#1155 decision 8, #1154 decision 7).
+<strong>Scope of build:</strong> one combined risk:high PR into <code>staging</code> for #1155 + #1154, one pstack review, one FC Tester gate. Main port opened as <code>ftt-dev-bot</code>; Alex merges main.
+<strong>Hard rule (Alex, Dec 7 2026):</strong> "Auto-save should never send emails." Nothing in this UI triggers a send. Auto-saved rows have no Send, Send test or approval actions.</p>
+<p>Sources read (read-only, staging <code>0670933d</code>): <code>SESCampaignsList.jsx</code> (Create New Campaign dialog, Campaigns table, row icon actions), <code>CreateCampaign.jsx</code> (full editor action bar), <code>mailchimp/MailchimpCreateCampaignDialog.jsx</code>, <code>mailchimp/MailchimpCampaignsList.jsx</code>, <code>EmailCampaigns.jsx</code> (hub tabs), <code>EmailContentEditor.jsx</code> (Create with AI drawer, Start over), <code>components/AiImageChatDrawer.jsx</code>, <code>SESSettings.jsx</code> (Settings accordions), <code>client/main.jsx</code> (MUI theme).</p>
+<h2>1. Screens and scenes</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Screen</th>
+<th>Mock scenes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Campaigns list (FTT Mail) and Mailchimp Campaigns list, with Auto-saved rows in the same list as drafts</td>
+<td><a href="drafts.html#s=a-ftt">A FTT</a> · <a href="drafts.html#s=a-mc">A Mailchimp</a> · <a href="drafts.html#s=b-ftt">B FTT</a> · <a href="drafts.html#s=b-mc">B Mailchimp</a> · <a href="drafts.html#s=a-empty">A empty</a> · <a href="drafts.html#s=a-ftt-discard">A discard</a> · <a href="drafts.html#s=a-ftt&amp;dev=phone">A phone</a></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Editor action bar save status: FTT Mail "Create New Campaign" dialog, full editor, Mailchimp create dialog</td>
+<td><a href="editor.html#s=st-a-editor-saved">A Saved</a> · <a href="editor.html#s=st-a-editor-saving">A Saving…</a> · <a href="editor.html#s=st-a-editor-retry">A retrying</a> · <a href="editor.html#s=st-a-editor-none">A nothing yet</a> · <a href="editor.html#s=st-b-editor-saved">B Saved</a> · <a href="editor.html#s=st-a-sesDialog-saved">A FTT dialog</a> · <a href="editor.html#s=st-a-mc-saved">A Mailchimp dialog</a> · <a href="editor.html#s=st-a-editor-retry&amp;dev=phone">A phone</a></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Close behavior and provider switch</td>
+<td><a href="editor.html#s=close-saved">Saved → toast</a> · <a href="editor.html#s=close-unsaved">Not saved → warning</a> · <a href="editor.html#s=close-saving">Saving… → warning</a> · <a href="editor.html#s=switch-toast">Provider switch toast</a></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Draft restored notice</td>
+<td><a href="editor.html#s=restored">Restored</a></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Existing scheduled campaign: Hold vs Block</td>
+<td><a href="editor.html#s=hold">Hold prompt</a> · <a href="editor.html#s=hold&amp;after=restore">Hold after Restore</a> · <a href="editor.html#s=hold&amp;after=discard">Hold after Discard</a> · <a href="editor.html#s=block">Block note</a></td>
+</tr>
+<tr>
+<td>6</td>
+<td>AI chat notices, text and image panels</td>
+<td><a href="ai.html#s=text-newer">Text newer</a> · <a href="ai.html#s=text-retry">Text retry</a> · <a href="ai.html#s=text-restored">Text restored</a> · <a href="ai.html#s=image-newer">Image newer</a> · <a href="ai.html#s=image-retry">Image retry</a> · <a href="ai.html#s=image-restored">Image restored</a></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Delete chat (both panels) and AI chats list</td>
+<td><a href="ai.html#s=text-delete">Text delete confirm</a> · <a href="ai.html#s=image-delete">Image delete confirm</a> · <a href="ai.html#s=chats">Settings › AI chats</a> · <a href="ai.html#s=chats-delete">Delete from list</a> · <a href="ai.html#s=chats-empty">Empty list</a> · <a href="ai.html#s=chats-alt">Alternative panel</a></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Start over with typed input</td>
+<td><a href="ai.html#s=text-startover-typed">Text typed</a> · <a href="ai.html#s=text-empty">Text empty</a> · <a href="ai.html#s=image-startover-typed">Image typed</a></td>
+</tr>
+</tbody>
+</table>
+<h2>2. Directions</h2>
+<h3>1. Drafts "Auto-saved" row</h3>
+<ul>
+<li><strong>A (recommended): tag in the Status column.</strong> The Auto-saved row shows the campaign name in Name (or "Untitled"), the subject in Subject (or "—"), an outlined lavender <strong>"Auto-saved"</strong> chip with a small cloud-check icon in <strong>Status</strong>, and <strong>"Edited 5 min ago"</strong> in <strong>Created</strong>. The other columns (Links, Compliance, Approval, Sent, Opens, Clicks) show "—". Actions: <strong>Resume</strong> (outlined) and <strong>Discard</strong> (red text). Why A: advisors already read the Status column to tell draft / scheduled / sent apart, so Auto-saved reads as one more state, and the time sits where dates already are.</li>
+<li><strong>B: tag under the name.</strong> Name cell stacks the campaign name (or "Untitled"), the <strong>Auto-saved</strong> chip, and "Edited 5 min ago". Status and Created show "—". Actions the same.</li>
+<li>Both: Auto-saved rows are mixed with real drafts, ordered by <strong>last edited</strong> (the FTT list is sorted by <code>createdAt</code> today, so the merged list needs a last-edited sort key: <code>updatedAt</code> for campaigns, <code>updatedAt</code> for <code>CampaignAutosaves</code>). Drafts rows keep their existing icon actions (Edit, Send test, Send/schedule, Duplicate, Delete). Auto-saved rows never show them.</li>
+<li>Mailchimp list: same tag in its <strong>Status</strong> column (A) or under Title (B); the time goes in <strong>Send time</strong> (A). The Mailchimp filter chips (All, Queued, Draft, …) keep their counts from campaign rows only (#1155 §3); Auto-saved rows still appear under All and Draft.</li>
+<li>There is no separate "Drafts" tab in either list today. "Drafts" here means the drafts in the Campaigns list.</li>
+</ul>
+<h3>2. Editor save status</h3>
+<ul>
+<li><strong>A (recommended): quiet grey text</strong> on the left of the action bar (<code>DialogActions</code>, left group; the right group keeps Cancel / Save Draft / Send Test / Send Approval Email / Send Now). 13 px, text-secondary colour, small icon.</li>
+<li><strong>B: small pill</strong> in the same place, with a light border and tint (green tint for Saved, amber tint for retrying).</li>
+<li>Why A: quietest, and it leaves the buttons as the visual focus.</li>
+</ul>
+<h3>7. AI chats list home</h3>
+<ul>
+<li><strong>Recommended: Email Campaigns › Settings › "AI chats"</strong>, a new accordion section after Compliance Settings and before Email Provider. It is always reachable, including for chats whose campaign was deleted or never saved. Add a <strong>"Your AI chats"</strong> link in the header of both AI panels (next to ×) that opens this section.</li>
+<li><strong>Alternative: a "Your AI chats" panel</strong> inside the AI drawer (back arrow to the chat), opened from the same header link. Fewer clicks from the chat, but it's hidden until the advisor opens an AI panel.</li>
+</ul>
+<h2>3. States</h2>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Empty</th>
+<th>Loading</th>
+<th>Error / offline</th>
+<th>Success</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Drafts list</td>
+<td>Existing "No campaigns yet. Create your first email campaign to get started." (only when there are no campaigns and no auto-saves). With only Auto-saved rows, show those rows.</td>
+<td>Existing centred spinner</td>
+<td>List loads as today; auto-save rows missing if the publication fails (no error banner, list still shows campaigns)</td>
+<td>Auto-saved rows mixed in by last edited</td>
+</tr>
+<tr>
+<td>Save status</td>
+<td>Nothing before the "meaningful content" threshold</td>
+<td>"Saving…" while a save is in flight</td>
+<td>"Not saved — retrying" + "Your work is kept on this device"</td>
+<td>"Saved · 2 min ago" (server-confirmed)</td>
+</tr>
+<tr>
+<td>Close</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>Saved: closes quietly + toast. Not saved: warning dialog</td>
+</tr>
+<tr>
+<td>Hold prompt</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>Restore fills the held edits; Discard drops the held row</td>
+</tr>
+<tr>
+<td>AI panel notices</td>
+<td>—</td>
+<td>—</td>
+<td>"Not saved to your account yet. Retrying."</td>
+<td>"Chat restored" / "A newer copy…"</td>
+</tr>
+<tr>
+<td>AI chats list</td>
+<td>"No AI chats yet. Chats from Create with AI and Create image with AI will show up here."</td>
+<td>Small spinner in the section</td>
+<td>"Couldn't load your AI chats. Try again." (proposed)</td>
+<td>Rows with Delete</td>
+</tr>
+</tbody>
+</table>
+<h2>4. Exact copy</h2>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Copy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Auto-saved tag</td>
+<td>Auto-saved</td>
+</tr>
+<tr>
+<td>Auto-saved row, no name</td>
+<td>Untitled</td>
+</tr>
+<tr>
+<td>Auto-saved row time</td>
+<td>Edited 5 min ago (relative: "Edited just now", "Edited 32 min ago", "Edited 3 hours ago"; then the date)</td>
+</tr>
+<tr>
+<td>Auto-saved row actions</td>
+<td>Resume · Discard</td>
+</tr>
+<tr>
+<td>Discard confirm</td>
+<td>Discard this auto-saved campaign? This can't be undone. — buttons: <strong>Cancel</strong> / <strong>Discard</strong> (red)</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>Saving…</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>Saved · 2 min ago (relative time)</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>Not saved — retrying · second line: Your work is kept on this device</td>
+</tr>
+<tr>
+<td>Close toast (saved)</td>
+<td>Kept in Drafts as Auto-saved.</td>
+</tr>
+<tr>
+<td>Close warning</td>
+<td>Your latest changes aren't saved yet. Close anyway? — buttons: <strong>Keep editing</strong> / <strong>Close anyway</strong></td>
+</tr>
+<tr>
+<td>Provider switch toast</td>
+<td>Your unsaved campaign was kept in Drafts.</td>
+</tr>
+<tr>
+<td>Restored notice</td>
+<td>Draft restored · last edited Dec 7, 1:40 PM — dismiss ×</td>
+</tr>
+<tr>
+<td>Hold prompt</td>
+<td>You have unsaved changes from Dec 7, 1:40 PM. — buttons: <strong>Discard</strong> (red text) / <strong>Restore</strong> (contained)</td>
+</tr>
+<tr>
+<td>Block note</td>
+<td>This campaign is scheduled. Changes aren't auto-saved; click Save to update it.</td>
+</tr>
+<tr>
+<td>AI newer copy</td>
+<td>A newer copy of this chat was loaded from another window.</td>
+</tr>
+<tr>
+<td>AI save hint</td>
+<td>Not saved to your account yet. Retrying.</td>
+</tr>
+<tr>
+<td>AI restored</td>
+<td>Chat restored · last edited Dec 7, 1:40 PM</td>
+</tr>
+<tr>
+<td>AI panel action</td>
+<td>Delete chat</td>
+</tr>
+<tr>
+<td>Delete chat confirm</td>
+<td>Delete this AI chat? This permanently deletes it. It can't be recovered. — buttons: <strong>Cancel</strong> / <strong>Delete</strong> (red)</td>
+</tr>
+<tr>
+<td>AI panel header link</td>
+<td>Your AI chats</td>
+</tr>
+<tr>
+<td>Settings section</td>
+<td>AI chats · N</td>
+</tr>
+<tr>
+<td>Settings section intro</td>
+<td>Your chats from Create with AI and Create image with AI are saved to your account. They're kept until you delete them, even if the campaign is deleted.</td>
+</tr>
+<tr>
+<td>Chat list campaign column</td>
+<td>campaign name · Unsaved campaign · <em>Campaign deleted</em></td>
+</tr>
+<tr>
+<td>Chat list empty</td>
+<td>No AI chats yet. Chats from Create with AI and Create image with AI will show up here.</td>
+</tr>
+<tr>
+<td>AI panel footer</td>
+<td>Cancel · Start over · Delete chat · Send</td>
+</tr>
+</tbody>
+</table>
+<p>Notes:
+- The Block note says "scheduled" as requested. For awaiting-approval, approved-draft, deferred-email-pending and Mailchimp campaigns, the wording should name that state (e.g. "This campaign is awaiting approval. Changes aren't auto-saved; click Save to update it."). Proposed, Alex to confirm.
+- Both AI panels already have a local hint "Draft restored — your previous prompt and chat are still here." The new server "Chat restored" notice should replace it, not stack with it.
+- Email footer text in the mock is marked PLACEHOLDER (existing wording, unchanged). No compliance copy is proposed.</p>
+<h2>5. Behaviour rules the UI depends on</h2>
+<ul>
+<li>Auto-save never sends, schedules, uploads to Mailchimp, or changes approval/compliance fields (#1155 §4).</li>
+<li>Auto-saved rows are UI-only; counts and filters that feed sends or reports stay on real campaigns.</li>
+<li>Resume opens the same surface the work was typed in (FTT dialog, full editor, Mailchimp dialog) with the fields and the same <code>clientDraftKey</code>, and shows "Draft restored".</li>
+<li>Discard deletes only the <code>CampaignAutosaves</code> row (after confirm).</li>
+<li>Close: Cancel, Esc, backdrop, route leave. Warning only when the latest changes aren't confirmed saved. <code>beforeunload</code> uses the browser's own prompt.</li>
+<li>Provider switch: flush a save, then show the one-time toast in the new hub.</li>
+<li>Held edits (Hold): on reopen, prompt once. Restore loads the held edits into the editor (then "Draft restored"); Discard deletes the held row and shows the saved version.</li>
+<li>Block: auto-save off for those states; only the local copy and the close warning apply.</li>
+<li>AI chats: Start over appears when there is at least one message <strong>or</strong> typed input. Delete chat is shown when the chat has messages or typed input; it is a real delete (server row, archived copies, local cache).</li>
+<li>"A newer copy…" replaces the on-screen chat with the newer server copy and keeps what the advisor was typing in the input box.</li>
+</ul>
+<h2>6. Desktop vs mobile</h2>
+<ul>
+<li>Desktop 1280: tables as today. On Auto-saved rows Resume/Discard sit side by side in Actions.</li>
+<li>Phone 390: the FTT list table is 960 px wide today and scrolls sideways. The mock shows the phone list as stacked cards (name, subject, status chip, time, actions) so Resume/Discard are reachable. If the build keeps the sideways-scrolling table on phones, make sure the Actions column is reachable; cards are preferred. The editor action bar wraps: status on its own line at the left, buttons wrap below. AI drawers are full width on phones (existing).</li>
+</ul>
+<h2>7. In scope / out of scope</h2>
+<p><strong>In scope (UI):</strong> Auto-saved rows in both Campaigns lists (A or B), Resume/Discard and Discard confirm, save status in the three create surfaces, close warning and toasts, provider-switch toast, Draft restored notice, Hold prompt or Block note (per Alex), AI notices in both panels, Delete chat + confirm in both panels, advisor AI chats list, Start over with typed input.</p>
+<p><strong>Out of scope:</strong> admin "AI chats" screen (#1154 decision 5, later), support read UI (on request), social-compose image chats, any change to send/approval/compliance flows, compliance copy.</p>
+<h2>8. Open decisions for Alex</h2>
+<ol>
+<li>Drafts row: <strong>A (Status column, recommended)</strong> or B (under the name).</li>
+<li>Editor save status: <strong>A (quiet text, recommended)</strong> or B (pill).</li>
+<li>Existing scheduled / approved / awaiting-approval / Mailchimp campaigns: <strong>Hold</strong> or <strong>Block</strong> (both mocked).</li>
+<li>AI chats list home: <strong>Settings › AI chats (recommended)</strong> or a panel from the AI drawer.</li>
+<li>Block note wording for non-scheduled states (proposed in §4).</li>
+</ol>
+<h2>9. Agent-time estimate (real agent time: cloud build + pstack + FC Tester + fix loop)</h2>
+<p>From the issues (Dec 7 2026), for the combined PR after the mock pick:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Agent time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#1155 build (collection, save/writeExisting, promotion, threshold, queue, Auto-saved rows in both lists, indicator, close warning, hub switch, lifecycle, tests incl. never-sends-email matrix)</td>
+<td>about 7–9 h</td>
+</tr>
+<tr>
+<td>#1155 pstack review + one follow-up</td>
+<td>about 1.5 h</td>
+</tr>
+<tr>
+<td>#1155 FC Tester checks</td>
+<td>about 3–3.5 h</td>
+</tr>
+<tr>
+<td>#1154 share (storage, migration, version check, delete, access log, purge, its review and Tester checks, one staging deploy)</td>
+<td>about 7–9 h</td>
+</tr>
+<tr>
+<td><strong>Combined #1154 + #1155</strong></td>
+<td><strong>about 18.5–23 h</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Block instead of Hold for §2a: <strong>about 1 h less</strong>.</li>
+<li>Drafts row A vs B, status A vs B, AI list home: no meaningful difference.</li>
+<li>Main port about 45 min plus Alex's merge. Not human-developer days.</li>
+</ul>
+</body></html>
