@@ -2,6 +2,8 @@
   var q=new URLSearchParams(location.search);
   var s=q.get("s")||document.body.getAttribute("data-default");
   var phone=q.has("phone");
+  /* old scene keys that were renamed keep working: data-alias="old:new,old2:new2" */
+  (document.body.getAttribute("data-alias")||"").split(",").forEach(function(p){var kv=p.split(":");if(kv[0]&&s===kv[0])s=kv[1];});
   if(phone)document.body.classList.add("phone");
   var el=document.querySelector('.scene[data-s="'+s+'"]')||document.querySelector('.scene');
   el.classList.add("on");s=el.getAttribute("data-s");

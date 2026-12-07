@@ -1,8 +1,21 @@
 # Cloudways backup and restore for FC-hosted advisor sites: build contract
 
-Status: **Not agent-ready.** No GitHub issue yet. Alex picks a direction before any coding. Risk: **high** (it changes live advisor WordPress sites and uses the Cloudways account token), so Alex merges to main.
+Status: **Direction A chosen, and every decision on this mock is made (Alex, Dec 7 2026).** **Not agent-ready**: Alex marks it ready, and there's no GitHub issue yet. Risk: **high** (it changes live advisor sites and uses the Cloudways account token), so Alex merges to main.
 
-Mocks: https://kartboy16.github.io/fc-mocks/cloudways-backup/ · A `a-selfserve.html` · **B `b-request.html` (recommended)** · C `c-admin.html`. Scenes use `?s=<scene>`, and `&phone=1` gives the 390 view. Requested by Alex on Nov 25 2026. It replaces the generic backup idea.
+Mocks: https://kartboy16.github.io/fc-mocks/cloudways-backup/ · **A `a-selfserve.html` (chosen, Dec 7)** · B `b-request.html` (not chosen, Dec 7) · C `c-admin.html` (not chosen, Dec 7). Build only from A. Scenes use `?s=<scene>`, and `&phone=1` gives the 390 view. Requested by Alex on Nov 25 2026. It replaces the generic backup idea.
+
+## Decisions (Alex, Dec 7 2026, relayed by Chief of Staff)
+1. **1:54 PM PT: direction A**, advisor self-serve backup and restore. B and C are marked "Not chosen (Dec 7)" and kept for reference only.
+2. **1:55 PM PT: "We host your site in Canada."** is final copy, exactly as written. It isn't a placeholder.
+3. **1:56 PM PT: one unified Restore control.** There's one **Restore…** button (plus the per-row "Restore this backup / version" links, which open the same dialog with that point picked). There are never two buttons for two methods. FC detects where the site is hosted and picks the method itself:
+
+| Site (detected server-side) | Hosting label in the dialog | Method that runs | What it restores | Undo |
+|---|---|---|---|---|
+| WordPress app on FTT's Cloudways servers (`advisorWebsites` has `selectedServer` + `appId`, confirmed in `GET /server`) | **WordPress · hosted by us** | **Full backup restore**: locked `takeBackup` first, then `POST /app/manage/restore` (`type=complete`) | The whole WordPress site, files and database: pages, posts, media, plugins, themes, settings, WordPress users | `POST /app/manage/rollback`, last restore only, 24 h |
+| Static or builder site that FC publishes and hosts (it has a published-version history in FC; this includes #601 MCP-uploaded sites, even though they sit on FTT's Cloudways servers) | **Static site · hosted by us** | **Version rollback**: re-publish an earlier saved version (same mechanism as the site-versions mock, https://kartboy16.github.io/fc-mocks/site-versions/) | The whole published site at that version: pages, text, images, styles, menus | The replaced version stays in the list; put it back any time |
+| Connected only, hosted elsewhere | none | No Restore button | n/a | n/a (`host` empty state) |
+
+Rules: the method is decided on the server from the site record, never by the client. The advisor never picks the method. If detection is unclear (for example a WordPress record with no `appId`), show the `host` empty state and alert support rather than guessing. Most advisor sites are WordPress today, and more static sites are expected, so both paths ship together.
 
 ## One site per backup and restore: technical notes (revisions Nov 25 2026, per Alex)
 Every backup and restore in every direction is for **one advisor site** only. Advisors only ever see their own site, so advisor-facing copy never mentions other sites, the server or a "this site only" label (Alex, 2:37 PM PT: "why mention anything about other sites???"). Copy just says what happens to the advisor's site. Server and per-app details stay in these notes and in C's staff console; B's staff queue and review also show the server for each request.
@@ -65,7 +78,7 @@ On `main` today, `imports/api/cloudwaysApi.js` still calls `https://api.cloudway
 FC publishes to WordPress over the REST API (`server/website-publisher/adapters/wordpress.js`, `/wp-json/wp/v2/posts`) and stores each `remotePostId` in `website_post_queue`. After a restore, posts published after the restore point are gone from WordPress, while FC still has their `remotePostId`.
 
 ## Directions
-| | A. Advisor self-serve | **B. Request, then staff run it (recommended)** | C. Admin console only |
+| | **A. Advisor self-serve (chosen, Dec 7)** | B. Request, then staff run it (not chosen) | C. Admin console only (not chosen) |
 |---|---|---|---|
 | Advisor sees list, schedule and retention | ✓ | ✓ | ✓ (read-only) |
 | Advisor "Back up now" (`takeBackup`, 1 per 6 h) | ✓ | ✓ | — |
@@ -74,7 +87,7 @@ FC publishes to WordPress over the REST API (`server/website-publisher/adapters/
 | Nightly schedule | Admin, in the hosting dashboard (not FC) | same | same, shown in an admin-only note |
 | Staff surface | Console | Console plus **Restore requests queue** (like the #727 Website setup queue) | Console |
 
-**Recommendation: B.** A restore rewrites a live WordPress database that also holds FC's own connection (users and application passwords). It needs a disk-space check on the hosting server, Cloudways keeps only one 24-hour rollback slot, and today every Cloudways method in FC is admin-only (`isAdminUserId`, #523 lockdown). B gives advisors the safe self-serve part (seeing backups, backing up their own site) and routes the risky step through a person, using the same queue pattern as #727. A can follow later once restores have run cleanly for a while. C is the cheapest, but it gives advisors little.
+**Decision: A (Alex, Dec 7 2026).** The guards in A carry the risk that B would have routed through a person: the locked backup-first step, the typed site address, the 24-hour undo for WordPress, and the support alert on failure. For the record, the earlier recommendation was B: a restore rewrites a live WordPress database that also holds FC's own connection (users and application passwords). It needs a disk-space check on the hosting server, Cloudways keeps only one 24-hour rollback slot, and today every Cloudways method in FC is admin-only (`isAdminUserId`, #523 lockdown). B gives advisors the safe self-serve part (seeing backups, backing up their own site) and routes the risky step through a person, using the same queue pattern as #727. A can follow later once restores have run cleanly for a while. C is the cheapest, but it gives advisors little.
 
 **Backup now decision:** FC only offers the advisor "Back up now", which calls `POST /app/manage/takeBackup` and backs up only that one app (S4). FC has no button that backs up more than one site.
 
@@ -84,7 +97,10 @@ FC publishes to WordPress over the REST API (`server/website-publisher/adapters/
 | `tab` | ✓ | ✓ | ✓ | Website › **Backups** tab (NEW): last backup, next automatic backup, kept for 2 weeks, a short "We back up your site automatically every night" line, list (8 shown, Show older, newest first), times labelled PT. |
 | `covers` | ✓ | ✓ | ✓ | "What's in a backup?" dialog with the included and not-included lists. |
 | `bk-confirm` / `bk-progress` / `bk-done` / `bk-failed` / `bk-limit` | ✓ | ✓ | — | The site-only on-demand backup: confirm, running (steps, can leave the page), saved (new row on top), failed (nothing changed, Try again), and the 6-hour limit with the next available time. |
-| `pick` → `preview` → `confirm` | ✓ | ✓ | staff `s-pick`/`s-preview`/`s-confirm` | 3 steps: pick a restore point (radios, PT, staff also see UTC). What will change: "Your site's pages, posts and settings go back to how they were on {date}. Changes made since then will be lost.", form entries and comments are lost, WP users roll back, and the 3 FC news posts since then will be re-sent. Then confirm: "Take a fresh backup of this site first" checked and **locked**, and the button stays disabled until the advisor types `example-advisor.ca`. |
+| `pick` → `preview` → `restore-wp` (A; the old `confirm` key still opens it) / `confirm` (B) | ✓ | ✓ | staff `s-pick`/`s-preview`/`s-confirm` | WordPress sites, 3 steps. In A, steps 1 and 3 show the hosting strip: "WordPress · hosted by us", "We checked where your site is hosted. Restore will run: **Full backup restore**", and what it restores. Then: pick a restore point (radios, PT, staff also see UTC). What will change: "Your site's pages, posts and settings go back to how they were on {date}. Changes made since then will be lost.", form entries and comments are lost, WP users roll back, and the 3 FC news posts since then will be re-sent. Then confirm: "Take a fresh backup of this site first" checked and **locked**, and the button stays disabled until the advisor types `example-advisor.ca`. |
+| `static-tab` | ✓ | | | Static site version of the Backups tab: "We host your site in Canada.", one **Restore…** button (no Back up now, because every publish saves a version), Live version / Site type / Versions we keep, and a versions table (Published PT, What changed, Published by, "Live now" chip, row link "Restore this version"). |
+| `restore-static` | ✓ | | | The same Restore dialog for a static site: hosting strip "Static site · hosted by us", "Restore will run: **Version rollback**", pick a version (the live one is disabled), What this restores, Not affected, Cancel / **Restore this version**. No typed confirm, because the rollback deletes nothing and can be switched back. |
+| `static-done` | ✓ | | | "Your site is back to the version from {date}", live now, the replaced version is still in the list, "Put back {date} version". |
 | `requested` | | ✓ | | Advisor banner: Restore requested, Waiting for support, Cancel request. Request button disabled (one open request per site). |
 | `queue` / `review` | | ✓ | | Staff queue (filters, 25 per page, search). Review: request details, advisor's note, checks (restore point still kept, free space ≥ 2.5× site size, no other restore running), restore type select, locked fresh backup, typed site address, Run restore or Decline with a note. |
 | `progress` / `run-progress` | ✓ | ✓ | ✓ | Steps: fresh backup saved, (staff) space check, restoring files and database, checking the FC connection, re-sending 3 news posts. |
@@ -100,6 +116,9 @@ FC publishes to WordPress over the REST API (`server/website-publisher/adapters/
 - Explainer: "We back up your site automatically every night. You can also back it up any time with Back up now."
 - Covers: "Included: your WordPress site … Not included: things kept in FC … Backing up or restoring your website doesn't change them."
 - Preview: "Your site's pages, posts and settings go back to how they were on {date}. Changes made since then will be lost."
+- Hosting strip (A, Dec 7): "We checked where your site is hosted. Restore will run:" + **Full backup restore** with label "WordPress · hosted by us", or **Version rollback** with label "Static site · hosted by us".
+- Header line on every Backups tab: "We host your site in Canada." Final copy (Dec 7). Not a placeholder.
+- Static: "We save a version of your site every time you publish. Restore puts an earlier version back, and the version it replaces stays in this list." Confirm button "Restore this version". Done: "Your site is back to the version from {date}", action "Put back {date} version".
 - Buttons: "Back up now", "Restore…" (A) / "Request a restore" (B) / "Contact support to restore" (C), row action "Restore this backup" (A) / "Request a restore" (B), confirm "Restore this backup" (A) / "Request a restore" (B), "Undo restore". Staff: "Run restore".
 - Locked checkbox: "Back up your site first · Always on · So you can go back to how the site is right now if the restore isn't what you wanted."
 - Typed confirm: "To confirm, type example-advisor.ca". Mismatch: "That doesn't match. Type example-advisor.ca exactly."
@@ -110,6 +129,8 @@ FC publishes to WordPress over the REST API (`server/website-publisher/adapters/
 ## Cloudways API mapping
 | FC action | Cloudways call | Notes |
 |---|---|---|
+| Detect hosting and pick the restore method (A, Dec 7) | FC server method reads the site record: WordPress app on Cloudways → full backup restore; FC static/builder site with published versions → version rollback; neither → `host` state | Server-side only. The method is never a client parameter. |
+| Static version rollback | FC re-publishes the chosen saved version (site-versions / #601 publish history), then checks the live site responds | No Cloudways backup call. Logged in the same audit log with method `version-rollback`. |
 | Find the site's server and app | FC `advisorWebsites.selectedServer` + `appId`, checked against `GET /server` (apps per server) | No `appId` means the site is connected only, so show the `host` empty state. |
 | Show "next automatic backup" | `GET /server` (`backup_frequency`, read-only) + FC config for time and retention | Read-only. GET doesn't return retention or time (S1). |
 | Back up now | `POST /app/manage/takeBackup` → poll `GET /operation/{id}` | FC enforces 1 per 6 h per site (FC policy). |
@@ -121,18 +142,18 @@ FC publishes to WordPress over the REST API (`server/website-publisher/adapters/
 | After restore | FC: check the WP connection (#727), then re-send the `website_post_queue` items published after `time` | Assumption: see A3. |
 
 ## Permissions
-- **Advisor (B):** sees the list and schedule, backs up their own site (1 per 6 h), requests a restore, asks for an undo.
+- **Advisor (A, chosen):** sees their own site's backups or versions, backs up their own WordPress site (1 per 6 h), restores it with the one Restore control, and undoes within the window. (In B, not chosen, the advisor would only request a restore.)
 - **Support:** everything in the queue, plus running restores and undo on any FC-hosted site, and choosing the restore type. No schedule changes.
 - **Admin:** everything support can do. The nightly schedule and retention are changed in the hosting dashboard, not in FC.
 - **Log in as** (full advisor parity, Nov 21): staff get the advisor's rights in a session, recorded as "Sam Support (as Jane Advisor)".
 - Every Cloudways call stays on the server side behind the existing admin check (#523). Advisor actions go through narrow FC methods that only act on the caller's own `appId`.
-- Audit log: who, site, server, operation id, restore time, type, and result.
+- Audit log: who, site, server, method (`backup-restore` or `version-rollback`), operation id or version id, restore time, type, and result.
 
 ## In scope
-The Backups tab, on-demand site backup, restore wizard and request, staff queue and console, undo, the connected-only empty state, emails to the advisor before and after a restore (plain, no legal copy), post re-send after a restore, and the audit log.
+The Backups tab (WordPress and static variants), the one Restore control with server-side hosting detection, the static-site version rollback dialog and done state, on-demand site backup, the restore wizard, staff queue and console, undo, the connected-only empty state, emails to the advisor before and after a restore (plain, no legal copy), post re-send after a restore, and the audit log.
 
 ## Out of scope
-Any server-level backup or restore from FC (`/server/manage/backup`, `/server/manage/backupSettings`), downloading backups, local backups (`local_backups`), off-Cloudways or SnapShooter storage, staging-app restores, offboarding backups (#165), the AI builder's Git-based versions (#601), and backing up FC-side data.
+Any server-level backup or restore from FC (`/server/manage/backup`, `/server/manage/backupSettings`), downloading backups, local backups (`local_backups`), off-Cloudways or SnapShooter storage, staging-app restores, offboarding backups (#165), building the static-site version store itself (it comes from site-versions / #601 publish history; this feature only reads it and calls its re-publish), anything from B or C (request queue, staff-only restore), and backing up FC-side data.
 
 ## Mobile (390)
 The rail collapses to a top bar. The backups table becomes one column with the type and who started it under the date. Dialogs go full screen. Buttons stack and are at least 44 px tall. The typed-confirm input is full width. The staff queue keeps Site, Status and Review.
@@ -144,20 +165,23 @@ The rail collapses to a top bar. The backups table becomes one column with the t
 - **A4** What happens to the site when a restore fails partway (it may be left half restored). Rollback to the fresh backup is the recovery path.
 - **A6** The FC app sends the advisor emails, and nothing is shown to the advisor's clients. No financial-content domain links appear on any client-facing page.
 
-## Open questions
-- **Q1** How do we list restore points by API? Ask Cloudways support whether there's a supported endpoint behind the dashboard's Restore Point dropdown, and what format `time` takes. Without one, FC can list only the backups it started plus the derived schedule times, which might not match Cloudways exactly.
-- **Q2** Retention: keep 1 week (the default) or move to 2 weeks? Retention is billed by off-site storage.
-- **Q3** In B, can an advisor undo on their own within the 24 hours, or does that also go to support?
-- **Q4** Should advisors ever see "Files only" or "Database only", or keep those staff-only?
-- **Q5** Who gets alerted when a restore fails: the support inbox, Slack via Chief of Staff, or both?
-- **Q6** Do the v2 and Access Token migration first as its own task? (Recommended.)
+## Former open questions (Dec 7: Alex says every decision on this mock is made)
+The build uses what the A mock shows. Only Q1 is still a fact to check during the build, not a product decision.
+- **Q1** (build-time fact check) How do we list restore points by API? Ask Cloudways support whether there's a supported endpoint behind the dashboard's Restore Point dropdown, and what format `time` takes. Without one, FC can list only the backups it started plus the derived schedule times, which might not match Cloudways exactly.
+- **Q2** Retention: **2 weeks**, as the mock shows.
+- **Q3** B only. Not needed: in A the advisor undoes on their own within 24 hours.
+- **Q4** "Files only" and "Database only" stay **staff-only**, as A shows. The advisor's WordPress restore is always files and database.
+- **Q5** A failed restore alerts **support** ("Support has been alerted"), as the mock shows.
+- **Q6** The v2 and Access Token migration goes **first**, as its own task (prerequisite row below).
 
 ## Estimates (real agent hours: cloud agent build + FC Tester + fix loop)
 | Direction | Build | FC Tester | Fix loop | Total |
 |---|---|---|---|---|
-| A. Advisor self-serve | 10–15 h | 1.5–2.5 h | 1.5–3 h | **13–20.5 h** |
-| **B. Request + staff queue (recommended)** | 13–19 h | 2–3 h | 2–3.5 h | **17–25.5 h** |
-| C. Admin console only | 8–12 h | 1.5–2 h | 1–2 h | **10.5–16 h** |
+| **A. Advisor self-serve (chosen)**, WordPress path as first estimated | 10–15 h | 1.5–2.5 h | 1.5–3 h | 13–20.5 h |
+| A, added Dec 7: one Restore control with hosting detection + static version rollback path (`static-tab`, `restore-static`, `static-done`) | 2.5–4 h | 0.5–1 h | 0.5–1 h | +3.5–6 h |
+| **A total (Dec 7)** | 12.5–19 h | 2–3.5 h | 2–4 h | **16.5–26.5 h** |
+| B. Request + staff queue (not chosen) | 13–19 h | 2–3 h | 2–3.5 h | 17–25.5 h |
+| C. Admin console only (not chosen) | 8–12 h | 1.5–2 h | 1–2 h | 10.5–16 h |
 | Prerequisite: move `cloudwaysApi.js` to API v2 + Access Token | 3–5 h | 1 h | 0.5–1.5 h | **4.5–7.5 h** |
 
-These assume Q1 is answered. If FC has to build its own restore-point log, add 2–3 h to any direction.
+These assume Q1 is answered. If FC has to build its own restore-point log, add 2–3 h. The static path assumes the published-version store and re-publish from site-versions / #601 already exist. If they don't when this is built, the static path waits for them (not estimated here) and the WordPress path can ship first.
