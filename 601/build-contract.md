@@ -8,7 +8,7 @@
 
 ## V1. What v1 is
 - A remote **FC MCP server** (one URL, e.g. `https://mcp.fc.example.net/mcp`, Streamable HTTP) that any MCP-capable AI assistant can connect to. FC never names a specific assistant or website platform on screen.
-- The advisor's AI writes the site (static HTML, CSS, JS, images, fonts). FC **stores, checks, previews, gets approval for, publishes, restores and reports** on it. FC does not generate or edit site content in v1.
+- The advisor's AI writes the site (static HTML, CSS, JS, images, fonts). **Static sites only; uploads can't include server code** (decided 3:35 PM, V6b). FC **stores, checks, previews, gets approval for, publishes, restores and reports** on it. FC does not generate or edit site content in v1.
 - Inside FC, advisors get two pages (**Connect your AI**, **Website**); admins get **Admin › Websites** plus the existing admin-only compliance-mode controls; compliance reviewers get the **Reviewer page** from the approval email.
 
 ## V2. MCP tools (v1)
@@ -22,7 +22,7 @@ Every call is scoped to the one advisor behind the connection and written to an 
 | `get_brand_kit` | Name, logo, colours, contact details from the FC account | Read-only; proposal tied to b1 (slim), see V10 |
 | `put_files` | Add or replace text files (HTML, CSS, JS, SVG) in a draft, batched, up to ~2 MB per call | For chat assistants without a shell |
 | `create_upload` / `finalize_upload` | One-time upload URL (15 min, single use, bound to advisor + site) for a zip bundle, then finalize | For agents that can PUT a file |
-| `upload_site_bundle` result | Each finalized draft becomes a new **preview version** (immutable, content-hashed) | Validation: file-type allowlist (no PHP or server code), size caps, no path traversal, `index.html` present |
+| `upload_site_bundle` result | Each finalized draft becomes a new **preview version** (immutable, content-hashed) | Validation: static allowlist; PHP and other server files rejected with `SERVER_CODE_NOT_ALLOWED` (V6b), size caps, no path traversal, `index.html` present |
 | `run_checks` | FC checker (#964 rules) on every page plus the launch gates (V6) | Returns per-page results with the smallest change, so the AI can fix |
 | `get_preview` | Owner-only preview link (opens only for the signed-in advisor in FC) plus 1280 and 390 screenshots as images for the AI | Q4: no shareable links |
 | `keyword_research` | Keyword lookups for the build: Canada, province, city | **Capped (c14):** max 3 calls per build, 1 refresh a month, results cached 30 days, admin override with a reason, spend logged per advisor |
@@ -53,7 +53,8 @@ Every call is scoped to the one advisor behind the connection and written to an 
 ## V5. Hosting
 - **FTT hosting on FC's Cloudways servers in Canada.** The site goes onto a Canadian-region server with room (40 sites per server, Alex Dec 6). Main already has the pieces, read-only: Canadian region list `server/website-publisher/wp-connect/constants.js:64-66` (`DEFAULT_CANADIAN_REGIONS`), region check that fails closed on unknown regions `server/website-publisher/wp-connect/cloudways-v2.js:108-110, 266`, and SFTP chunked upload + unzip `imports/api/cloudwaysApi.js:639` (`cloudways.appendFileChunk`) and `:670` (`cloudways.unzipZipFile`). Those methods are admin-locked (`assertCloudwaysAdmin`, `cloudwaysApi.js:67-71`, tests `tests/cloudways-lockdown.test.js`); the MCP publish job must call server-side code under the same lock, never expose those methods to advisors or the AI.
 - Previews don't use advisor slots (Q4 shared preview app).
-- **The pilot advisor's site** (non-WordPress, on their own PHP server; the advisor makes major edits themselves; Alex Dec 7 1:58 PM PT) is the v1 self-edit pilot. v1 hosts **static** bundles only, so any server-side PHP on that site moves to FC equivalents when it moves to FTT hosting. It **passes the form check as-is**: no contact form, only a mailto link, a scheduling link and a script-submitted subscribe form that already posts to FC (V6a). Until it moves, FC can check it but can't publish or restore it.
+- **The pilot advisor's site** (non-WordPress, on their own PHP server; the advisor makes major edits themselves; Alex Dec 7 1:58 PM PT) is the v1 self-edit pilot. **v1 hosts static sites only (decided 3:35 PM, V6b)**, so its PHP pieces become FC equivalents when it moves to FTT hosting: the FC contact form (`create_contact_form`) and the FC signup. It **passes the form check as-is**: no contact form, only a mailto link, a scheduling link and a script-submitted subscribe form that already posts to FC (V6a). Until it moves, FC can check it but can't publish or restore it.
+- **Sites that need PHP or other server code** go to FTT's existing WordPress hosting, not v1 (decided 3:35 PM).
 
 ## V6. Launch gates (publish is blocked until all pass)
 | Gate | Rule | Source |
@@ -64,7 +65,7 @@ Every call is scoped to the one advisor behind the connection and written to an 
 | **Every form posts through FC** | Every form must post to FC's endpoint so the lead reaches the advisor (and the FTT marketing backup inbox, set in config). Forms from `create_contact_form` and script-submitted forms that already post to FC pass; **any other form blocks publishing** with the `FORM_NOT_ON_FC` message telling the AI to use `create_contact_form` (V6a) | c15 (resolved); contact forms a v1 must (2:51 PM); forms-through-FC rule (decided 3:08 PM) |
 | **Mobile PageSpeed** | Mobile score **under 70 fails** the launch check (checklist bar, not the script's 50). Run with the same Lighthouse engine against the owner-only preview (public PageSpeed can't reach it), re-checked on live after publish | PageSpeed (resolved, 1:53 PM) |
 | **Lookup caps** | `keyword_research` enforces max 3 calls per build, 1 refresh a month, 30-day cache | c14 (resolved, 1:52 PM) |
-| Bundle validation | Allowlisted static file types only, size caps, `index.html`, no secrets | v1 |
+| **Static only, no server code** | Static allowlist only; PHP, CGI, Python, Ruby, Perl, ASP, JSP, shell, `.htaccess`, server config and executable bits are rejected at upload and re-checked at publish, with `SERVER_CODE_NOT_ALLOWED`; size caps, `index.html`, no secrets (V6b) | Decided 3:35 PM |
 
 ## V6a. Contact forms (v1 must-have; Alex, Dec 7 2026, 2:51 PM PT)
 Alex: "a lot of our sites have contact forms so being able to handle contact forms is a must." **Main path decided (2:54 PM PT, "Yes"):** the MCP's `create_contact_form` tool. **Every form must post through FC (decided 3:08 PM PT); the upload-time rewire backstop is dropped from v1.**
@@ -100,6 +101,22 @@ Alex: "a lot of our sites have contact forms so being able to handle contact for
 
 **The pilot advisor's site passes the form check as-is:** it has no contact form, only a mailto link, a scheduling link and a script-submitted subscribe form that already posts to FC.
 
+## V6b. Static sites only (decided, Alex Dec 7 2026, 3:35 PM PT)
+v1 hosts **static sites only**, and uploads through the MCP **can't include server code**. A site that needs PHP or other server code belongs on **FTT's existing WordPress hosting** (outside the MCP); the advisor contacts FTT. Server-side pieces are replaced by FC equivalents: PHP contact forms → `create_contact_form` (V6a); PHP newsletter signup → the FC signup markup (the existing SES subscribe form embed, `buildFormEmbedFragment`, `server/api/ses-form-markup.js:323`, returned by `get_form_settings`).
+
+**Allowlist (static assets; everything else is rejected):** `.html` `.htm` · `.css` · `.js` `.mjs` (run in the visitor's browser) · `.json` `.xml` `.txt` (data, `sitemap.xml`, `robots.txt`, `llms.txt`) · `.webmanifest` · images `.svg` `.png` `.jpg` `.jpeg` `.gif` `.webp` `.avif` `.ico` · fonts `.woff` `.woff2` `.ttf` `.otf` · documents `.pdf` · media `.mp4` `.webm` `.mp3` `.vtt`.
+
+**Always rejected (named in the error):**
+- Server scripts: `.php` `.php3`–`.php8` `.phtml` `.phar` `.cgi` `.fcgi` `.py` `.rb` `.pl` `.pm` `.asp` `.aspx` `.ashx` `.jsp` `.jspx` `.sh` `.bash`, and binaries `.exe` `.dll` `.so` `.bin`.
+- Server config: `.htaccess` `.htpasswd` `.user.ini` `php.ini` `web.config` `nginx.conf` `httpd.conf`, `.env` files, and anything under `cgi-bin/`.
+- Any file with an **executable bit** set (from the zip's file mode), symlinks, and allowlisted files that contain server code (a `<?php` or `<%` opening tag inside `.html`, for example).
+
+**Where it runs:** at upload (`put_files`, `finalize_upload`). A rejected upload saves no preview version, and the live site is unchanged. The publish job re-checks the stored version before deploying, as a second line of defence. FC Tester uploads one bundle per rejected type, plus an executable-bit file and a `.html` with `<?php`, and expects each to be rejected by name. A clean static bundle must pass.
+
+- **MCP error text** (code `SERVER_CODE_NOT_ALLOWED`): *"Upload rejected: FC hosts static sites only, and this upload has server-side files: contact.php, subscribe.php, .htaccess, cgi-bin/mail.cgi (executable). Nothing was saved and the live site is unchanged. Remove these files and upload again. For a PHP contact form, call create_contact_form and use the markup it returns. For a newsletter signup, call get_form_settings and use the FC signup markup. If the site truly needs server code, it belongs on FTT's WordPress hosting: tell the advisor to contact FTT."*
+- **Advisor-facing text:** *"Your AI tried to upload files that run code on a web server (contact.php, subscribe.php, .htaccess, cgi-bin/mail.cgi). FC hosts simple, static websites only, so this upload wasn't saved and your live site hasn't changed. Your AI can swap the contact form and newsletter signup for FC's versions. If your site really needs server code, contact FTT about our WordPress hosting."*
+- Mock: `v1-website.html?s=server-code`.
+
 ## V7. One unified Restore
 - **One Restore control**, not two buttons (Alex, Dec 7 1:56 PM PT). It detects where the site is hosted and picks the method: **version rollback** for FC-hosted static or builder sites, and a **full Cloudways backup restore** for Cloudways WordPress sites. **Advisors self-serve** (Q35 option A).
 - Static: pick a saved version (or the AI requests one) → the advisor confirms on FC's restore confirm page, which shows that version's preview and its re-run check results → saved as a new version → same gates and publish path → Live updated (Q5).
@@ -114,9 +131,9 @@ Alex: "a lot of our sites have contact forms so being able to handle contact for
 - **No invented compliance copy:** rule text and acknowledgement wording stay PLACEHOLDER.
 
 ## V9. In scope / out of scope (v1)
-**In scope:** the MCP server and tools (V2), contact forms (V6a: `create_contact_form`, the contact form type, alert email, consent-only list add, advisor view; the publish check that every form posts through FC), per-advisor auth (V3), Connect your AI page, upload + validation + versions, owner-only preview (Q4), checker + launch gates (V6), testimonial approval (Q2) with the reviewer page, publish to FTT hosting in Canada with the domain step, Q5 status + cache-busting, the unified Restore (V7), the advisor Website page, Admin › Websites (sites, audit, revoke, lookup caps), and the separate admin-only compliance-mode change.
+**In scope:** static sites only (V6b: allowlist, server-code rejection), the MCP server and tools (V2), contact forms (V6a: `create_contact_form`, the contact form type, alert email, consent-only list add, advisor view; the publish check that every form posts through FC), per-advisor auth (V3), Connect your AI page, upload + validation + versions, owner-only preview (Q4), checker + launch gates (V6), testimonial approval (Q2) with the reviewer page, publish to FTT hosting in Canada with the domain step, Q5 status + cache-busting, the unified Restore (V7), the advisor Website page, Admin › Websites (sites, audit, revoke, lookup caps), and the separate admin-only compliance-mode change.
 
-**Out of scope for v1:** the in-FC builder chat and AI generation (phase 2, below), Directions A and B, FC writing or editing site content, server-side code in uploaded sites, the Cloudways backup engine itself (separate job), support staff starting Log in as, automatic server provisioning, DNS automation beyond the existing helper, domain registration, care and monitoring, billing, real legal wording.
+**Out of scope for v1:** the in-FC builder chat and AI generation (phase 2, below), Directions A and B, marketing's Q4 (layout families), Q5 (redesign after sign-off), Q6 (voice in the builder) and Q11 (stock photo source) (dropped from v1, 3:36 PM), FC writing or editing site content, server-side code (static only, decided 3:35 PM; PHP sites go to FTT's WordPress hosting) in uploaded sites, the Cloudways backup engine itself (separate job), **any server code in uploads** (PHP sites go to FTT's WordPress hosting, decided 3:35 PM), support staff starting Log in as, automatic server provisioning, DNS automation beyond the existing helper, domain registration, care and monitoring, billing, real legal wording.
 
 ## V10. Mapping of the build-process review items (b1–b12, c1–c16)
 Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters for the in-FC builder; "Drop" = moot.
@@ -139,7 +156,7 @@ Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters
 | c2 | Dealer preview link vs owner-only | v1 | Previews stay owner-only; the AI gets screenshots |
 | c3 | Dealer approval vs compliance mode (double approval) | v1 | Same approval routing |
 | c4 | Testimonials-allowed flag | v1 | Gate can reject testimonials when off |
-| c5 | No AI rewrites inside testimonials | Phase 2 | FC doesn't write content in v1; the rule returns with FC's builder |
+| c5 | No AI rewrites inside testimonials | Phase 2 · **decided 3:36 PM** | FC doesn't write content in v1; the rule returns with FC's builder |
 | c6 | Compliance contact admin-only | v1 | Approval emails still go to that contact |
 | c7 | FTT footer credit with UTM | v1 | The white-label gate needs the answer |
 | c8 | "FC logo match" wording | v1 | Still a launch-checklist question |
@@ -152,9 +169,9 @@ Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters
 | c15 | Form backup copy | v1 · **resolved** | Launch gate (V6) |
 | c16 | Who pushes live | v1 | The AI asks, the advisor confirms in FC (**decided 3:05 PM**); a human final yes (b10) is still open |
 
-**Counts:** b1–b12: 9 v1, 3 phase 2, 0 drop. c1–c16: 15 v1 (3 resolved), 1 phase 2, 0 drop. Still open: b1–b12 (as proposals), c1–c12, c16.
+**Counts:** b1–b12: 9 v1, 3 phase 2, 0 drop. c1–c16: 15 v1 (3 resolved), 1 phase 2 (c5, decided 3:36 PM), 0 drop. Still open: b1–b12 (as proposals), c1–c4, c6–c12, c16.
 
-**The other open questions for marketing (A/B):** Q1 is decided (route A). Proposed moot for v1: Q4 layout families, Q5 redesign after sign-off, Q6 voice in the builder, Q11 stock photo source (all about FC's own builder; they return in phase 2). Q3 (existing Divi clients) is mostly answered by the unified Restore keeping WordPress sites on Cloudways; still open. Q2, Q7, Q8, Q9, Q10, Q12 and Q13 stay open.
+**The other questions for marketing (A/B):** Q1 is decided (route A). **Q4 layout families, Q5 redesign after sign-off, Q6 voice in the builder and Q11 stock photo source are dropped from v1** (Alex, Dec 7 3:36 PM PT; they're about FC's own builder and return with phase 2). Q3 (existing Divi clients) is mostly answered by the unified Restore keeping WordPress sites on Cloudways, but is still open. Q2, Q3, Q7, Q8, Q9, Q10, Q12 and Q13 stay open.
 
 ## V11. Estimate (real agent hours: cloud build + FC Tester + fix loop)
 | v1 piece | Cloud build | FC Tester | Fix loop | Total |
@@ -192,6 +209,8 @@ Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters
 | Q5 strip and phone line in the chat | 0.5–1 | 0.5 | 0–0.5 | 1–2 |
 | **Phase 2 total** | **31.5–47** | **8–12.5** | **5.5–10.5** | **45–70** |
 
+**Proposals 3 and 4 decided (Dec 7, 3:35 and 3:36 PM PT):** no change. The static allowlist and server-code rejection were already in the upload-validation line (6–10 h); the denylist, executable-bit check and error texts fit inside it. Proposal 4 only moves items out of v1 that were never estimated. v1 stays **108–172 h**, phase 2 **45–70 h**, both **153–242 h**.
+
 **Proposals 1 and 2 decided (Dec 7, 3:05 and 3:08 PM PT):** v1 goes from **112.5–179.5 h to 108–172 h**. The backstop rewire line (4.5–7.5 h) is gone; the forms-through-FC publish check fits in the `create_contact_form` line, and the confirm page with preview + checks fits in the existing publish and Website-page lines. Contact-form subtotal: 15–24.5 → **10.5–17 h**. Both phases: 157.5–249.5 → **153–242 h**.
 
 **Earlier, contact forms (Dec 7, 2:51 and 2:54 PM PT):** v1 goes from **100.5–160 h to 112.5–179.5 h** (+12–19.5 h). The contact-form work goes from 3–5 h (a form-handler line inside the gates) to a **15–24.5 h subtotal** of new parts only, because the spam checks, rate limits, CORS, recipient sanitizing, Elastic Email sending, blocked stats and markup already exist on main. Of that, the backstop rewire (4.5–7.5 h) is a proposal; without it v1 would be **108–172 h**. Both phases: **157.5–249.5 h** (was 145.5–230 h).
@@ -201,13 +220,11 @@ Proposals unless marked resolved. "v1" = still applies; "Phase 2" = only matters
 **Not counted (proposals waiting on your OK):** v1 add-ons from V10, if accepted: b6 QA 6–9.5, b7 widths 2–3.5, b8 dealer library 9.5–14.5, b9 dealer approval (slim) 5–8, b10 final yes 2.5–4, b11 domain checks 4.5–7.5, b12 other integrations 6–9, b1 brand kit 1.5–2.5 (together 37.5–58.5 h); c4 flag 1.5–2.5, c6 admin-only contact 1.5–2. Also not counted: the Cloudways backup engine (separate job), vendor costs (keyword data), and phase-2 b items.
 
 ## V12. Decisions (Dec 7) and what's waiting
-**Decided today:** re-scope to MCP first (2:34 PM); route A (2:01 / 2:03 PM); c14 lookup caps (1:52 PM); mobile PageSpeed under 70 fails (1:53 PM); unified Restore, advisors self-serve (1:56 PM); the pilot advisor's non-WordPress site is the self-edit pilot (1:58 PM); c13 embeds white-label (1:44 PM) and c15 form backup copy (1:49 PM) kept; **contact forms are a v1 must (2:51 PM)**, with the MCP `create_contact_form` tool as the **main path (2:54 PM, "Yes")** (V6a); **proposal 1 (3:05 PM):** the AI only requests publish or restore, and the advisor confirms with a button on FC's confirm page showing the preview and check results together; **proposal 2 (3:08 PM):** every form must post through FC, any other form blocks publishing, and the upload-time rewire backstop is dropped.
+**Decided today:** re-scope to MCP first (2:34 PM); route A (2:01 / 2:03 PM); c14 lookup caps (1:52 PM); mobile PageSpeed under 70 fails (1:53 PM); unified Restore, advisors self-serve (1:56 PM); the pilot advisor's non-WordPress site is the self-edit pilot (1:58 PM); c13 embeds white-label (1:44 PM) and c15 form backup copy (1:49 PM) kept; **contact forms are a v1 must (2:51 PM)**, with the MCP `create_contact_form` tool as the **main path (2:54 PM, "Yes")** (V6a); **proposal 1 (3:05 PM):** the AI only requests publish or restore, and the advisor confirms with a button on FC's confirm page showing the preview and check results together; **proposal 2 (3:08 PM):** every form must post through FC, any other form blocks publishing, and the upload-time rewire backstop is dropped; **proposal 3 (3:35 PM):** static sites only, no server code in uploads, PHP sites go to FTT's WordPress hosting (V6b); **proposal 4 (3:36 PM):** marketing's Q4, Q5, Q6 and Q11 dropped from v1, c5 to phase 2.
 
-**Needs your OK (new with v1):**
-- **Proposal 3:** static bundles only in v1 (no PHP), so the pilot advisor's server-side bits move to FC equivalents.
-- **Proposal 4:** proposed moot A/B questions (Q4, Q5, Q6, Q11) and c5 moving to phase 2.
+**Needs your OK:** no proposals open. Proposal 1 (3:05 PM), proposal 2 (3:08 PM), proposal 3 (3:35 PM, static only, V6b) and proposal 4 (3:36 PM, Q4/Q5/Q6/Q11 dropped from v1, c5 to phase 2) are all decided.
 
-**Still waiting on Alex (from before):** (a) the Q4 preview isolation requirements and the Q2 testimonial approval flow; (b) whether Software developer checks the Red Oak `campaignVersion` attestation gap read-only. Still open: b1–b12, c1–c12, c16 and the other A/B questions.
+**Still waiting on Alex (from before):** (a) the Q4 preview isolation requirements and the Q2 testimonial approval flow; (b) whether Software developer checks the Red Oak `campaignVersion` attestation gap read-only. Still open: b1–b12 (awaiting approval), c1–c4, c6–c12, c16, and marketing's Q2, Q3, Q7, Q8, Q9, Q10, Q12, Q13.
 
 ---
 
