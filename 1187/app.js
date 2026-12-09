@@ -10,10 +10,13 @@
     phase: 'form', ptab: 'excel', zsel: 0, menu: false, filters: false, toast: '', confirm: null, largeN: 0 };
   // list view's own filters (what the page shows before the dialog opens)
   var L = { status: '', tagIds: ['t1', 't2'], match: 'any' };
+  if (OPT === 'a') S.status = 'subscribed';
   if (state === 'all') S.match = 'all';
+  if (state === 'allstatus') S.status = 'all';
   if (state === 'zip') { S.format = 'zip'; S.tagIds = ['t1', 't2', 't3']; S.ptab = 'zip'; }
   if (state === 'empty') { S.status = 'bounced'; S.tagIds = ['t5', 't6']; S.match = 'all'; }
   if (state === 'large') { S.phase = 'large'; S.largeN = 12480; }
+  if (state === 'cap') { S.phase = 'cap'; S.largeN = 63200; }
   if (state === 'ready') { S.phase = 'ready'; S.largeN = 12480; }
   if (state === 'error') S.phase = 'error';
   if (state === 'closed') S.open = false;
@@ -80,9 +83,11 @@
 
   // ---------- shared controls ----------
   function statusSeg() {
-    var opts = [['all', 'All statuses']].concat(F.STATUSES.map(function (s) { return [s, F.STATUS_LABEL[s]]; }));
+    var opts = OPT === 'a'
+      ? F.STATUSES.map(function (s) { return [s, s === 'subscribed' ? 'Subscribed (default)' : F.STATUS_LABEL[s]]; }).concat([['all', 'All statuses']])
+      : [['all', 'All statuses']].concat(F.STATUSES.map(function (s) { return [s, F.STATUS_LABEL[s]]; }));
     return '<div class="seg">' + opts.map(function (o) { return '<button data-status="' + o[0] + '" class="' + (S.status === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="hint">' + (S.status === 'all' ? '<b>All statuses</b> exports subscribed, unsubscribed, pending and bounced. The STATUS column shows which. <span class="new">new</span><div class="note" style="margin:6px 0 0">Includes people who unsubscribed or bounced. Don’t email them from another tool. <b>[PLACEHOLDER: compliance wording to confirm]</b></div>' : 'Only ' + F.STATUS_LABEL[S.status].toLowerCase() + ' contacts. Pick All statuses to include everyone.') + '</div>';
+      '<div class="hint">' + (S.status === 'all' ? '<b>All statuses</b> exports subscribed, unsubscribed, pending and bounced. The STATUS column shows which. <span class="new">new</span>' : (S.status === 'subscribed' ? 'Only subscribed contacts (default). Pick <b>All statuses</b> to also include unsubscribed, pending and bounced.' : 'Only ' + F.STATUS_LABEL[S.status].toLowerCase() + ' contacts. Pick All statuses to include everyone.')) + '</div>';
   }
   function tagPicker() {
     var h = '<div class="seg">' + F.TAGS.map(function (t) { var on = S.tagIds.indexOf(t.id) >= 0; return '<button data-tag="' + t.id + '" class="' + (on ? 'on' : '') + '">' + (on ? '<span class="ck">✓</span>' : '') + esc(t.name) + '</button>'; }).join('') + '</div>';
@@ -136,13 +141,13 @@
     if (!rows.length) return lead + '<div class="xl"><div class="empty muted small">No rows.</div></div>';
     if (S.ptab === 'raw') {
       var lines = F.csvLines(rows).map(function (l) { return esc(l).replace(/&quot;/g, '<span class="q">"</span>'); });
-      return lead + '<div class="raw">' + lines.join('\n') + '</div><div class="hint">UTF-8 with BOM, CRLF line ends. Quotes appear only around a field that has a comma or quote, and Excel hides them.</div>';
+      return lead + '<div class="raw">' + lines.join('\n') + '</div><div class="hint">UTF-8 with BOM, CRLF line ends. Quotes appear only around a field that has a comma or quote, and Excel hides them. Formula guard: <span class="mono">\'=SUM(1+1)</span>.</div>';
     }
     var hd = F.HEAD.map(function (x) { return '<th' + (x === 'TAGS' || x === 'STATUS' ? ' class="hl"' : '') + '>' + x + '</th>'; }).join('');
     var bd = rows.map(function (c) {
-      return '<tr>' + [c.email, c.first, c.last, c.phone, c.city, F.tagsCell(c.tags), c.status, c.created].map(function (v, i) { return '<td' + (i === 5 || i === 6 ? ' class="hl"' : '') + '>' + esc(v) + '</td>'; }).join('') + '</tr>';
+      return '<tr>' + [c.email, c.first, c.last, c.phone, c.city, F.tagsCell(c.tags), c.status, c.created].map(function (v, i) { var g = F.guard(v); return '<td' + (i === 5 || i === 6 ? ' class="hl"' : g !== String(v) ? ' class="hl" title="Formula guard: leading \' added"' : '') + '>' + esc(g) + '</td>'; }).join('') + '</tr>';
     }).join('');
-    return lead + '<div class="xl"><table><thead><tr>' + hd + '</tr></thead><tbody>' + bd + '</tbody></table></div><div class="hint">TAGS reads <b>Newsletter, Retirees</b> with no stray quotes. Today it shows <span class="mono">"Newsletter","Retirees"</span>.</div>';
+    return lead + '<div class="xl"><table><thead><tr>' + hd + '</tr></thead><tbody>' + bd + '</tbody></table></div><div class="hint">TAGS reads <b>Newsletter, Retirees</b> with no stray quotes. Today it shows <span class="mono">"Newsletter","Retirees"</span>. Cells starting with = + - @ get a leading <span class="mono">\'</span> so Excel won’t run them as formulas (phone numbers are left alone).</div>';
   }
   function exportLabel() {
     if (zipMode()) return 'Download .zip (' + zipFiles().length + ' files)';
@@ -157,6 +162,8 @@
     var c = cnt();
     if (S.phase === 'working') return '<div style="padding:30px 0;text-align:center"><span class="spin" style="width:22px;height:22px;color:#1976d2"></span><div style="margin-top:10px">Building ' + (zipMode() ? 'the .zip' : 'your CSV') + '…</div></div>';
     if (S.phase === 'done') return '<div class="okbox">✓ Downloaded <b class="mono" style="font-weight:500">' + (zipMode() ? zipName() : fileName()) + '</b>' + (zipMode() ? ' with ' + zipFiles().length + ' files.' : ', ' + F.fmt(c.total) + ' contacts.') + '<div class="small" style="margin-top:6px">This mock downloads the sample rows only, so you can open it in Excel and check the TAGS column.</div></div>';
+    if (S.phase === 'large' && OPT === 'a') return '<div class="sec" style="text-align:center;padding:18px 0"><span class="spin" style="width:22px;height:22px;color:#1976d2"></span><div style="font-weight:500;margin-top:10px">Building ' + F.fmt(S.largeN) + ' contacts…</div><div class="small muted" style="margin-top:4px">Big exports can take up to a minute. Keep this window open; the file downloads when it’s ready.</div></div>';
+    if (S.phase === 'cap') return '<div class="note" style="font-size:13.5px"><b>That’s ' + F.fmt(S.largeN) + ' contacts, more than the 50,000 one export can hold.</b><div style="margin-top:6px">Pick a status, a list or fewer tags to make it smaller. Nothing was exported.</div></div>';
     if (S.phase === 'large') return '<div class="sec"><div style="font-weight:500">Preparing ' + F.fmt(S.largeN) + ' contacts…</div><div class="bar"><i style="width:46%"></i></div><div class="small muted">46% · about 1 minute left</div></div><div class="info">Big exports (over 10,000 contacts) are built in the background. You can close this window. When it’s ready we’ll email a download link to <b>' + F.ADVISOR.email + '</b>. The link works for 7 days and only for you.</div>';
     if (S.phase === 'ready') return '<div class="okbox"><b style="font-weight:500">Your export is ready.</b><div style="margin:10px 0"><button class="btn p" data-act="dl">Download ' + (zipMode() ? zipName() : fileName()) + '</button> <span class="small">2.4 MB · ' + F.fmt(S.largeN) + ' contacts</span></div><div class="small">We also emailed this link to ' + F.ADVISOR.email + '. It works for 7 days.</div></div>' +
       '<div class="note" style="margin-top:12px"><b>Email you get:</b> Subject “Your contacts export is ready”. “Your export of ' + F.fmt(S.largeN) + ' contacts (all statuses) is ready. Download it here: [Download CSV]. The link expires Dec 16, 2026.” Sent to your sign-in email only.</div>';
@@ -166,6 +173,8 @@
   function phaseFooter() {
     if (S.phase === 'working') return '<span></span><div class="r"><button class="btn" disabled>Cancel</button></div>';
     if (S.phase === 'done' || S.phase === 'ready') return '<span></span><div class="r"><button class="btn p" data-act="close">Done</button></div>';
+    if (S.phase === 'large' && OPT === 'a') return '<span></span><div class="r"><button class="btn" disabled>Cancel</button></div>';
+    if (S.phase === 'cap') return '<span></span><div class="r"><button class="btn" data-act="close">Close</button><button class="btn p" data-act="back2form">Change filters</button></div>';
     if (S.phase === 'large') return '<span class="small muted">You can keep working while it builds.</span><div class="r"><button class="btn" data-act="close">Close, email me</button></div>';
     if (S.phase === 'error') return '<span></span><div class="r"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="retry">Try again</button></div>';
     return null;
@@ -229,7 +238,6 @@
       var c = cnt();
       body = (zipMode() ? '' : '') + countBox() + (cnt().total || zipMode() ? '' : emptyMsg()) +
         '<div class="small muted" style="margin:-6px 0 12px">' + (everyone ? 'Everyone, all statuses, any tag or none.' : 'From your list filters: ' + esc(statusLabel(L.status)) + ' · ' + esc(tagsPhrase(L)) + '. <a href="#" data-act="editfilters">Change filters</a>') + '</div>' +
-        (cf().status === 'all' ? '<div class="note">Includes people who unsubscribed or bounced. Don’t email them from another tool. <b>[PLACEHOLDER: compliance wording to confirm]</b></div>' : '') +
         (zipMode() && L.tagIds.length > 1 ? '<div class="info">A contact with two of these tags is in <b>both</b> files. ' + F.fmt(F.multiTag(cf())) + ' contacts appear in more than one file. Any/All doesn’t apply here.</div>' : '') +
         ((cnt().total || zipMode()) ? preview() : '');
     }
@@ -288,6 +296,7 @@
     if (a === 'editfilters') { S.open = false; S.confirm = null; S.filters = true; }
     if (a === 'cleartags') { S.tagIds = []; if (S.format === 'zip') S.format = 'one'; }
     if (a === 'next') S.step = 2;
+    if (a === 'back2form') { S.phase = 'form'; S.largeN = 0; }
     if (a === 'back') S.step = 1;
     if (a === 'retry') { S.phase = 'working'; setTimeout(function () { S.phase = 'done'; doDownload(); render(); }, 1100); }
     if (a === 'dl') doDownload();

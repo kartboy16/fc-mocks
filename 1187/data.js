@@ -38,7 +38,8 @@ window.FC = (function () {
     { email: 'robin.tester@example.com', first: 'Robin', last: 'Tester', phone: '604-555-0188', city: 'Burnaby', tags: ['t3'], status: 'bounced', created: '2026-07-09 13:22:51' },
     { email: 'taylor.client@example.ca', first: 'Taylor', last: 'Client', phone: '', city: 'Nanaimo', tags: ['t1', 't4'], status: 'subscribed', created: '2026-09-18 10:01:12' },
     { email: 'morgan.example@example.com', first: 'Morgan', last: 'O"Example', phone: '', city: 'Langley', tags: ['t2', 't5'], status: 'subscribed', created: '2026-02-27 15:45:33' },
-    { email: 'jordan.sample@example.com', first: 'Jordan', last: 'Sample', phone: '604-555-0122', city: 'Richmond', tags: [], status: 'subscribed', created: '2026-10-30 12:00:00' }
+    { email: 'jordan.sample@example.com', first: 'Jordan', last: 'Sample', phone: '+1 604-555-0122', city: 'Richmond', tags: ['t1'], status: 'subscribed', created: '2026-10-30 12:00:00' },
+    { email: 'formula.test@example.com', first: '=SUM(1+1)', last: 'Tester', phone: '', city: '@Vancouver', tags: ['t1', 't2'], status: 'subscribed', created: '2026-11-02 14:10:00' }
   ];
 
   function tagName(id) { var t = TAGS.filter(function (x) { return x.id === id; })[0]; return t ? t.name : id; }
@@ -69,8 +70,15 @@ window.FC = (function () {
   }
 
   // ---- CSV rules from the build contract ----
-  function cell(v) {
+  // Formula guard (decided Dec 9): a cell starting with = + - @ tab or CR gets a leading ' so Excel won't run it.
+  // Plain numbers and phone numbers (+1 604-555-0100, -12.5) are left alone.
+  function guard(v) {
     var s = v == null ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d\s().-]+$/.test(s)) return "'" + s;
+    return s;
+  }
+  function cell(v) {
+    var s = guard(v);
     if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
     return s;
   }
@@ -91,6 +99,6 @@ window.FC = (function () {
   return {
     TODAY: TODAY, ADVISOR: ADVISOR, TAGS: TAGS, LISTS: LISTS, STATUSES: STATUSES, STATUS_LABEL: STATUS_LABEL, SAMPLE: SAMPLE,
     tagName: tagName, fmt: fmt, count: count, multiTag: multiTag, sampleRows: sampleRows, csvLines: csvLines,
-    tagsCell: tagsCell, cell: cell, HEAD: HEAD, slug: slug
+    tagsCell: tagsCell, cell: cell, guard: guard, HEAD: HEAD, slug: slug
   };
 })();
