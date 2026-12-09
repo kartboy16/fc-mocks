@@ -1,0 +1,264 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1187 build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a}table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left}th{background:#f3f7fc}code{background:#f3f6fa;padding:1px 5px;border-radius:4px;font-size:13px}pre{background:#1f2a37;color:#e3e8ee;padding:10px 12px;border-radius:6px;overflow:auto}pre code{background:none;color:inherit}a{color:#2b7de9}</style></head><body><p><a href="./">← #1187 mocks</a> · <a href="build-contract.md">.md</a></p><h1>#1187 Contacts export by tag: build contract</h1>
+<p><strong>Status:</strong> mock published at https://kartboy16.github.io/fc-mocks/1187/. Not agent-ready. Waiting for Alex or marketing to pick a direction (A, B or C). FC Designer recommends <strong>A</strong>.</p>
+<p><strong>Issue:</strong> <a href="https://github.com/kartboy16/content-library/issues/1187">#1187</a>. Builds on #1030 / #1042 (export follows list filters) and #589. <strong>Track:</strong> basic enhancement, PR to <code>staging</code>, FC Tester gate, then main per the Oct 31 2026 rule. Suggested label <strong>risk:low</strong> (read-only export, no sends, no data changes).</p>
+<h2>1. Problem in one line</h2>
+<p>Advisors (and admins acting as an advisor) need to export their contacts by tag as a CSV that Excel opens cleanly, including every status when they ask for it, with Any/All tag matching and an option for one CSV per tag in a zip.</p>
+<h2>2. Who and where</h2>
+<ul>
+<li><strong>Who:</strong> every advisor on FTT Mail, plus admins in "Log in as" for that advisor (sees only that advisor's contacts; <code>assertAdvisorOrAdmin</code> stays).</li>
+<li><strong>Where:</strong> Email campaigns › Contacts › <strong>Subscribers</strong> tab, the existing <strong>Export</strong> button in the toolbar (<code>SESContacts.jsx</code>).</li>
+<li>Desktop first; works at 390 px (dialog goes full screen).</li>
+</ul>
+<h2>3. What exists today vs what's new</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Today (staging, read via gh api)</th>
+<th>New in #1187</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entry</td>
+<td><strong>Export</strong> button downloads at once, no dialog (<code>handleExportCSV</code>)</td>
+<td>A/B: opens an Export dialog. C: Export becomes a split menu + short confirm</td>
+</tr>
+<tr>
+<td>Filters sent</td>
+<td><code>listId</code>, <code>searchQuery</code>, <code>status</code>, <code>tagIds</code> (#1030)</td>
+<td>adds <code>status: 'all'</code> and <code>tagMatch: 'any' \| 'all'</code></td>
+</tr>
+<tr>
+<td>Status</td>
+<td><code>buildSesContactsQuery</code>: no status ⇒ <code>subscribed</code> (Alex, Nov 26). The list's blank option is labelled <strong>"All statuses"</strong> but means subscribed</td>
+<td>Export accepts <code>status: 'all'</code> ⇒ <code>allStatuses: true</code> (subscribed, unsubscribed, pending, bounced). List filter's blank option relabelled <strong>"Subscribed (default)"</strong> so the label stops lying. C also adds a real "All statuses" option to the list filter</td>
+</tr>
+<tr>
+<td>Tag match</td>
+<td><code>tags: { $in: tagIds }</code> (Any)</td>
+<td><code>tagMatch: 'all'</code> ⇒ <code>tags: { $all: tagIds }</code>. Any stays the default</td>
+</tr>
+<tr>
+<td>STATUS column</td>
+<td>exists (<code>STATUS</code>, raw value)</td>
+<td>unchanged; now filled with all four values when All statuses</td>
+</tr>
+<tr>
+<td>TAGS column</td>
+<td>each name wrapped in quotes, joined with <code>,</code>, then escaped again ⇒ the cell is <code>"""Newsletter"",""Retirees"""</code>, Excel shows <code>"Newsletter","Retirees"</code></td>
+<td>plain <code>Newsletter, Retirees</code> (rules in section 6)</td>
+</tr>
+<tr>
+<td>Encoding</td>
+<td>no BOM, <code>\n</code> line ends, <code>text/csv;charset=utf-8</code> blob</td>
+<td>UTF-8 BOM + CRLF, so Excel on Windows reads accents and line ends right</td>
+</tr>
+<tr>
+<td>File name</td>
+<td><code>contacts-export-YYYY-MM-DD.csv</code></td>
+<td>unchanged for one file; zip naming in section 7</td>
+</tr>
+<tr>
+<td>Per-tag zip</td>
+<td>none</td>
+<td>new; no zip library in package.json today (add <code>fflate</code>, ~8 KB, or a small store-only zip helper; the mock uses a 40-line store-only writer)</td>
+</tr>
+<tr>
+<td>Count</td>
+<td><code>ses.getContactsCount</code> uses the same query helper</td>
+<td>same helper with the two new params; dialog shows a live count and per-status breakdown</td>
+</tr>
+<tr>
+<td>Batching</td>
+<td><code>fetchSesContactsForExport</code>, 500 per batch, sorted <code>createdAt,_id</code></td>
+<td>unchanged (bounded queries, no loading every user)</td>
+</tr>
+<tr>
+<td>Re-import</td>
+<td><code>parseTagsValue</code> takes quoted tags, else splits on <code>, ; \|</code></td>
+<td>unchanged: the new plain TAGS round-trips through Import CSV</td>
+</tr>
+</tbody>
+</table>
+<h2>4. Directions</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Direction</th>
+<th>Good at</th>
+<th>Weak at</th>
+<th>Estimate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A (recommended)</strong></td>
+<td>One dialog: left "Who to export" (list, status chips incl. All statuses, tag chips, Any/All); right "File" (one CSV / one per tag) and "What you'll get" (live count + breakdown, Excel/raw preview or zip contents)</td>
+<td>Everything on one screen, count and preview always visible, list view semantics untouched</td>
+<td>Wider dialog (stacks on phone)</td>
+<td><strong>3.5–5.5 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>Two-step wizard: 1 Contacts (filters + count) → 2 File (format + preview)</td>
+<td>Calm, one decision per step</td>
+<td>Extra click; preview hidden until step 2</td>
+<td>4–6 h</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Export split menu (This view / One CSV per tag / Everyone) + short confirm with preview; list Filters gain a real All statuses and Any/All</td>
+<td>Export always equals what the list shows; no duplicated filter UI</td>
+<td>Changes list filter, count and header behaviour (more regression surface, revisits the Nov 26 default)</td>
+<td>4–6.5 h</td>
+</tr>
+</tbody>
+</table>
+<p>Hours are real agent time: cloud build + FC Tester + fix loop. See section 11.</p>
+<h2>5. Screens and states (all directions)</h2>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>What shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Entry</td>
+<td>Subscribers list with filter chips; Export button. Dialog starts from the list's filters (blank list status ⇒ dialog status <strong>All statuses</strong>, see open question 1).</td>
+</tr>
+<tr>
+<td>Default</td>
+<td>Live count, e.g. <strong>2,217 contacts</strong> · 1,742 subscribed · 241 unsubscribed · 140 pending · 94 bounced. Preview tab "In Excel" (default) or "Raw CSV".</td>
+</tr>
+<tr>
+<td>All statuses picked</td>
+<td>Hint: "All statuses exports subscribed, unsubscribed, pending and bounced. The STATUS column shows which." plus a yellow note "Includes people who unsubscribed or bounced. Don't email them from another tool. <strong>[PLACEHOLDER: compliance wording to confirm]</strong>".</td>
+</tr>
+<tr>
+<td>Several tags</td>
+<td>"Contacts with ◉ Any of these tags (default) ○ All of these tags". Count updates live.</td>
+</tr>
+<tr>
+<td>One CSV per tag</td>
+<td>Count shows "3 files · Newsletter 1,636 · Retirees 945 · Webinar 2026 657". Zip contents list (click a file to preview it). Info: "A contact with two of these tags is in <strong>both</strong> files. 677 contacts appear in more than one file." Any/All is greyed: "Doesn't apply to one file per tag: each file has everyone with that tag." Option disabled with "Pick at least one tag first." when no tag is picked.</td>
+</tr>
+<tr>
+<td>Empty</td>
+<td>Count turns amber "0 contacts". "No contacts match. Bounced contacts with all of Sample Tag, Test Tag. Try All statuses or Any of these tags." Export disabled. For zip, files with 0 rows are still listed as "0 rows" and skipped from the zip; Download is disabled only when every file is 0.</td>
+</tr>
+<tr>
+<td>Building (≤ 10,000 rows)</td>
+<td>Spinner "Building your CSV…" then green "Downloaded contacts-export-2026-12-09.csv, 2,217 contacts." Done.</td>
+</tr>
+<tr>
+<td>Large: preparing (&gt; 10,000 rows)</td>
+<td>"Preparing 12,480 contacts…" progress bar, "You can close this window. When it's ready we'll email a download link to jane.advisor@example.com. The link works for 7 days and only for you." Button "Close, email me". <strong>Add-on, see section 10.</strong></td>
+</tr>
+<tr>
+<td>Large: ready</td>
+<td>"Your export is ready. [Download contacts-export-2026-12-09.csv] 2.4 MB · 12,480 contacts. We also emailed this link…" Email: subject "Your contacts export is ready", one link, expires in 7 days.</td>
+</tr>
+<tr>
+<td>Error</td>
+<td>Red "Couldn't build the export. The server didn't answer in time. No file was made and nothing changed in your contacts. Ref: EXPORT_TIMEOUT · <time PT>". Cancel / Try again.</td>
+</tr>
+<tr>
+<td>Phone 390</td>
+<td>Dialog full screen; A's two columns stack (Who → File → What you'll get); sticky footer with Cancel / Export. C's menu becomes a bottom sheet. Preview table scrolls sideways.</td>
+</tr>
+</tbody>
+</table>
+<h2>6. CSV columns and quoting rules</h2>
+<p><strong>Columns:</strong> keep today's full Mailchimp-style header list and order (<code>Email Address</code> … <code>TAGS</code> … <code>STATUS</code>, <code>CREATED_AT</code>, then custom fields). The mock preview shows 8 of them. No column added or removed. <code>STATUS</code> holds the raw value: <code>subscribed</code>, <code>unsubscribed</code>, <code>pending</code>, <code>bounced</code>.</p>
+<p><strong>Rules (one <code>toCsvCell</code> helper for every field):</strong>
+1. <strong>TAGS value:</strong> tag names resolved from ids, sorted as stored, joined with <code>", "</code> (comma + space): <code>Newsletter, Retirees</code>. No quotes added around each name (drop today's <code>.map(name =&gt; \</code>"${name}"`)<code>).
+2. **Quote only when needed:** wrap a field in double quotes only if it contains</code>,<code></code>"<code>CR or LF. So a single tag (</code>Retirees<code>) has no quotes at all, and two tags become</code>"Newsletter, Retirees"<code>in the raw file, which Excel and Sheets show as</code>Newsletter, Retirees<code>.
+3. **Embedded quotes:** double them inside a quoted field (</code>O"Example<code>⇒</code>"O""Example"<code>). Never quote twice (today's bug is double escaping).
+4. **Encoding:** prefix the file with a UTF-8 BOM (</code>\uFEFF<code>) so Excel on Windows shows accents; use CRLF line ends; keep</code>text/csv;charset=utf-8<code>.
+5. **Formula safety (proposed):** if a cell starts with</code>=<code>,</code>+<code>,</code>-<code>or</code>@<code>, prefix a</code>'<code>so Excel doesn't run it. Ask Alex (open question 4); not in the issue.
+6. **Tag names containing a comma** (allowed today by</code>ses.createTag`) stay as-is inside the quoted field; they'll split on re-import. Open question 5.</p>
+<p>Raw sample:</p>
+<pre><code>Email Address,First Name,Last Name,Phone,City,TAGS,STATUS,CREATED_AT
+pat.example@example.com,Pat,Example,604-555-0101,Vancouver,&quot;Newsletter, Retirees&quot;,subscribed,2026-03-14 09:12:40
+lee.sample@example.ca,Lee,Sample,250-555-0144,Kelowna,Retirees,unsubscribed,2025-11-20 11:05:19
+chris.demo@example.com,Chris,&quot;Demo, Jr.&quot;,,Surrey,&quot;Newsletter, Retirees, Prospects&quot;,pending,2026-12-01 08:30:00
+morgan.example@example.com,Morgan,&quot;O&quot;&quot;Example&quot;,,Langley,&quot;Retirees, Sample Tag&quot;,subscribed,2026-02-27 15:45:33
+</code></pre>
+<h2>7. File naming</h2>
+<ul>
+<li>One file: <code>contacts-export-2026-12-09.csv</code> (unchanged). Date = advisor's local date (America/Vancouver default).</li>
+<li>Zip: <code>contacts-by-tag-2026-12-09.zip</code>.</li>
+<li>Each file in the zip: <code>&lt;tag-slug&gt;_2026-12-09.csv</code>, e.g. <code>newsletter_2026-12-09.csv</code>, <code>webinar-2026_2026-12-09.csv</code>.</li>
+<li>Slug: NFKD, strip accents, lower case, any run of non <code>a-z0-9</code> ⇒ <code>-</code>, trim dashes, max 60 chars, empty ⇒ <code>tag</code>; on a clash add <code>-2</code>, <code>-3</code>. (The issue's example <code>contacts-Test-Tag-2026-12-09.csv</code> is the same idea; this keeps names short and lower case. Open question 6.)</li>
+<li><strong>Overlap:</strong> a contact with two picked tags appears in <strong>both</strong> files (default yes). Each file still honours the list, search and status filters. Any/All doesn't apply to per-tag files.</li>
+</ul>
+<h2>8. Server and client changes (for Software developer)</h2>
+<ul>
+<li><code>buildSesContactsQuery</code>: accept <code>status === 'all'</code> ⇒ skip the status clause; accept <code>tagMatch</code> (<code>'any'</code> default ⇒ <code>$in</code>, <code>'all'</code> ⇒ <code>$all</code>). Keep blank status ⇒ subscribed for the list (Nov 26 decision) unless open question 1 changes it.</li>
+<li><code>ses.exportContactsCSV</code>: add <code>tagMatch</code> and <code>perTag: Boolean</code> to the <code>Match.ObjectIncluding</code> check (old payloads still pass). <code>perTag</code> returns <code>{ files: [{ tag, filename, csv, count }] }</code>, one bounded query per tag (cap picked tags at 20).</li>
+<li><code>ses.getContactsCount</code> (or a small <code>ses.getExportCounts</code>): same params; returns <code>{ total, byStatus }</code> (A/B dialog) and per-tag counts for zip. One aggregation, not N finds.</li>
+<li>Client: Export dialog (A) built from existing MUI parts (Dialog, ToggleButtonGroup/Chip, RadioGroup, Tabs, Table). Zip on the client with <code>fflate</code>. Download keeps <code>downloadCSV</code>, now with the BOM.</li>
+<li>List filter: relabel the blank status option to "Subscribed (default)" (copy-only). C only: add an "All statuses" option and the Any/All radios to the list popover and send them to the list publication and count.</li>
+</ul>
+<h2>9. Scope</h2>
+<p><strong>In:</strong> dialog or menu per the picked direction; status=all; Any/All; TAGS fix; BOM + CRLF; per-tag zip; live count; empty, building, done and error states; phone layout; Mocha tests for status=all, any vs all, TAGS formatting (incl. comma and quote in names) and per-tag zip contents; admin "Log in as" scoping test.
+<strong>Out:</strong> the large-export email link (add-on, section 10, unless Alex wants it now); choosing columns; scheduled or recurring exports; exporting Lists or Tags tabs; Mailchimp-side exports; changing import; any send.</p>
+<h2>10. Large exports (add-on)</h2>
+<p>Up to 10,000 rows: direct download as today (batched 500). Over 10,000: background job writes the CSV/zip to a private S3 object (aws-sdk is already a dependency), shows progress, and emails the advisor a signed link valid 7 days; a nightly cleanup removes expired files. <strong>+2.5–4 h</strong> on any direction. Recommend shipping without it first: no advisor in the issue is near 10,000 contacts.</p>
+<h2>11. Estimate (real agent time)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Cloud build</th>
+<th>FC Tester</th>
+<th>Fix loop</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A (recommended)</strong></td>
+<td>2–3 h</td>
+<td>0.75–1 h</td>
+<td>0.75–1.5 h</td>
+<td><strong>3.5–5.5 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>2.5–3.5 h</td>
+<td>0.75–1 h</td>
+<td>0.75–1.5 h</td>
+<td>4–6 h</td>
+</tr>
+<tr>
+<td>C</td>
+<td>2.5–4 h</td>
+<td>1–1.25 h</td>
+<td>0.5–1.25 h</td>
+<td>4–6.5 h</td>
+</tr>
+<tr>
+<td>Large-export email link (add-on)</td>
+<td>1.5–2.5 h</td>
+<td>0.5–0.75 h</td>
+<td>0.5–0.75 h</td>
+<td>+2.5–4 h</td>
+</tr>
+</tbody>
+</table>
+<p>FC Tester: staging test advisor only, no sends; checks counts vs list for Any and All, opens the CSV in Sheets (TAGS plain, STATUS for all four), unzips the per-tag zip and checks overlap rows, and Log in as scoping.</p>
+<h2>12. Open questions</h2>
+<ol>
+<li>With the list on its default (subscribed), should the export dialog start on <strong>All statuses</strong> (issue wording, what the mock does) or on <strong>Subscribed</strong> with All one click away? Unsubscribed contacts in a file is a compliance risk; the note copy is a placeholder.</li>
+<li>Should the list's own status filter also get a real "All statuses" option (C does this), or only the export?</li>
+<li>Ship the large-export email link now or later?</li>
+<li>Add formula-injection protection (<code>'</code> prefix for cells starting with <code>= + - @</code>)?</li>
+<li>Tag names with commas: leave as-is, or block commas in new tag names?</li>
+<li>Zip file names: <code>newsletter_2026-12-09.csv</code> (mock) or the issue's <code>contacts-Newsletter-2026-12-09.csv</code>?</li>
+</ol>
+<p>Fixtures are generic only (Jane Advisor, Your Firm Name, example.com; tags Newsletter, Retirees, Webinar 2026, Prospects, Sample Tag, Test Tag).</p></body></html>
