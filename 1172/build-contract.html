@@ -1,0 +1,214 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1172 build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#1e2a4a}table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left}th{background:#f3f7fc}code{background:#f3f6fa;padding:1px 5px;border-radius:4px;font-size:13px}a{color:#2b7de9}</style></head><body><p><a href="./">← #1172 mocks</a></p><h1>#1172 Admin "Needs attention" list: build contract</h1>
+<p><strong>Status:</strong> mock published at https://kartboy16.github.io/fc-mocks/1172/. Not agent-ready. Waiting for Alex or marketing to pick a direction (A, B or C). FC Designer recommends <strong>A</strong>.</p>
+<p><strong>Issue:</strong> <a href="https://github.com/kartboy16/content-library/issues/1172">#1172</a> (queue hardening umbrella). Related: <a href="https://github.com/kartboy16/content-library/issues/1170">#1170</a> and staging PR <a href="https://github.com/kartboy16/content-library/pull/1171">#1171</a> (Mailchimp backoff), #1126 (SES force-resend block), #1104 (once-per-campaign error log).</p>
+<p><strong>Track:</strong> staging first, then the FC Tester gate, then a main PR opened by ftt-dev-bot. The Retry action touches sending flows, so treat the PR as <strong>risk:high</strong> (Alex merges). Backend sub-issues ship before this UI, as #1172 says.</p>
+<h2>1. Problem in one line</h2>
+<p>When a queue item fails or gets stuck, admins can't see it or retry it without a prod database check. This page lists every failed or stuck item across four queues, oldest and most urgent first, with a safe Retry button and a link to the item.</p>
+<h2>2. Who and where</h2>
+<ul>
+<li><strong>Who:</strong> FC admins only (server-side admin check on the publication and the method). Not advisors, not "Log in as" support sessions.</li>
+<li><strong>Where:</strong> a new admin nav item <strong>Needs attention</strong> with a red count badge (hidden at 0). Desktop first. Phone works (see section 9).</li>
+</ul>
+<h2>3. Directions</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Direction</th>
+<th>Good at</th>
+<th>Weak at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A (recommended)</strong></td>
+<td>One table, filter chips by source and status, search, bulk retry, row expands to details and retry history</td>
+<td>One place to look, sorts across queues, cheapest, new queues slot in as one more chip</td>
+<td>Columns are generic, so source-specific fields live in a "Last error · next step" column and the expand row</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Grouped by source, collapsible sections with counts and the queue-health state from the stuck-queue checker (sub-issue 2)</td>
+<td>Columns fit each source (stage, progress, tries); health per queue at a glance</td>
+<td>Longer page, no cross-queue sort, depends on the checker for the health pill</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Triage inbox: list left, detail right with the last error log and full retry history</td>
+<td>Best for digging into one item</td>
+<td>Most build, one item at a time, phone needs a list/detail switch</td>
+</tr>
+</tbody>
+</table>
+<h2>4. Screens and states (all options)</h2>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>What shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>List</td>
+<td>Items sorted by status (Needs manual action, Stuck, Retrying automatically), then oldest first. Live (reactive), "Live · checked 10:40 PM PT".</td>
+</tr>
+<tr>
+<td>Loading</td>
+<td>Skeleton rows (B also skeleton counts).</td>
+</tr>
+<tr>
+<td>Error loading</td>
+<td>Red banner "Couldn't load the list. The server didn't answer in time. Nothing was retried or changed." + <strong>Try again</strong>.</td>
+</tr>
+<tr>
+<td>All clear (empty)</td>
+<td>"All clear. Nothing has failed or is stuck in Mailchimp campaigns, scheduled emails, social posts or website publishes." + checked time. Nav badge hidden.</td>
+</tr>
+<tr>
+<td>No filter match (A, C)</td>
+<td>"No items match these filters. Show all".</td>
+</tr>
+<tr>
+<td>Retry in progress</td>
+<td>Button "Retrying…" with spinner, disabled. Status chip "Retrying…". Note "Sent the retry. Waiting for the queue to pick it up…".</td>
+</tr>
+<tr>
+<td>Retry succeeded</td>
+<td>Green "Done. Mailchimp draft created at 10:41 PM PT. This row leaves the list." The row drops out on the next live update. History gets "Pat Admin · Retry: done".</td>
+</tr>
+<tr>
+<td>Retry failed again</td>
+<td>Red "Failed again at 10:41 PM PT: <error>" + the next automatic step (for example "Next automatic retry in 2 min (10:43 PM PT)"). Button becomes "Retry again".</td>
+</tr>
+<tr>
+<td>No retry left / needs manual action</td>
+<td>Red "Needs manual action" chip, "No retries left" or "Not retrying", a <strong>What to do</strong> line, and a "Retry after fix" button.</td>
+</tr>
+<tr>
+<td>Not safe to retry</td>
+<td>Retry disabled with the reason, for example an SES send with no per-recipient record: "Retry is off: FC can't tell who already got this email."</td>
+</tr>
+<tr>
+<td>Bulk confirm (A only)</td>
+<td>Dialog "Retry 3 items?" listing each item, "Items that are already running are skipped, and nothing is sent twice." Cancel / Retry 3 items. Max 25 per bulk. Items that can't be retried can't be ticked. Desktop only.</td>
+</tr>
+</tbody>
+</table>
+<h2>5. Which items appear (inclusion rules)</h2>
+<p>Thresholds follow the stuck-queue checker in #1172 sub-issue 2 (warn level), so the page and the Slack alert agree.
+| Source | Shows when |
+|---|---|
+| Mailchimp campaign | Pipeline fail count ≥ 1 and the campaign isn't finished, or marked permanently failed (the permanent path is the #1170 follow-up). Open question: start at 1 fail or 2. |
+| Scheduled email (SES) | Status failed; or sending with the heartbeat/lease older than the lease (sub-issue 6); or scheduled time passed by 10+ min and not started. |
+| Social post | Terminal failed (reclaim cap hit, sub-issue 7); or processing for 10+ min; or pending and overdue by 15+ min. |
+| Website publish | Failed or blocked-waiting (sub-issue 3); or processing for 10+ min; or pending and overdue by 15+ min. |</p>
+<p>Queries stay capped: one capped query per source (limit 200 total, projection of the fields below only, maxTimeMS), never a full scan.</p>
+<h2>6. Columns and data fields per source</h2>
+<p>Common to every row: source, item title, advisor name (no email on this page), status, last error (raw text, truncated at 300 chars, full in details), age (since first failure or since it became stuck), Retry, link to the item.</p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Extra fields</th>
+<th>Where from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mailchimp</td>
+<td>Stage (shortcodes, post-links, template-upload, draft-create, approval-email, compliance-email), fails in a row, current backoff, next retry time, post URL set or missing, template uploaded time</td>
+<td><code>pipelineFailCount</code>, <code>pipelineRetryAt</code>, <code>pipelineLastErrorAt</code> and the last error from #1171; stage from the existing pipeline stage field</td>
+</tr>
+<tr>
+<td>Scheduled email</td>
+<td>Scheduled time, recipients sent of total, last heartbeat, whether resume is safe</td>
+<td>Sub-issue 6 heartbeat and per-recipient record</td>
+</tr>
+<tr>
+<td>Social</td>
+<td>Network, scheduled time, tries or reclaims "1 of 3", processing since, media type</td>
+<td>Sub-issue 7 <code>reclaimCount</code> and lease</td>
+</tr>
+<tr>
+<td>Website</td>
+<td>Site domain, tries "1 of 3", processing since, published URL, how many campaigns or emails wait on it</td>
+<td>Sub-issue 3 lease, attempts and dependents</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Backoff values used in the mock:</strong> Mailchimp 2 · 4 · 8 · 16 min, then a 30 min cap, from staging PR #1171. Website reclaim after 15 min and max 3 tries, and social reclaim cap of 3, are from the #1172 sub-issue text (proposed, not built). The SES lease length isn't in the issues, so the mock shows "lease expired" with no number. The mock doesn't invent any other values.</p>
+<h2>7. Retry behaviour (the POST)</h2>
+<ul>
+<li>A button, never a GET link. It calls one admin-only Meteor method (or POST endpoint), for example <code>queue.retryItem({ source, itemId })</code>.</li>
+<li><strong>Idempotent.</strong> The server does one atomic <code>findOneAndUpdate</code> guarded on: the item still exists, is still in a retryable state, and isn't claimed or running. A second click, a second admin or a bulk overlap gets <code>already-running</code> back and nothing is queued twice.</li>
+<li><strong>Disabled while running.</strong> The button shows "Retrying…" from click until the method returns, and stays disabled while the item is claimed.</li>
+<li><strong>Shows the result.</strong> Method returns <code>{ state: 'queued' | 'already-running' | 'not-retryable' | 'not-found', message }</code>. Then the live row updates to Done (row leaves the list) or Failed again (new error + next automatic step).</li>
+<li><strong>Per source:</strong></li>
+<li>Mailchimp: reuse <code>mailchimp.retryCampaignUpload</code> (it clears the backoff in #1171). Confirm it covers every stage, not just template-upload.</li>
+<li>Scheduled email: <strong>resume only</strong>, skipping recipients already sent (sub-issue 6). If there's no per-recipient record, return <code>not-retryable</code> and keep the #1126 force-resend block. Never re-mail anyone.</li>
+<li>Social: back to pending with the reclaim counter reset, keep the lease (sub-issue 7).</li>
+<li>Website: back to pending with attempts reset. Skip if a published URL is already recorded (sub-issue 3).</li>
+<li>Every retry writes a history line (admin id, time, result) on the item. No advisor email or Slack message from the button itself.</li>
+<li>Bulk (A): same method per item, sequentially on the server, max 25.</li>
+</ul>
+<h2>8. Copy</h2>
+<ul>
+<li>Page title: <strong>Needs attention</strong>. Subtitle: "Queue items that failed or are stuck, across Mailchimp campaigns, scheduled emails, social posts and website publishes. Most urgent first."</li>
+<li>Status chips: <strong>Needs manual action</strong> (red), <strong>Stuck</strong> (orange), <strong>Retrying automatically</strong> (amber), <strong>Retrying…</strong> (blue), <strong>Done</strong> (green).</li>
+<li>Buttons: <strong>Retry</strong>, <strong>Retry after fix</strong> (manual items), <strong>Resume send</strong> (SES), <strong>Retry again</strong> (after a fail), <strong>Open campaign / Open scheduled email / Open post ↗</strong>.</li>
+<li>What-to-do lines are per error type, for example "Ask the advisor to reconnect LinkedIn, then retry." No compliance or legal copy is involved.</li>
+</ul>
+<h2>9. Desktop vs phone</h2>
+<ul>
+<li><strong>Desktop (1280):</strong> full table or panes as mocked.</li>
+<li><strong>Phone (390):</strong> rows become cards (title, advisor · age, status, error, next step, Retry, link). No bulk on phone. B sections stack. C shows the list, tapping an item opens the detail full screen with "‹ All items". Filter chips scroll sideways.</li>
+</ul>
+<h2>10. In scope / out of scope</h2>
+<p><strong>In scope:</strong> admin nav item and badge, the list for the four sources, filters/search (A), sections (B) or panes (C), the Retry method with the per-source paths above, history lines, all states in section 4.
+<strong>Out of scope:</strong> the backend sub-issues themselves (backoff, leases, caps, checker), Slack alerts, advisor-facing messages, dismiss or mark-handled, editing items from this page, deferred approval/compliance emails, Send to multiple advisors and import jobs (could be added later as more chips or sections), CSV export.</p>
+<h2>11. Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Cloud build</th>
+<th>FC Tester</th>
+<th>Fix loop</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A (recommended)</strong></td>
+<td>2.5–3.5 h</td>
+<td>1–1.5 h</td>
+<td>1–2 h</td>
+<td><strong>4.5–7 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>3–4 h</td>
+<td>1–1.5 h</td>
+<td>1–2 h</td>
+<td>5–7.5 h</td>
+</tr>
+<tr>
+<td>C</td>
+<td>4–5.5 h</td>
+<td>1.5–2 h</td>
+<td>1.5–2.5 h</td>
+<td>7–10 h</td>
+</tr>
+</tbody>
+</table>
+<p>This covers the publication, the retry method, the admin page and the tests (one always-failing item plus healthy items, double-click idempotency, SES not-safe case). It doesn't include the backend sub-issues. If the UI ships before sub-issues 3, 6 and 7, those sources show their rows with Retry disabled ("Retry arrives with the queue fix") and Mailchimp retry works first.</p>
+<h2>12. Open questions</h2>
+<ol>
+<li>Which direction: A, B or C?</li>
+<li>Mailchimp rows: show from the first failure, or from the second?</li>
+<li>After an admin retry fails, does the Mailchimp backoff restart at 2 min (mock assumes yes, as #1171 clears it)?</li>
+<li>Until the #1170 non-retryable follow-up lands, a "403 API access disabled" campaign shows as "Retrying automatically" every 30 min, not "Needs manual action". OK?</li>
+<li>Keep bulk retry (A), or leave it out because sending flows are risk:high?</li>
+<li>Is a later "Mark handled" action wanted for manual items?</li>
+</ol></body></html>

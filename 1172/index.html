@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1172 Admin "Needs attention" list</title>
+<style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:920px;margin:24px auto;padding:0 16px;color:#1e2a4a}
+a{color:#2b7de9}li{margin:12px 0}h1{font-size:24px}h2{font-size:18px;margin:22px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+</style></head><body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1172">#1172</a> · related <a href="https://github.com/kartboy16/content-library/issues/1170">#1170</a>, <a href="https://github.com/kartboy16/content-library/pull/1171">#1171</a>, #1126</p>
+<h1>#1172 Admin “Needs attention” list for failed or stuck queue items</h1>
+<p>One admin page that shows every failed or stuck item across Mailchimp campaigns, scheduled emails (SES), social posts and website publishes, with the advisor, age, last error, the next automatic retry, a safe Retry button and a link to the item.</p>
+<p class="r"><b>Recommend A.</b> One table, most urgent first, with filter chips by source and status. It's one place to look, it sorts across every queue, new queues slot in as one more chip, and it's the cheapest build (about 4.5–7 agent hours). Each row expands to show details and retry history, so you get most of C's depth without the extra pane.</p>
+<div class="note"><b>About the numbers.</b> Mailchimp backoff (2 · 4 · 8 · 16 min, then 30 min cap) comes from staging PR #1171. Website “3 tries, reclaim after 15 min” and social “3 reclaims” come from the #1172 sub-issue text and aren't built yet. The non-retryable Mailchimp stop is marked as proposed (#1170 follow-up). Retry is simulated in your browser; nothing is sent. Fixtures are generic (Jane Advisor, John Advisor, Your Firm Name, example-advisor.ca).</div>
+<ul>
+<li><a href="a-unified-table.html"><b>A. One table with filter chips (recommended)</b></a><br><span class="sub">Source chips (Mailchimp, Scheduled email, Social, Website) and status chips (Needs manual action, Stuck, Retrying automatically), search, tick rows for bulk retry with a confirm dialog, rows expand to details and history.</span><br>
+ <a href="a-unified-table.html">list</a> · <a href="a-unified-table.html?state=loading">loading</a> · <a href="a-unified-table.html?state=empty">all clear</a> · <a href="a-unified-table.html?state=error">error loading</a> · <a href="a-unified-table.html?state=retrying">retry in progress</a> · <a href="a-unified-table.html?state=ok">retry succeeded</a> · <a href="a-unified-table.html?state=failagain">retry failed again</a> · <a href="a-unified-table.html?state=manual">no retry left</a> · <a href="a-unified-table.html?state=bulk">bulk retry confirm</a> · <a href="a-unified-table.html?phone=1">phone</a></li>
+<li><a href="b-grouped-by-source.html"><b>B. Grouped by source</b></a><br><span class="sub">Four collapsible sections with counts and a queue-health pill from the stuck-queue checker. Columns fit each source: Mailchimp stage and next retry, SES progress, social tries, website site and tries.</span><br>
+ <a href="b-grouped-by-source.html">list</a> · <a href="b-grouped-by-source.html?state=loading">loading</a> · <a href="b-grouped-by-source.html?state=empty">all clear</a> · <a href="b-grouped-by-source.html?state=error">error loading</a> · <a href="b-grouped-by-source.html?state=retrying">retry in progress</a> · <a href="b-grouped-by-source.html?state=ok">retry succeeded</a> · <a href="b-grouped-by-source.html?state=failagain">retry failed again</a> · <a href="b-grouped-by-source.html?state=manual">no retry left</a> · <a href="b-grouped-by-source.html?phone=1">phone</a></li>
+<li><a href="c-triage-inbox.html"><b>C. Triage inbox</b></a><br><span class="sub">List on the left, detail on the right with what to do, the details, the last error log and the full retry history. On a phone, tapping an item opens the detail full screen.</span><br>
+ <a href="c-triage-inbox.html">list</a> · <a href="c-triage-inbox.html?state=loading">loading</a> · <a href="c-triage-inbox.html?state=empty">all clear</a> · <a href="c-triage-inbox.html?state=error">error loading</a> · <a href="c-triage-inbox.html?state=retrying">retry in progress</a> · <a href="c-triage-inbox.html?state=ok">retry succeeded</a> · <a href="c-triage-inbox.html?state=failagain">retry failed again</a> · <a href="c-triage-inbox.html?state=manual">no retry left</a> · <a href="c-triage-inbox.html?phone=1">phone list</a> · <a href="c-triage-inbox.html?phone=1&state=manual&d=1">phone detail</a></li>
+<li><a href="build-contract.html"><b>Build contract</b></a> (<a href="build-contract.md">.md</a>): screens, states, inclusion rules, fields per source, Retry POST behaviour, copy, scope, phone notes, estimate.</li>
+</ul>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table><tr><th>Option</th><th>Total</th></tr><tr><td><b>A (recommended)</b></td><td><b>4.5–7 h</b></td></tr><tr><td>B</td><td>5–7.5 h</td></tr><tr><td>C</td><td>7–10 h</td></tr></table>
+<p class="sub">UI, publication, retry method and tests only. The backend queue fixes (#1172 sub-issues 3, 6, 7) are separate; until they land, those rows show Retry disabled.</p>
+<h2>Open questions</h2>
+<ol><li>Which direction: A, B or C?</li><li>Mailchimp rows: show from the first failure or the second?</li><li>After an admin retry fails, does the Mailchimp backoff restart at 2 min?</li><li>Until the #1170 non-retryable follow-up lands, a “403 API access disabled” campaign keeps retrying every 30 min instead of showing “Needs manual action”. OK?</li><li>Keep bulk retry, or leave it out because sending flows are risk:high?</li><li>Is a “Mark handled” action wanted later for manual items?</li></ol>
+</body></html>
