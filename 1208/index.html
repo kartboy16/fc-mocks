@@ -16,49 +16,44 @@ table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px so
 <p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1208">#1208</a> · related #1172, #1176, #1190</p>
 <h1>#1208 Show Publishing, Stuck and Failed news page posts in Scheduled / Published, with an owner-only Retry</h1>
 <p><b>The problem in one sentence:</b> a news page post stuck in "processing" is invisible in the Content Library, and a failed one just says "Website · scheduled", so the advisor can't see what's wrong or fix it.</p>
-<p class="r"><b>Recommend A.</b> It fixes the bug where the advisor already looks (the post's own card), needs no new screen, and is the cheapest and fastest build (about 2–3.5 agent hours for the UI). The same labels and Retry button carry over if you later want B's panel on top. C is the most complete but needs a drawer and attempt history.</p>
-<div class="note"><b>What's real, what's simulated.</b> Labels, colors and layout follow the live library cards and chips (orange scheduled, green published, red failed). Retry is simulated in your browser; nothing is published. Use the dark bar on each page to switch <b>owner / non-owner</b>, force Retry to work or fail, and see empty, loading and error. Stuck = publishing for 15 minutes or more (proposed). All error text is <b>PLACEHOLDER</b>. Fixtures are generic (Jane Advisor, Your Firm Name, example.com). The server side (publish <i>processing</i> rows, <i>retryQueueItem</i>) is a separate PR, see the contract.</div>
+<p class="r"><b>Chosen: A</b> (Alex, Dec 9, 5:57 PM PT). A plus the <a href="build-contract.html">build contract</a> is the spec for Software developer. The defaults below are decisions Alex can still change. B and C are kept for reference only.</p>
+<div class="note"><b>What's real, what's simulated.</b> Labels, colors and layout follow the live library cards and chips (orange scheduled, green published, red failed). Retry is simulated in your browser; nothing is published. Use the dark bar on each page to switch <b>owner / non-owner</b>, force Retry to work or fail, and see empty, loading and error. Stuck = publishing for 15 minutes or more (decided). All error text is <b>PLACEHOLDER</b>. Fixtures are generic (Jane Advisor, Your Firm Name, example.com). The server side (publish <i>processing</i> rows, <i>retryQueueItem</i>) is a separate PR, see the contract.</div>
 
 <div class="opt rec"><a href="a-inline-status.html"><img src="thumbs/a.png" alt="Direction A screenshot"></a><div class="tx">
-<h3><a href="a-inline-status.html">A. Status on the row + inline Retry</a> <span class="pill" style="color:#1b5e20;border-color:#a5d6a7;background:#e8f5e9">recommended</span></h3>
+<h3><a href="a-inline-status.html">A. Status on the row + inline Retry</a> <span class="pill" style="color:#fff;border-color:#2e7d32;background:#2e7d32">Chosen</span></h3>
 <p>The chip tells the truth (<i>publishing</i>, <i>stuck</i>, <i>failed</i>). A one-line strip under the card gives the plain reason, a Details link and the Retry button. The Scheduled count gets a small red "⚠ n". No new screens.</p>
-<div class="links"><a href="a-inline-status.html">Scheduled</a> · <a href="a-inline-status.html?tab=published">Published</a> · <a href="a-inline-status.html?viewer=member">non-owner</a> · <a href="a-inline-status.html?state=empty">empty</a> · <a href="a-inline-status.html?state=loading">loading</a> · <a href="a-inline-status.html?state=error">error</a> · <a href="a-inline-status.html?outcome=fail">Retry always fails</a> · <a href="a-inline-status.html?phone=1">phone</a></div></div></div>
+<div class="links"><a href="a-inline-status.html">Scheduled</a> · <a href="a-inline-status.html?tab=published">Published</a> · <a href="a-inline-status.html?viewer=member">non-owner</a> · <a href="a-inline-status.html?state=empty">empty</a> · <a href="a-inline-status.html?state=loading">loading</a> · <a href="a-inline-status.html?state=error">error</a> · <a href="a-inline-status.html?viewer=admin">admin (raw reason)</a> · <a href="a-inline-status.html?outcome=fail">Retry always fails</a> · <a href="a-inline-status.html?phone=1">phone</a></div></div></div>
 
-<div class="opt"><a href="b-needs-attention.html"><img src="thumbs/b.png" alt="Direction B screenshot"></a><div class="tx">
-<h3><a href="b-needs-attention.html">B. "Needs attention" panel pinned on top of Scheduled</a></h3>
+<div class="opt" style="opacity:.75"><a href="b-needs-attention.html"><img src="thumbs/b.png" alt="Direction B screenshot"></a><div class="tx">
+<h3><a href="b-needs-attention.html">B. "Needs attention" panel pinned on top of Scheduled</a> <span class="pill" style="color:#5b6b80;border-color:#cfd8e3;background:#f3f6fa">Not chosen</span></h3>
 <p>Failed and stuck posts are pulled into a red panel above the list so they can't get lost in a long Scheduled tab. Healthy rows stay below. Published shows a slim pointer when something needs attention.</p>
 <div class="links"><a href="b-needs-attention.html">Scheduled</a> · <a href="b-needs-attention.html?tab=published">Published (pointer)</a> · <a href="b-needs-attention.html?viewer=member">non-owner</a> · <a href="b-needs-attention.html?state=empty">empty</a> · <a href="b-needs-attention.html?outcome=fail">Retry always fails</a> · <a href="b-needs-attention.html?phone=1">phone</a></div></div></div>
 
-<div class="opt"><a href="c-detail-drawer.html?open=r2"><img src="thumbs/c.png" alt="Direction C screenshot"></a><div class="tx">
-<h3><a href="c-detail-drawer.html">C. Per-channel chips + details drawer</a></h3>
+<div class="opt" style="opacity:.75"><a href="c-detail-drawer.html?open=r2"><img src="thumbs/c.png" alt="Direction C screenshot"></a><div class="tx">
+<h3><a href="c-detail-drawer.html">C. Per-channel chips + details drawer</a> <span class="pill" style="color:#5b6b80;border-color:#cfd8e3;background:#f3f6fa">Not chosen</span></h3>
 <p>Cards only show chips (News page, Social, Email). Clicking a failed, stuck or publishing chip opens a drawer: status by channel, what went wrong, history, and Retry. Best when a post has several channels, but a bigger build.</p>
 <div class="links"><a href="c-detail-drawer.html">Scheduled</a> · <a href="c-detail-drawer.html?open=r2">drawer (failed)</a> · <a href="c-detail-drawer.html?open=r1">drawer (stuck 33 days)</a> · <a href="c-detail-drawer.html?open=r2&amp;viewer=member">drawer, non-owner</a> · <a href="c-detail-drawer.html?tab=published">Published</a> · <a href="c-detail-drawer.html?phone=1&amp;open=r2">phone drawer</a></div></div></div>
 
-<h2>Statuses (same labels in all three)</h2>
+<h2>Statuses in A</h2>
 <table><tr><th>Label</th><th>When</th><th>Tab</th><th>Retry</th></tr>
-<tr><td>News page · scheduled</td><td>waiting for its time</td><td>Scheduled</td><td>no</td></tr>
+<tr><td>Website · scheduled <span class="sub">(unchanged)</span></td><td>waiting for its time</td><td>Scheduled</td><td>no</td></tr>
 <tr><td>News page · publishing…</td><td>working, under 15 min</td><td>Scheduled</td><td>no</td></tr>
 <tr><td>News page · stuck</td><td>working for 15 min or more with no result</td><td>Scheduled</td><td>owner</td></tr>
 <tr><td>News page · failed</td><td>gave up after its automatic tries</td><td>Scheduled</td><td>owner</td></tr>
 <tr><td>retrying… / retry queued</td><td>after Retry is clicked</td><td>Scheduled</td><td>disabled</td></tr>
-<tr><td>News page · published</td><td>retry worked, or the post was already live</td><td>moves to Published</td><td>no</td></tr></table>
+<tr><td>Website · published <span class="sub">(unchanged)</span></td><td>retry worked, or the post was already live</td><td>moves to Published</td><td>no</td></tr></table>
 <p class="sub">Retry first checks the news page: if the post is already live it is marked published, never posted twice.</p>
 
 <p><a href="build-contract.html"><b>Build contract</b></a> (<a href="build-contract.md">.md</a>): screens, states, which tab each state lives in, owner-only rule, copy, scope, mobile notes, idempotent retry, estimate.</p>
 
-<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
-<table><tr><th>Option</th><th>UI</th><th>Server piece (separate PR)</th><th>Total</th></tr>
-<tr><td><b>A (recommended)</b></td><td>2–3.5 h</td><td>2–3.5 h</td><td><b>4–7 h</b></td></tr>
-<tr><td>B</td><td>3–4.5 h</td><td>2–3.5 h</td><td>5–8 h</td></tr>
-<tr><td>C</td><td>4–6 h</td><td>2.5–4 h</td><td>6.5–10 h</td></tr></table>
+<h2>Estimate for A (real agent time: cloud build + FC Tester + fix loop)</h2><table><tr><th>Part</th><th>Hours</th></tr><tr><td>UI (A as mocked, incl. admin-only raw reason)</td><td>2–3.5 h</td></tr><tr><td>Server PR (risk:high, separate; incl. admin-only raw reason field)</td><td>2.25–4 h</td></tr><tr><td><b>Total</b></td><td><b>4.25–7.5 h</b></td></tr></table><p class="sub">Was 4–7 h. +0.25–0.5 h because the raw technical reason must reach admins only (role-filtered field in the publication, plus a test). B (5–8 h) and C (6.5–10 h) were the estimates at the time; not chosen.</p><p class="note"><b>Server PR waits.</b> The risk:high server PR (publish processing rows, <i>retryQueueItem</i>, scheduledAt stamp) starts only after Alex says <b>"go on #1208 server"</b> on the issue.</p>
 
-<h2>Open questions</h2>
-<ol><li>Which direction: A, B or C?</li>
-<li>Stuck after 15 minutes OK, or longer?</li>
-<li>Rename the whole website chip family to "News page · …", or only the new states?</li>
-<li>Who is a "non-owner" on this screen today? Retry shown disabled with a hint (as mocked), or hidden?</li>
-<li>Show the raw technical reason to advisors under Details, or friendly text only?</li>
-<li>Confirm dialog only for posts stuck over 24 h (as mocked), every retry, or never?</li>
-<li>Bulk "Retry all" later, or one at a time?</li></ol>
-<p class="sub"><b>Not agent-ready.</b> Waiting for Alex or marketing to pick a direction.</p>
+<h2>Decisions (defaults, Dec 9; Alex can still change any of them)</h2>
+<ol><li>Stuck = publishing for 15 minutes or more.</li>
+<li>Only the new states get "News page · …" (publishing, stuck, failed, retrying, retry queued). Existing website chips keep their wording ("Website · scheduled", "Website · published", "Website · draft").</li>
+<li>Non-owners see Retry greyed out with a hint.</li>
+<li>Details shows friendly text to advisors. The raw technical reason is shown to admins only.</li>
+<li>Confirm dialog only when a post has been stuck over 24 hours.</li>
+<li>"Retry all" comes later and is out of scope.</li></ol>
+<p class="sub"><b>Not agent-ready.</b> The agent-ready label stays Alex's call.</p>
 </body></html>

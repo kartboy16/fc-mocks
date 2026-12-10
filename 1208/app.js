@@ -2,7 +2,7 @@
 const D=window.FC1208, opt=document.body.dataset.opt; // a | b | c
 const q=new URLSearchParams(location.search);
 const rows=JSON.parse(JSON.stringify(D.rows)).map(r=>Object.assign({tries:0},r));
-const S={tab:q.get('tab')==='published'?'published':(q.get('tab')==='all'?'all':'scheduled'),viewer:q.get('viewer')==='member'?'member':'owner',
+const S={tab:q.get('tab')==='published'?'published':(q.get('tab')==='all'?'all':'scheduled'),viewer:['member','admin'].includes(q.get('viewer'))?q.get('viewer'):'owner',
   outcome:q.get('outcome')||'row',load:q.get('state')||'ok',drawer:q.get('open')||null,confirm:null,toast:null,open:{},phone:q.get('phone')==='1'};
 if(q.get('state')==='empty'){rows.forEach(r=>{if(r.status!=='published')r.hidden=true;});}
 if(S.load==='emptypub'){rows.forEach(r=>{if(r.status==='published')r.hidden=true;});S.tab='published';}
@@ -27,8 +27,8 @@ function st(r){ // effective website state
 }
 function chipHtml(r,asBtn){
   const s=st(r);
-  const m={scheduled:['c-sched','globe','News page · scheduled'],publishing:['c-run','spin','News page · publishing…'],queued:['c-run','spin','News page · retry queued'],retrying:['c-run','spin','News page · retrying…'],
-    stuck:['c-stuck','warn','News page · stuck'],failed:['c-fail','err','News page · failed'],live:['c-live','globe','News page · published']}[s];
+  const m={scheduled:['c-sched','globe','Website · scheduled'],publishing:['c-run','spin','News page · publishing…'],queued:['c-run','spin','News page · retry queued'],retrying:['c-run','spin','News page · retrying…'],
+    stuck:['c-stuck','warn','News page · stuck'],failed:['c-fail','err','News page · failed'],live:['c-live','globe','Website · published']}[s];
   const icon=m[1]==='spin'?'<span class="spin" style="width:10px;height:10px;border-width:2px"></span>':IC[m[1]];
   const tip=s==='stuck'?'Publishing for '+ago(r.ageMin)+', no result. '+(opt==='c'?'Click for details':'')
     :s==='failed'?'Could not publish. '+(r.err?r.err.plain:''):s==='publishing'?'Publishing now (started '+r.since+')':s==='scheduled'?r.sub:s==='live'?r.sub:'';
@@ -48,14 +48,18 @@ function retryBtn(r,cls){
   const s=st(r);
   if(s==='retrying')return `<button class="btn sm ${cls||''}" disabled><span class="spin"></span>Retrying…</button>`;
   if(s==='queued')return `<button class="btn sm" disabled><span class="spin"></span>Publishing…</button>`;
-  if(S.viewer!=='owner')return `<button class="btn sm dis" aria-disabled="true" title="${esc(D.copy.nonOwner)}" data-act="noop">Retry</button>`;
+  if(S.viewer==='member')return `<button class="btn sm dis" aria-disabled="true" title="${esc(D.copy.nonOwner)}" data-act="noop">Retry</button>`;
   return `<button class="btn sm ${cls||''}" data-act="retry" data-id="${r.id}">↻ Retry</button>`;
 }
-function hintNonOwner(r){return (S.viewer!=='owner'&&isAttn(r))?`<div class="hint" style="margin-top:2px">${esc(D.copy.nonOwner)}</div>`:'';}
+function hintNonOwner(r){return (S.viewer==='member'&&isAttn(r))?`<div class="hint" style="margin-top:2px">${esc(D.copy.nonOwner)}</div>`:'';}
 function resBox(r){
   if(!r.res)return'';
   const k=r.res.kind;
   return `<div class="stline ${k==='bad'?'fail':'ok'}" role="status"><span class="msg"><b>${k==='bad'?'Retry did not work.':(k==='adopt'?'Already live.':'Published.')}</b> ${esc(r.res.text)}${k==='bad'?'<span class="ex">PLACEHOLDER</span>':''}</span>${k==='bad'?'':''}</div>`;
+}
+function detailHtml(r,style){
+  if(S.viewer==='admin')return `<div class="tech" ${style||''}><span class="ex" style="margin:0 6px 0 0">Admins only</span>${esc(r.err.tech)} <span class="ex">PLACEHOLDER</span></div>`;
+  return `<div class="tech friendly" ${style||''}>${esc(r.err.more||'')} <span class="ex">PLACEHOLDER</span></div>`;
 }
 /* ---- A: inline status line ---- */
 function statusLineA(r){
@@ -66,7 +70,7 @@ function statusLineA(r){
   if(s==='stuck'||s==='failed'){
     const open=r.det;
     return `<div class="stline ${s==='stuck'?'stuck':'fail'}"><span class="msg"><b>${badres(r)?'Retry did not work. ':''}${s==='stuck'?'Stuck':'Failed'}${s==='stuck'?' · publishing for '+ago(r.ageMin):''}.</b> ${esc(r.err.plain)} <button class="lnk" data-act="det" data-id="${r.id}">${open?'Hide details':'Details'}</button>
-      ${r.attempts>1&&s==='failed'?'':''}${hintNonOwner(r)}</span>${retryBtn(r)}${open?`<div class="tech">${esc(r.err.tech)} <span class="ex">PLACEHOLDER</span></div>`:''}</div>`;
+      ${r.attempts>1&&s==='failed'?'':''}${hintNonOwner(r)}</span>${retryBtn(r)}${open?detailHtml(r):''}</div>`;
   }
   return'';
 }
@@ -81,7 +85,7 @@ function card(r,mode){
   if(showA)extra=statusLineA(r);
   if(opt==='b'&&okres(r))extra=resBox(r);
   if(opt==='c'&&okres(r))extra=resBox(r);
-  if(opt==='c'&&isAttn(r)&&!okres(r))extra=`<div class="hint" style="margin-top:6px"><button class="lnk" data-act="drawer" data-id="${r.id}">See what happened${S.viewer==='owner'?' and retry':''}</button></div>`;
+  if(opt==='c'&&isAttn(r)&&!okres(r))extra=`<div class="hint" style="margin-top:6px"><button class="lnk" data-act="drawer" data-id="${r.id}">See what happened${S.viewer!=='member'?' and retry':''}</button></div>`;
   return `<div class="card post ${cls}" id="card-${r.id}"><div class="thumb" style="background:linear-gradient(135deg,${r.col[0]},${r.col[1]})">${r.g}</div>
    <div class="pbody"><div class="psub">${esc(r.sub)}</div><div class="ptop"><h3>${esc(r.title)}</h3><button class="actbtn">☰ Actions</button></div>
    <p class="pex">${esc(r.ex)}</p><div class="pbtns"><button class="prevbtn">Preview</button></div>
@@ -92,7 +96,7 @@ function attnPanel(list){
   if(!list.length)return'';
   return `<div class="attnbox" id="attn"><div class="attnhead"><span style="color:#d32f2f;display:inline-flex;width:18px">${IC.err}</span><b>Needs attention · ${list.filter(isAttn).length} news page post${list.filter(isAttn).length>1?'s':''}</b><span class="sp"></span><span class="hint">${esc(D.copy.retryHelp)}</span></div>
    ${list.map(r=>{const s=st(r);return `<div class="arow"><div class="t"><b>${esc(r.title)}</b><span>${esc(r.sub)}</span>${okres(r)?resBox(r):`<div class="hint" style="margin-top:3px;color:#8a1c1c">${badres(r)?'<b>Retry did not work.</b> ':''}${esc(r.err.plain)} <button class="lnk" data-act="det" data-id="${r.id}">${r.det?'Hide':'Details'}</button></div>`}
-      ${r.det&&!okres(r)?`<div class="tech" style="color:#5a1515;background:#fdf6f6">${esc(r.err.tech)} <span class="ex">PLACEHOLDER</span></div>`:''}</div>
+      ${r.det&&!okres(r)?detailHtml(r,'style="background:#fdf6f6"'):''}</div>
       <div class="ch">${chipHtml(r)}</div><div class="acts">${okres(r)?'':retryBtn(r)}${okres(r)?'':hintNonOwner(r)}</div></div>`;}).join('')}</div>`;
 }
 /* ---- C: drawer ---- */
@@ -107,11 +111,11 @@ function drawerHtml(r){
   if(r.res)tl.push(`<li class="${r.res.kind==='bad'?'bad':'ok'}">${r.res.kind==='bad'?'Retry failed':(r.res.kind==='adopt'?'Found already live. Marked published':'Published')}<span>Just now</span></li>`);
   const soc=r.soc?`<div class="chrow"><span class="nm">Social</span><span class="chip ${/waiting/.test(r.soc)?'c-wait':'c-soc'}">${IC.share}${esc(r.soc.replace('Social · ',''))}</span><span class="d">${/waiting/.test(r.soc)?'Goes out after the news page post is live.':''}</span></div>`:'';
   const em=r.em?`<div class="chrow"><span class="nm">Email</span><span class="chip c-em">${IC.mail}${esc(r.em.replace('Email · ',''))}</span><span class="d">Not affected. Sends on its own schedule.</span></div>`:'';
-  const dis=S.viewer!=='owner';
+  const dis=S.viewer==='member';
   return `<div class="scrim" data-act="close"></div><aside class="drawer" role="dialog" aria-label="Publishing details"><div class="dhead"><h2>${esc(r.title)}</h2><button class="xb" data-act="close" aria-label="Close">×</button></div>
   <div class="dbody"><div class="dsec"><h4>Status by channel</h4>
     <div class="chrow"><span class="nm">News page</span>${chipHtml(r)}<span class="d">${esc((r.err&&isAttn(r)?r.err.plain:s==='publishing'?'Publishing now.':''))}</span></div>${soc}${em}</div>
-   ${r.err&&isAttn(r)?`<div class="dsec"><h4>What went wrong <span class="ex">PLACEHOLDER</span></h4><div class="tech" style="margin-top:0;background:#fdf6f6">${esc(r.err.tech)}</div></div>`:''}
+   ${r.err&&isAttn(r)?`<div class="dsec"><h4>What went wrong</h4>${detailHtml(r,'style="margin-top:0;background:#fdf6f6"')}</div>`:''}
    ${r.res?`<div class="dsec">${resBox(r)}</div>`:''}
    <div class="dsec"><h4>History</h4><ul class="tl">${tl.join('')}</ul></div>
    <div class="dsec"><h4>Details</h4><div class="kv"><div><span>Channel</span><b>News page</b></div><div><span>Tries so far</span><b>${r.attempts} automatic${r.tries?' · '+r.tries+' manual':''}</b></div></div></div></div>
@@ -164,7 +168,7 @@ function fit(){ // keep drawer / dialog inside the visible part of a tall stage
 }
 function toast(t){S.toast=t;render();clearTimeout(toast.t);toast.t=setTimeout(()=>{S.toast=null;render();},3600);}
 function startRetry(id){
-  const r=rows.find(x=>x.id===id);if(!r||S.viewer!=='owner')return;
+  const r=rows.find(x=>x.id===id);if(!r||S.viewer==='member')return;
   S.confirm=null;r.ui='retrying';r.res=null;r.tries++;render();
   setTimeout(()=>{
     let o=S.outcome==='row'?r.outcome:S.outcome;

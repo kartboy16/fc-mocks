@@ -1,10 +1,22 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1208 build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#1e2a4a}table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}h1{font-size:24px}h2{font-size:19px;margin-top:26px}a{color:#2b7de9}code{background:#eef2f8;padding:1px 4px;border-radius:3px;font-size:13px}</style></head><body><p><a href="../">All mocks</a> · <a href="./">#1208 hub</a></p><h1>#1208 Build contract: show Publishing, Stuck and Failed news page posts in Scheduled / Published, with owner-only Retry</h1>
-<p><strong>Status:</strong> mocks published at https://kartboy16.github.io/fc-mocks/1208/. <strong>Not agent-ready.</strong> Waiting for Alex or marketing to pick A, B or C. FC Designer recommends <strong>A</strong>.
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1208 build contract (A)</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#1e2a4a}table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}h1{font-size:24px}h2{font-size:19px;margin-top:26px}a{color:#2b7de9}code{background:#eef2f8;padding:1px 4px;border-radius:3px;font-size:13px}blockquote{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;margin:12px 0;padding:4px 14px}</style></head><body><p><a href="../">All mocks</a> · <a href="./">#1208 hub</a> · <a href="a-inline-status.html">Mock A</a></p><h1>#1208 Build contract (spec: option A): Publishing, Stuck and Failed news page posts in Scheduled / Published, with owner-only Retry</h1>
+<p><strong>Status:</strong> <strong>Option A chosen</strong> by Alex (relayed by Chief of Staff, Dec 9, 5:57 PM PT). Mock A plus this contract is the spec for Software developer. Mock: https://kartboy16.github.io/fc-mocks/1208/a-inline-status.html. <strong>Not agent-ready</strong>; the agent-ready label stays Alex's call.
 <strong>Issue:</strong> https://github.com/kartboy16/content-library/issues/1208. Related: #1172 (queue hardening umbrella), #1176 / #1190 (reclaim and backoff, already on main).
 <strong>Track:</strong> staging first, then FC Tester, then a main PR from ftt-dev-bot. Risk <strong>high</strong> (scheduler, publish path and publications). Alex merges.</p>
+<blockquote>
+<p><strong>Server PR waits for Alex.</strong> The risk:high server PR (section 2) does not start until Alex writes <strong>"go on #1208 server"</strong> on #1208. The UI can't ship before it, because the Publishing and Stuck states need <code>processing</code> rows on the client.</p>
+</blockquote>
 <h2>1. Problem in one line</h2>
-<p>A news page post that is stuck in "processing" is invisible in Scheduled and Published, and a failed one shows as "Website · scheduled" with no way to retry. The advisor needs to see what is wrong and fix it themselves.</p>
-<h2>2. Two pieces of work (this contract covers the UI; the server piece is listed so nothing is missed)</h2>
+<p>A news page post stuck in "processing" is invisible in Scheduled and Published, and a failed one shows as "Website · scheduled" with no retry. The advisor needs to see what is wrong and fix it themselves.</p>
+<h2>2. Decisions (Dec 9 defaults; Alex can still change any of them)</h2>
+<ol>
+<li><strong>Stuck</strong> = in <code>processing</code> for <strong>15 minutes or more</strong> (matches the #1176 lease). Computed in the browser from <code>processingStartedAt</code>.</li>
+<li><strong>Labels:</strong> only the <strong>new</strong> states get "News page · …" (publishing, stuck, failed, retrying, retry queued). Existing website chips <strong>keep their wording</strong>: "Website · scheduled", "Website · published", "Website · draft".</li>
+<li><strong>Non-owners</strong> see Retry <strong>greyed out</strong> with a hint: "Only the account owner can retry. Ask {owner name}."</li>
+<li><strong>Details</strong> shows <strong>friendly text</strong> to advisors. The <strong>raw technical reason</strong> is shown to <strong>admins only</strong> (FC admins, including "Log in as"). The server must not send the raw reason to non-admin clients.</li>
+<li><strong>Confirm</strong> dialog only when a post has been stuck <strong>over 24 hours</strong> (past the automatic recovery cutoff). Failed posts and stuck posts under 24 h retry on one click.</li>
+<li><strong>"Retry all"</strong> comes later and is <strong>out of scope</strong>.</li>
+</ol>
+<h2>3. Two pieces of work</h2>
 <table>
 <thead>
 <tr>
@@ -15,22 +27,18 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>UI</strong> (this mock)</td>
-<td>Status labels, plain-language reason, owner-only Retry, states below</td>
-<td><code>ContentLibrary.jsx</code>, <code>PostDistributionStatusStrip.jsx</code>, <code>postDistributionHelpers.js</code> (+ the direction-specific bits)</td>
+<td><strong>UI</strong> (mock A)</td>
+<td>Chip labels for the new states, status strip on the card, Details (friendly / admin raw), owner-only Retry, confirm over 24 h, results, Scheduled badge</td>
+<td><code>ContentLibrary.jsx</code>, <code>PostDistributionStatusStrip.jsx</code>, <code>postDistributionHelpers.js</code> (<code>summarizeWebsiteQueueItem</code>, <code>DISTRIBUTION_CHIP_COLORS</code>)</td>
 </tr>
 <tr>
-<td><strong>Server</strong> (issue "Proposed scope (b)", separate PR)</td>
-<td>Publish <code>processing</code> rows to the client, publish the reason and times, <code>website.retryQueueItem</code>, stamp <code>scheduledAt</code> on publish-now</td>
-<td><code>publications.js</code>, <code>website-scheduler.js</code>, <code>wordpress-rest-api.js</code></td>
+<td><strong>Server</strong> (separate PR; waits for "go on #1208 server")</td>
+<td>Publish <code>processing</code> rows (<code>publications.js:185-189, 313-314, 510-513</code> and the matching client filters), include <code>postContent</code>; owner-only, idempotent <code>website.retryQueueItem</code>; stamp <code>scheduledAt</code> on publish-now; a friendly reason code on every row plus a raw reason field published to admins only</td>
+<td><code>publications.js</code>, <code>website-scheduler.js</code>, <code>server/api/wordpress-rest-api.js</code></td>
 </tr>
 </tbody>
 </table>
-<p>The UI cannot ship before the server piece: until <code>processing</code> rows are published, the Publishing and Stuck states cannot appear. Failed rows already reach the client today.</p>
-<h2>3. Wording</h2>
-<p>Say <strong>news page</strong> everywhere advisors read it. Keep the three channel chips (News page, Social, Email). Changing the existing "Website · …" chip text to "News page · …" for every state (scheduled, published, draft too) keeps the chip family consistent; that is one open question below.</p>
 <h2>4. States and where each one lives</h2>
-<p>Stuck threshold proposed: <strong>15 minutes</strong> in <code>processing</code> (matches the #1176 lease). Computed in the browser from <code>processingStartedAt</code>.</p>
 <table>
 <thead>
 <tr>
@@ -39,118 +47,149 @@
 <th>Queue row</th>
 <th>Chip</th>
 <th>Tab</th>
-<th>Retry?</th>
+<th>Retry</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>1</td>
-<td>Scheduled (normal)</td>
-<td><code>pending</code></td>
-<td><code>News page · scheduled</code> (orange, as today)</td>
 <td>Scheduled</td>
-<td>No</td>
+<td><code>pending</code></td>
+<td><code>Website · scheduled</code> (unchanged, orange)</td>
+<td>Scheduled</td>
+<td>no</td>
 </tr>
 <tr>
 <td>2</td>
 <td>Publishing</td>
-<td><code>processing</code>, under 15 min</td>
-<td><code>News page · publishing…</code> (blue, spinner)</td>
+<td><code>processing</code> under 15 min</td>
+<td><code>News page · publishing…</code> (blue, spinner) + blue strip "Publishing to your news page · started 2 min ago…"</td>
 <td>Scheduled</td>
-<td>No (it is working)</td>
+<td>no</td>
 </tr>
 <tr>
 <td>3</td>
 <td>Stuck</td>
-<td><code>processing</code>, 15 min or more</td>
-<td><code>News page · stuck</code> (deep orange, warning icon)</td>
+<td><code>processing</code> 15 min+</td>
+<td><code>News page · stuck</code> (deep orange #bf360c on #fbe9e7, warning icon) + strip</td>
 <td>Scheduled</td>
-<td><strong>Yes</strong></td>
+<td><strong>owner</strong></td>
 </tr>
 <tr>
 <td>4</td>
 <td>Failed</td>
 <td><code>failed</code></td>
-<td><code>News page · failed</code> (red, error icon)</td>
+<td><code>News page · failed</code> (red, as the existing failed colours) + strip</td>
 <td>Scheduled</td>
-<td><strong>Yes</strong></td>
+<td><strong>owner</strong></td>
 </tr>
 <tr>
 <td>5</td>
 <td>Retrying</td>
-<td>client-side, while the call runs</td>
-<td><code>News page · retrying…</code> (blue, spinner); button shows "Retrying…" and is disabled</td>
+<td>client, while the call runs</td>
+<td><code>News page · retrying…</code>; button "Retrying…" disabled</td>
 <td>Scheduled</td>
-<td>Disabled</td>
+<td>disabled</td>
 </tr>
 <tr>
 <td>6</td>
 <td>Retry queued</td>
-<td>row is <code>pending</code> with <code>scheduledAt = now</code>, or <code>processing</code> again</td>
+<td><code>pending</code> with <code>scheduledAt = now</code>, then <code>processing</code></td>
 <td><code>News page · retry queued</code> then <code>publishing…</code></td>
 <td>Scheduled</td>
-<td>Disabled</td>
+<td>disabled</td>
 </tr>
 <tr>
 <td>7</td>
 <td>Retry succeeded</td>
 <td><code>published</code></td>
-<td><code>News page · published</code> (green). Success note shows for about 3.5 s, then the post sits in Published</td>
+<td><code>Website · published</code> (unchanged, green); green note for about 3.5 s, then the card is in Published</td>
 <td>Published</td>
-<td>No</td>
+<td>no</td>
 </tr>
 <tr>
 <td>8</td>
 <td>Already live (adopted)</td>
 <td><code>published</code> via the double-post guard</td>
-<td>same as 7, with the "already live" note</td>
+<td>same as 7, "already live" note</td>
 <td>Published</td>
-<td>No</td>
+<td>no</td>
 </tr>
 <tr>
 <td>9</td>
 <td>Retry failed again</td>
 <td><code>failed</code></td>
-<td><code>News page · failed</code>, new reason, "Retry did not work."</td>
+<td><code>News page · failed</code>, strip starts "Retry did not work." with the new reason; Retry available again</td>
 <td>Scheduled</td>
-<td><strong>Yes</strong></td>
+<td><strong>owner</strong></td>
 </tr>
 <tr>
 <td>10</td>
 <td>Empty</td>
 <td>none</td>
-<td>"Nothing scheduled" / "Nothing published yet" (existing copy)</td>
+<td>existing "Nothing scheduled" / "Nothing published yet"</td>
 <td>both</td>
 <td>n/a</td>
 </tr>
 <tr>
 <td>11</td>
-<td>Loading / error loading</td>
+<td>Loading / error</td>
 <td>n/a</td>
-<td>spinner / banner with "Try again"</td>
+<td>spinner / red banner with "Try again" (PLACEHOLDER copy)</td>
 <td>both</td>
 <td>n/a</td>
 </tr>
 </tbody>
 </table>
-<p>A post that is <code>failed</code> or <code>stuck</code> never appears in Published (it never went live). Published only shows <code>published</code> rows. Failed rows stay in Scheduled, as today.</p>
-<p>Social "after publish" chips for the same post show <code>Social · … waiting</code> (grey) while the news page post is not live, because they send after it publishes. Email is independent.</p>
-<h2>5. Owner-only rule</h2>
-<ul>
-<li><strong>Owner</strong> = the advisor account that owns the post and queue row (<code>advisorId</code> of the row; "Log in as" / acting-as for that advisor counts as the owner for support). Server enforces it in <code>website.retryQueueItem</code>; the UI mirrors it.</li>
-<li><strong>Non-owner</strong> (anyone else who can see the library, for example a team member): chips and reasons are visible. Retry is <strong>shown disabled</strong> with a tooltip and one line of text: "Only the account owner can retry. Ask Jane Advisor." Showing it disabled (not hidden) explains why nothing can be done. If the product has no non-owner viewers on this screen today, the disabled state is simply never reached.</li>
-<li>Server must reject a non-owner call even if the UI is bypassed.</li>
-</ul>
-<h2>6. Retry behaviour (what the button does)</h2>
+<p>Stuck and failed posts never appear in Published (they never went live). Social "after publish" chips for the same post show <code>Social · … waiting</code> (grey) until the news page post is live. Email is unaffected.
+<strong>Scheduled badge:</strong> keep the count; add a small red "⚠ n" pill when n stuck or failed posts exist (hidden at 0).
+<strong>Card accent:</strong> failed cards get a 3 px red left edge, stuck cards a deep-orange one.</p>
+<h2>5. Who sees what</h2>
+<table>
+<thead>
+<tr>
+<th>Viewer</th>
+<th>Strip and reason</th>
+<th>Details</th>
+<th>Retry</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Owner (the advisor who owns the row)</td>
+<td>yes</td>
+<td>friendly text</td>
+<td>enabled</td>
+</tr>
+<tr>
+<td>Admin ("Log in as" that advisor)</td>
+<td>yes</td>
+<td><strong>raw technical reason</strong>, tagged "Admins only"</td>
+<td>enabled (acting as owner)</td>
+</tr>
+<tr>
+<td>Non-owner (anyone else who can see the library)</td>
+<td>yes</td>
+<td>friendly text</td>
+<td>greyed out, tooltip + hint line</td>
+</tr>
+<tr>
+<td>The server enforces the owner/admin rule in <code>website.retryQueueItem</code> even if the UI is bypassed.</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2>6. Retry behaviour</h2>
 <ol>
-<li>Click Retry. Stuck posts older than 24 h first show a confirm dialog (they are past the automatic recovery cutoff, so a human is making the call). Failed posts and stuck posts under 24 h retry straight away.</li>
+<li>Click Retry. If the post has been stuck over 24 h, show the confirm dialog first.</li>
 <li>UI calls <code>website.retryQueueItem(queueItemId)</code>.</li>
-<li>Server (owner only): moves <code>failed</code> or stale <code>processing</code> to <code>pending</code> with <code>scheduledAt = now</code>. Before publishing, the existing guard (<code>wordpressRetryGuard</code>, <code>publishWordpressRowGuarded</code>) checks whether the post is already live on the advisor's news page. If it is, the row is adopted as <code>published</code> and <strong>nothing is posted twice</strong>.</li>
-<li><strong>Idempotent:</strong> a second click or a double-tap while a retry is in flight returns the same result and does not create a second post. The button is disabled while retrying; the server also ignores a retry on a row that is already <code>pending</code> or <code>processing</code> and fresh.</li>
-<li>UI result: success (state 7), already live (state 8) or failure (state 9). A failed retry keeps the row in Scheduled with the new reason and Retry available again.</li>
-<li>Retry is manual and one post at a time. <strong>No bulk "Retry all"</strong> in v1 (publishing is externally visible; see open questions).</li>
+<li>Server (owner or admin only) moves <code>failed</code>, or <code>processing</code> past 15 min, to <code>pending</code> with <code>scheduledAt = now</code>. Before posting, the existing guard (<code>wordpressRetryGuard</code>, <code>publishWordpressRowGuarded</code>) checks whether the post is already live on the news page; if so, the row is adopted as <code>published</code> and <strong>nothing is posted twice</strong>.</li>
+<li><strong>Idempotent:</strong> a double click or a second call while a retry is in flight returns the same result and does not create a second post. The button is disabled while retrying; the server ignores a retry for a row that is already <code>pending</code> or fresh <code>processing</code>.</li>
+<li>Result: state 7, 8 or 9. One post at a time; no bulk retry.</li>
 </ol>
-<h2>7. Copy (all PLACEHOLDER until marketing or Alex reviews; no compliance wording involved)</h2>
+<h2>7. Copy (PLACEHOLDER until marketing or Alex reviews; no compliance wording involved)</h2>
 <table>
 <thead>
 <tr>
@@ -160,28 +199,32 @@
 </thead>
 <tbody>
 <tr>
-<td>Chips</td>
-<td>News page · scheduled / publishing… / stuck / failed / retrying… / retry queued / published</td>
+<td>New chips</td>
+<td>News page · publishing… / stuck / failed / retrying… / retry queued</td>
 </tr>
 <tr>
-<td>Publishing line (A)</td>
-<td><strong>Publishing to your news page</strong> · started 2 min ago. This usually takes under a minute.</td>
+<td>Publishing strip</td>
+<td><strong>Publishing to your news page</strong> · started {n} min ago. This usually takes under a minute.</td>
 </tr>
 <tr>
-<td>Stuck line</td>
-<td><strong>Stuck · publishing for 38 min.</strong> Publishing has been running for 38 minutes. It may be stuck.</td>
+<td>Stuck strip</td>
+<td><strong>Stuck · publishing for {age}.</strong> Publishing has been running for {age}. It may be stuck.</td>
 </tr>
 <tr>
-<td>Failed line</td>
-<td><strong>Failed.</strong> We could not reach your news page after 3 tries.</td>
+<td>Failed strip</td>
+<td><strong>Failed.</strong> We could not reach your news page after {n} tries.</td>
 </tr>
 <tr>
-<td>Retry help</td>
-<td>We check your news page first. If the post is already live there, we mark it published and do not post it again.</td>
+<td>Details, advisor (friendly)</td>
+<td>e.g. "We tried 3 times on Dec 8 between 8:00 and 8:20 AM and your news page did not answer. If your news page is online now, Retry should work. If it keeps failing, contact support." Built from the reason code, times and attempt count.</td>
+</tr>
+<tr>
+<td>Details, admin</td>
+<td>"Admins only" tag + the raw last error text from the queue row</td>
 </tr>
 <tr>
 <td>Confirm (stuck over 24 h)</td>
-<td>Retry "{title}"? This post has been stuck for {n} days. {Retry help} · Cancel / Retry</td>
+<td>Retry "{title}"? This post has been stuck for {n} days. We check your news page first. If the post is already live there, we mark it published and do not post it again. · Cancel / Retry</td>
 </tr>
 <tr>
 <td>Retry succeeded</td>
@@ -193,85 +236,53 @@
 </tr>
 <tr>
 <td>Retry failed again</td>
-<td><strong>Retry did not work.</strong> Your news page still did not respond. You can try again, or contact support if it keeps failing.</td>
+<td><strong>Retry did not work.</strong> Your news page still did not respond.</td>
 </tr>
 <tr>
 <td>Non-owner hint</td>
 <td>Only the account owner can retry. Ask {owner name}.</td>
 </tr>
 <tr>
-<td>Details (expand / drawer)</td>
-<td>Technical reason text, <strong>PLACEHOLDER</strong>: the real strings come from the queue row's last error. Map to friendly text for the main line; show the raw reason only under Details.</td>
-</tr>
-<tr>
 <td>Toasts</td>
 <td>Published. Moved to Published. / Marked published. It was already live. / Retry did not work for "{title}".</td>
 </tr>
-<tr>
-<td>Error loading</td>
-<td>Could not load your {scheduled/published} posts. Try again. (PLACEHOLDER)</td>
-</tr>
 </tbody>
 </table>
-<h2>8. Per-direction specifics</h2>
-<p><strong>A (recommended): status strip on the row.</strong> Chip plus a one-line strip under the card with reason, Details link and Retry. Strip colours: red (failed), deep orange (stuck), blue (publishing/retrying), green (success), grey (non-owner note). Scheduled count badge gets a small red "⚠ n" pill when anything needs attention. No new screens.
-<strong>B: "Needs attention" panel.</strong> Failed and stuck rows are pulled into a red panel pinned above the Scheduled list (title with count, one row each with reason, chip, Retry). They are not repeated below. Publishing and normal rows stay in the list. Published tab gets a slim notice "n news page posts need attention · View in Scheduled" only when n &gt; 0. Panel is not shown at 0.
-<strong>C: chips + details drawer.</strong> Cards show chips only; failed/stuck/publishing chips are clickable and open a right-hand drawer with status by channel, what went wrong, history timeline, details and Retry in the footer. Needs a new drawer component and an event history (see out of scope).</p>
-<h2>9. Data the UI needs from the server piece</h2>
-<p><code>status</code>, <code>processingStartedAt</code>, <code>scheduledAt</code>, <code>attempts</code>, <code>maxAttempts</code>, a short <code>failureReason</code> (code plus message) and <code>postContent</code> (so the card renders), for <code>pending</code>, <code>processing</code>, <code>failed</code>, <code>published</code> rows. C also needs per-attempt history (timestamps and reasons); the others do not.</p>
-<h2>10. Desktop vs mobile</h2>
+<h2>8. Desktop vs mobile</h2>
 <ul>
-<li><strong>Desktop (1280):</strong> cards as in the current list view. A: strip sits under the chips with Retry on the right. B: panel rows are one line plus reason. C: 440 px drawer on the right with a dimmed list behind it.</li>
-<li><strong>Phone (390):</strong> cards keep the 72 px thumbnail; strip text wraps and Retry sits under the text (full tap target, 30 px high or more); B panel rows stack (title, reason, chip, Retry); C drawer becomes a bottom sheet about 88% high. Chips wrap, never truncate. The Scheduled badge pill stays visible.</li>
+<li><strong>Desktop (1280):</strong> current list cards. The strip sits under the chips across the card body, with Retry on the right.</li>
+<li><strong>Phone (390):</strong> 72 px thumbnail; chips wrap and never truncate; strip text wraps and Retry sits under the text (30 px high or more); the "⚠ n" pill stays visible next to the Scheduled count. The confirm dialog is full width with 16 px margins.</li>
+<li>Grid view uses the same chip and strip under the card text.</li>
 </ul>
-<h2>11. In scope / out of scope</h2>
-<p><strong>In scope:</strong> chips and labels for states 1–9, status strip / panel / drawer for the chosen direction, owner-only Retry with disabled non-owner state, confirm for stuck over 24 h, success / adopted / failed-again results, empty/loading/error, counts badge, mobile layout, tests for the helper that maps a queue row to a label and for the Retry button visibility by role.
-<strong>Out of scope:</strong> clearing or resetting the three stuck production rows (needs Alex's own-words OK and a live-site check first); changing the 24 h auto-reclaim cutoff; bulk retry; social or email retry (separate queues, #1172); admin "Needs attention" page (#1172); notifications or email alerts for failures; the Calendar view (it already shows Failed; align its label text later); rewording "Website" elsewhere in the app.</p>
-<h2>12. Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<h2>9. In scope / out of scope</h2>
+<p><strong>In scope:</strong> states 1–11; new-state chips and colours; status strip; Details (friendly, admin raw); owner/admin Retry with greyed-out non-owner state; confirm over 24 h; success, adopted and failed-again results; Scheduled badge pill; mobile layout. Tests: the helper that maps a queue row (status plus <code>processingStartedAt</code>) to a label at 14 and 15 min; Retry enabled/disabled by role; raw reason absent for non-admin clients; a retry against a post already live adopts it and creates nothing new; a double retry is a no-op.
+<strong>Out of scope:</strong> "Retry all"; renaming existing "Website · …" chips; clearing or resetting the 3 stuck prod rows (needs Alex's own-words OK and a live-site check); changing the 24 h auto-reclaim cutoff; social or email retry (#1172); the admin Needs attention page (#1172); failure emails; Calendar label changes.</p>
+<h2>10. Estimate for A (real agent time: cloud build + FC Tester + fix loop)</h2>
 <table>
 <thead>
 <tr>
 <th>Part</th>
-<th>A (recommended)</th>
-<th>B</th>
-<th>C</th>
+<th>Hours</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>UI</td>
-<td>1.5–2.5 h build, 0.5–1 h FC Tester = <strong>2–3.5 h</strong></td>
-<td><strong>3–4.5 h</strong></td>
-<td><strong>4–6 h</strong> (drawer, history, more states)</td>
+<td>UI (A as mocked)</td>
+<td>2–3.5 h</td>
 </tr>
 <tr>
-<td>Server piece (separate PR, risk:high, same for all three)</td>
-<td><strong>2–3.5 h</strong> (publication filter, <code>retryQueueItem</code>, scheduledAt stamp, tests, longer FC Tester)</td>
-<td>same</td>
-<td>same + 0.5 h for attempt history</td>
+<td>Server PR (risk:high; waits for "go on #1208 server")</td>
+<td>2.25–4 h</td>
 </tr>
 <tr>
 <td><strong>Total</strong></td>
-<td><strong>4–7 h</strong></td>
-<td><strong>5–8 h</strong></td>
-<td><strong>6.5–10 h</strong></td>
+<td><strong>4.25–7.5 h</strong></td>
 </tr>
 <tr>
-<td>Rough numbers from similar #1172 / #1187 work; Software developer should sanity-check once a direction is picked.</td>
-<td></td>
-<td></td>
+<td>Changed from 4–7 h: <strong>+0.25–0.5 h</strong> on the server PR because the raw technical reason must reach admins only (role-filtered field in the publication, plus a test). The other defaults don't change the estimate.</td>
 <td></td>
 </tr>
 </tbody>
 </table>
-<h2>13. Open questions</h2>
-<ol>
-<li>Which direction: A, B or C?</li>
-<li>Stuck threshold: 15 minutes OK, or longer (30)?</li>
-<li>Rename the whole website chip family to "News page · …" (scheduled, published, draft too), or only the new states?</li>
-<li>Who is a non-owner on this screen today (team members, staff "Log in as")? Is disabled-with-hint right, or should Retry be hidden?</li>
-<li>Show raw technical error text to advisors under Details, or only friendly text (raw only for staff)?</li>
-<li>Confirm only for stuck-over-24 h (as mocked), for every retry, or never?</li>
-<li>Add a bulk "Retry all" later, or keep one at a time?</li>
-<li>Should a failed post also email the advisor? (Out of scope here; for #1172.)</li>
-</ol></body></html>
+<h2>Appendix: not chosen</h2>
+<p>B ("Needs attention" panel pinned on Scheduled) and C (chips plus a details drawer) are kept on the hub for reference only.</p></body></html>
