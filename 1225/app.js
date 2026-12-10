@@ -9,7 +9,7 @@ const SC={
  default:Object.assign({},BASE),
  several:Object.assign({},BASE,{cs:['compliance@example.com','review@example.com']}),
  one:{cs:['jane@example.com'],st:['jane@example.com'],ac:['jane@example.com'],stored:''},
- empty:{cs:[],st:[],ac:['jane@example.com'],stored:''},
+ empty:{cs:[],st:['office@example.com'],ac:['jane@example.com'],stored:''},
  outside:Object.assign({},BASE,{stored:'officer@example.net'}),
  confirm:Object.assign({},BASE)
 };
@@ -118,7 +118,7 @@ function createSurface(){
   </div><div class="da">${S.s==='confirm'&&!S.today?NEW(goesLine(curTo()),'NEW: footer summary'):''}
    <button class="btn gy" data-dest="close">Cancel</button><button class="btn ol" data-act="save">Save Draft</button><button class="btn ol" data-dest="send test">Send Test</button><button class="btn gr" data-act="sendnow"${sendOk?' disabled':''}>Send Now</button></div></div>`;
   if(S.confirm){
-    h+=`<div class="scrim"><div class="dlg xs"><div class="dt">Confirm compliance approval</div><div class="dc"><p style="margin:0 0 10px;color:rgba(0,0,0,.6);font-size:14px">This campaign must be approved by your compliance officer before sending. Confirm that you have received approval, then type <strong>APPROVED</strong> below to continue.</p>
+    h+=`<div class="scrim" style="align-items:center"><div class="dlg xs"><div class="dt">Confirm compliance approval</div><div class="dc"><p style="margin:0 0 10px;color:rgba(0,0,0,.6);font-size:14px">This campaign must be approved by your compliance officer before sending. Confirm that you have received approval, then type <strong>APPROVED</strong> below to continue.</p>
      ${S.today?'':NEW(goesLine(curTo(),false),'NEW')}
      <div class="tf sm" style="margin-top:14px"><label>Type APPROVED</label><div class="v" style="color:rgba(0,0,0,.4)">APPROVED</div></div></div>
      <div class="da"><button class="btn" data-act="cancelc">Cancel</button><button class="btn ct" data-act="dosend">Confirm and send</button></div></div></div>`;
@@ -145,7 +145,7 @@ function mcSurface(){
   if(S.confirm){
     const shown=S.today?split(S.typed):to;
     const r=resolve(S.typed);
-    h+=`<div class="scrim" style="background:rgba(0,0,0,.3);z-index:40"><div class="dlg xs"><div class="dt">Resend compliance email?</div><div class="dc"><p style="margin:0;color:rgba(0,0,0,.6);font-size:14px">Send the compliance review email now to <strong>${esc(shown.join(', ')||'configured recipient')}</strong>?</p>
+    h+=`<div class="scrim" style="background:rgba(0,0,0,.3);z-index:40;align-items:center"><div class="dlg xs"><div class="dt">Resend compliance email?</div><div class="dc"><p style="margin:0;color:rgba(0,0,0,.6);font-size:14px">Send the compliance review email now to <strong>${esc(shown.join(', ')||'configured recipient')}</strong>?</p>
      ${!S.today&&OPT==='b'&&r.dropped.length?NEW(`<div class="alert warn" style="margin-top:10px"><span class="ai">!</span><div class="am">You typed ${esc(r.dropped.join(', '))}, which isn't one of your saved addresses, so it won't get this copy.</div></div>`,'NEW'):''}
      ${S.today&&r.dropped.length?`<div class="alert err" style="margin-top:10px"><span class="ai">!</span><div class="am"><b>Today's bug:</b> this says ${esc(shown.join(', '))}, but since PR #1227 the server sends to ${esc(r.to.join(', '))}.</div></div>`:''}
      </div><div class="da"><button class="btn" data-act="cancelc">Cancel</button><button class="btn ct" data-act="dosend">Send</button></div></div></div>`;
@@ -159,7 +159,7 @@ function note(){
    default:`Default: the advisor's <code>advisorPreferences.complianceEmail</code> is pre-selected, as today. Allowed list = Compliance Email + send-to (<code>sendToEmails</code>) + account emails, de-duplicated, from a new read-only method.`,
    several:`Several addresses: ${al.length} saved addresses in three groups. ${OPT==='a'?'Multi-select, because the server keeps every own address in a comma list. An address in more than one group shows once with an "also" tag.':'The saved addresses show as chips in the note. Clicking one fills the box.'}`,
    one:`Only one: every source is the same address (jane@example.com), so ${OPT==='a'?'the field is read-only with a lock. There is nothing to choose.':'the note lists the one address and the box is checked against it.'}`,
-   empty:`None saved: no Compliance Email in Settings. The account email is still allowed. SES skips the copy if nothing is chosen (as today); Mailchimp's server would fall back to the system default, but the UI blocks Send instead (open question).`,
+   empty:`None saved: no Compliance Email in Settings. The send-to and account emails are still allowed, so nothing is pre-selected. SES skips the copy if nothing is chosen (as today); Mailchimp's server would fall back to the system default, but the UI blocks Send instead (open question).`,
    outside:`Typed outside address: a campaign saved before PR #1227 with officer@example.net. The server now sends to ${esc(c.cs.join(', '))}. ${OPT==='a'?'A switches the selection and says why once.':'B keeps the text and warns inline; one click swaps it.'}`,
    confirm:`Confirm / summary: the "goes to" line is the same everywhere: under the field, ${S.surf==='create'?'in the dialog footer and in the existing "Confirm compliance approval" dialog (its copy is unchanged).':'and in the existing resend confirm, which today shows the typed address. The success snackbar already shows the real address from the server.'}`
   };
