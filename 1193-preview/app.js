@@ -55,6 +55,7 @@ function kind(){
   return S.s;
 }
 function msg(){return S.msg!=null?S.msg:TEXT+(K[kind()]||K.ok).url;}
+function curUrl(k){const m=msg().match(/https?:\/\/[^\s<>"']+/i);return m?m[0]:K[k].url;}
 function host(u){try{const x=new URL(u);return x.host+x.pathname.replace(/\/$/,'')}catch{return u}}
 function classify(t){
   const m=t.match(/https?:\/\/[^\s<>"']+/i);if(!m)return null;const u=m[0];
@@ -77,7 +78,7 @@ function cardA(k){
   return `<div class="lpc err ${c.tone==='blk'?'blk':''}" role="status"><button class="x" aria-label="Remove link preview" data-act="remove">×</button>
   <div class="row"><div class="eth">${IC[c.ic]}</div><div style="flex:1;min-width:0">
   <div class="tt">${esc(c.h)}</div><div style="font-size:12.5px;color:rgba(0,0,0,.66);line-height:1.4;margin-bottom:6px">${esc(c.d)}</div>
-  <span class="chip mono" title="${esc(c.url)}">${esc(host(c.url))}</span></div></div>
+  <span class="chip mono" title="${esc(curUrl(k))}">${esc(host(curUrl(k)))}</span></div></div>
   <div class="acts">${c.retry?'<button class="btn tx" data-act="retry">↻ Try again</button>':''}<button class="btn tx" data-act="edit">✎ Edit link</button><button class="btn tx" data-act="remove">Remove preview</button></div>
   <div class="cap">You can still post. The link goes out without a preview card.</div></div>`;
 }
