@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1206 Approval landing after a one-time-link action</title>
+<style>
+body{font:15px/1.55 Roboto,system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a}
+a{color:#1976d2}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+.opt{display:flex;gap:16px;margin:16px 0;padding:12px;border:1px solid #dbe5f1;border-radius:10px;flex-wrap:wrap}.opt.rec{border-color:#a5d6a7;background:#fbfefb}
+.opt img{width:340px;max-width:100%;border:1px solid #dbe5f1;border-radius:6px;align-self:flex-start}.opt .tx{flex:1;min-width:260px}
+.opt h3{margin:0 0 4px;font-size:17px}.links{font-size:13.5px;line-height:1.9}
+table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:0 8px;border:1px solid}
+</style></head><body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1206">#1206</a> · related #811, #1192, #1199, #1205</p>
+<h1>#1206 What the approval page shows after a one-time-link action is reloaded or reused</h1>
+<p><b>The problem in one sentence:</b> after someone approves or declines through a one-time link and reloads the page, they get a blank "Your OK" heading with no message and no buttons, so they can't tell whether their click worked.</p>
+<p class="r"><b>Recommended: A (Receipt).</b> It answers the real question after a reload, "did it work?", by showing the outcome, who did it and when, and the next step. Names and times go to the signed-in owner only. Estimate: <b>2.5–4.25 h</b> of agent time.</p>
+<div class="note"><b>How to use the mocks.</b> The dark bar on each page switches <b>State</b> (reload after Approve, after Approve + send in 1 hour, after Decline, expired link, invalid or replaced link) and <b>Viewer</b> (signed-in owner, signed out in the same tab, signed out and opening the link again, signed in as another account). <b>Phone 390</b> shows the phone layout, and <b>Highlight new copy</b> outlines every string that isn't already in the code. The card matches the live <code>ApprovalLinkLandingCard</code>. The page carries no FC branding and no FC domain links, because compliance reviewers and other outside approvers use it too. Buttons are simulated. Fixtures are generic (Jane Advisor, Pat Staff, example.com). No compliance copy is needed.</div>
+<p><a href="today.html?state=decline">Today on main (the bug)</a>: the heading, subject and "Goes to your audience", and nothing else.</p>
+
+<div class="opt rec"><a href="a-receipt.html?state=decline"><img src="thumbs/a.png" alt="Direction A screenshot"></a><div class="tx">
+<h3><a href="a-receipt.html">A. Receipt: "Link already used" + outcome, who, when</a> <span class="pill" style="color:#fff;border-color:#2e7d32;background:#2e7d32">Recommended</span></h3>
+<p>The styled card comes back with a "Link already used" chip, a ✓ (or a grey ✕ for a decline), the outcome heading, and receipt rows: Outcome, By, When, plus Sends after "send in 1 hour". Buttons: Go to your campaigns · Open this campaign · Not you? Sign out. Cancel scheduled send appears when the campaign is scheduled. Signed out, it only says "You did this in this tab at 3:42 PM PT" with a Sign in button, and never shows names. A reused link no longer offers a new link when nothing is left to approve.</p>
+<div class="links"><a href="a-receipt.html?state=approve">after Approve</a> · <a href="a-receipt.html?state=sendhour">after send in 1 h</a> · <a href="a-receipt.html?state=decline">after Decline</a> · <a href="a-receipt.html?state=decline&amp;viewer=tab">signed out, same tab</a> · <a href="a-receipt.html?state=approve&amp;viewer=link">link reused</a> · <a href="a-receipt.html?state=decline&amp;viewer=other">other account</a> · <a href="a-receipt.html?state=expired">expired, signed in</a> · <a href="a-receipt.html?state=expired&amp;viewer=tab">expired, signed out</a> · <a href="a-receipt.html?state=invalid&amp;viewer=link">invalid</a> · <a href="a-receipt.html?state=decline&amp;phone=1">phone</a> · <a href="a-receipt.html?state=decline&amp;hl=1">new copy</a></div></div></div>
+
+<div class="opt"><a href="b-same-done.html?state=decline"><img src="thumbs/b.png" alt="Direction B screenshot"></a><div class="tx">
+<h3><a href="b-same-done.html">B. Same done page again</a></h3>
+<p>The reload re-renders exactly the done card shown right after the click, with "Declined" and "December market update is declined. You're signed in as Jane Advisor." It's smaller and uses only existing copy, but it has no who or when, keeps the green ✓ even for a decline, has no Cancel after "send in 1 hour", and a reused link still offers "Email me a new link".</p>
+<div class="links"><a href="b-same-done.html?state=approve">after Approve</a> · <a href="b-same-done.html?state=decline">after Decline</a> · <a href="b-same-done.html?state=decline&amp;viewer=tab">signed out, same tab</a> · <a href="b-same-done.html?state=approve&amp;viewer=link">link reused</a> · <a href="b-same-done.html?state=decline&amp;viewer=other">other account</a> · <a href="b-same-done.html?state=expired&amp;viewer=tab">expired</a> · <a href="b-same-done.html?state=decline&amp;phone=1">phone</a></div></div></div>
+
+<div class="opt"><a href="c-generic.html?state=decline"><img src="thumbs/c.png" alt="Direction C screenshot"></a><div class="tx">
+<h3><a href="c-generic.html">C. Generic "This link was already used" page</a></h3>
+<p>Every reload lands on one generic used or expired card. The owner gets Open this campaign; signed out gets Email me a new link · Sign in instead. It's the cheapest, but it never says what happened, so the advisor has to go and check, and it invites a new link for a campaign that's already handled.</p>
+<div class="links"><a href="c-generic.html?state=decline">after Decline</a> · <a href="c-generic.html?state=decline&amp;viewer=tab">signed out</a> · <a href="c-generic.html?state=expired">expired</a> · <a href="c-generic.html?state=decline&amp;phone=1">phone</a></div></div></div>
+
+<h2>States covered (every direction)</h2>
+<table><tr><th>State</th><th>A</th><th>B</th><th>C</th></tr>
+<tr><td>Reload after Approve</td><td>Receipt ✓ + who/when</td><td>Done card</td><td>Generic used</td></tr>
+<tr><td>Reload after Approve + send in 1 h</td><td>Receipt + Sends row + Cancel scheduled send</td><td>Done card, no Cancel</td><td>Generic used</td></tr>
+<tr><td>Reload after Decline</td><td>Receipt ✕ (grey) + who/when</td><td>Done card (✓)</td><td>Generic used</td></tr>
+<tr><td>Expired link</td><td>Signed in: still choose. Signed out: today's expired card</td><td>As today</td><td>Generic expired</td></tr>
+<tr><td>Invalid / replaced link</td><td>"This link doesn't work" + next step</td><td>As today (expired card)</td><td>Generic expired</td></tr>
+<tr><td>Signed out vs signed in</td><td>Names and times to the owner only; tab receipt otherwise</td><td>Tab receipt</td><td>Same page</td></tr></table>
+
+<p><a href="build-contract.html"><b>Build contract</b></a> (<a href="build-contract.md">.md</a>): screens, states, data per viewer, copy (existing vs new), scope, mobile notes, tests, estimate.</p>
+
+<h2>Estimate (real agent time: cloud build + FC Tester on staging + one fix loop)</h2>
+<table><tr><th></th><th>A</th><th>B</th><th>C</th></tr>
+<tr><td>UI + resolver</td><td>1.25–2 h</td><td>1–1.5 h</td><td>0.5–1 h</td></tr>
+<tr><td>Server (owner-only who/when, still-waiting flag)</td><td>0.5–0.75 h</td><td>–</td><td>–</td></tr>
+<tr><td>FC Tester + fix loop</td><td>0.75–1.5 h</td><td>0.5–1 h</td><td>0.5–0.75 h</td></tr>
+<tr><td><b>Total</b></td><td><b>2.5–4.25 h</b></td><td><b>1.5–2.5 h</b></td><td><b>1–1.75 h</b></td></tr></table>
+<p class="sub">Email Campaigns UI is high risk: a risk:high PR to staging, then FC Tester, then Alex merges to main.</p>
+
+<h2>Open questions (defaults in brackets)</h2>
+<ol><li>A, B or C? [A]</li>
+<li>Decline wording: new "Decline was already recorded. Nothing will be sent." or keep today's "Don't send was already recorded"? [new line]</li>
+<li>Show Cancel scheduled send on a reload after "Approve and Send in 1 hour" (owner only)? The issue suggested skipping it. [show it]</li>
+<li>Keep the tab receipt (action + time, no names) for 24 h in sessionStorage? [yes]</li>
+<li>Should the By row show the name, or "you"? [name]</li>
+<li>Invalid or replaced link, signed out: offer "Email me a new link" as a secondary? [yes, only when the URL has a campaign id]</li></ol>
+<p class="sub"><b>Not agent-ready.</b> The agent-ready label stays Alex's call.</p>
+</body></html>

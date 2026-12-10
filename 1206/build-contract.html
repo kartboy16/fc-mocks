@@ -1,0 +1,175 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1206 Build contract</title><style>body{font:15px/1.55 Roboto,system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a}a{color:#1976d2;word-break:break-word}h1{font-size:24px}h2{font-size:18px;margin:26px 0 6px;border-top:1px solid #e3e8ee;padding-top:14px}table{border-collapse:collapse;display:block;overflow-x:auto;margin:8px 0}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:#f3f6f9;padding:1px 4px;border-radius:4px}</style></head><body><p><a href="index.html">← #1206 hub</a> · <a href="build-contract.md">.md</a></p><h1>#1206 Build contract: approval landing after a one-time-link action (reload, reuse, expired, invalid)</h1>
+<p><strong>Status:</strong> proposed, waiting on Alex's pick. Recommended: <strong>A (Receipt)</strong>. Not agent-ready (the label stays Alex's call).
+<strong>Issue:</strong> https://github.com/kartboy16/content-library/issues/1206 · <strong>Mock hub:</strong> https://kartboy16.github.io/fc-mocks/1206/
+<strong>Related:</strong> #811 (one-time link signs the owner in), #1192 (24 h cutoff), #1199 (wrong "Approved for …" after Decline), #1205.
+<strong>Risk:</strong> Email Campaigns UI is high risk, so this goes as a <strong>risk:high PR to staging</strong>, then FC Tester, then Alex merges to main.</p>
+<h2>Problem</h2>
+<p>After an approver acts through a one-time link and reloads the landing, the token is gone (stripped from the URL, removed from sessionStorage), the owner path loads the handled campaign, <code>resolveApprovalLandingView</code> returns <code>BLOCKED</code>, and <code>EmailCampaignApprovalLanding.jsx</code> never renders <code>view.message</code> for SES. The page shows only "Your OK", the subject and "Goes to your audience". No message, no buttons.</p>
+<h2>Who sees it</h2>
+<ul>
+<li><strong>Owner advisor</strong>, usually signed in after the click (#811).</li>
+<li><strong>Signed out</strong>, same tab: compliance reviewers and admin accounts never get a session (#811), and owners can sign out in between.</li>
+<li><strong>Signed out</strong>, opening the used link again from the email, maybe on another device.</li>
+<li><strong>Signed in as another account</strong> (the #1199 case).</li>
+</ul>
+<p>The page is client-safe: no FC branding, no FC domain links, no partner names. Same card as <code>ApprovalLinkLandingCard</code> (640 px white card, #e3e6ea border, 12 px radius, MUI green #2e7d32 primary, uppercase 44 px buttons).</p>
+<h2>Direction A (recommended): Receipt</h2>
+<p>Every reload of a handled campaign renders the styled card (<code>ApprovalLinkLandingCard</code>, new state <code>recorded</code>) instead of the plain layout.</p>
+<table>
+<thead>
+<tr>
+<th>State × viewer</th>
+<th>Shows</th>
+<th>Buttons</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Approve / Decline, owner</td>
+<td>"Link already used" chip, icon (✓ green, or ✕ grey for decline), heading (<code>approvalLinkDoneHeading</code>), summary box plus receipt rows <strong>Outcome / By / When</strong></td>
+<td>Go to your campaigns · Open this campaign · Not you? Sign out</td>
+</tr>
+<tr>
+<td>Approve + send in 1 h, owner</td>
+<td>Same, plus a <strong>Sends</strong> row, and the existing scheduled copy</td>
+<td>Go to your campaigns · <strong>Cancel scheduled send</strong> (red outline) · Open this campaign · Not you? Sign out</td>
+</tr>
+<tr>
+<td>Handled, signed out, same tab</td>
+<td>Chip, icon, heading, summary (no names), "You did this in this tab at 3:42 PM PT."</td>
+<td>Sign in to open this campaign · "You can close this tab."</td>
+</tr>
+<tr>
+<td>Handled, signed out, link opened again</td>
+<td>"This link was already used" + "This campaign was already handled, so there's nothing left to approve. Sign in to see where it stands."</td>
+<td>Sign in (no "Email me a new link")</td>
+</tr>
+<tr>
+<td>Handled, other account</td>
+<td>Mismatch warning (existing copy) + tab receipt with no owner name</td>
+<td>Switch account · Go to your campaigns</td>
+</tr>
+<tr>
+<td>Expired, owner signed in</td>
+<td>Info alert "This link has expired, but you're signed in, so you can still choose." + normal choose card</td>
+<td>Approve · Approve and Send in 1 hour · Schedule for later · Decline · Don't send</td>
+</tr>
+<tr>
+<td>Expired, signed out</td>
+<td>Existing expired card</td>
+<td>Email me a new link · Sign in instead</td>
+</tr>
+<tr>
+<td>Invalid / replaced, owner</td>
+<td>"This link doesn't work" + "It may have been replaced by a newer link. You're signed in, so you can open the campaign instead."</td>
+<td>Open this campaign · Go to your campaigns</td>
+</tr>
+<tr>
+<td>Invalid / replaced, signed out</td>
+<td>"This link doesn't work" + "…Use the newest approval email, or sign in."</td>
+<td>Sign in · Email me a new link (only when the URL has a campaign id)</td>
+</tr>
+</tbody>
+</table>
+<h3>Data</h3>
+<ul>
+<li><strong>Resolver:</strong> <code>BLOCKED</code> also returns <code>handledKind</code> (<code>declined | already_approved | already_scheduled | already_sent</code>). For SES with no <code>sendOptions</code>, the view still returns a card state.</li>
+<li><strong>Who and when (owner only):</strong> the latest <code>one-time-link-used</code> entry in <code>approvalLinkHistory</code> for this campaign (actor display name + timestamp), returned by the existing owner <code>contentApprovals.get</code> path. Fall back to <code>declinedByAdvisorAt</code> for declines, and hide the By/When rows if neither is present. Never returned to signed-out or non-owner callers.</li>
+<li><strong>Tab receipt:</strong> at confirm, write <code>{ action, at }</code> (no names, no email) to sessionStorage under the existing <code>fc.approvalLink.</code> prefix. It lasts 24 h, matching <code>APPROVAL_LINK_SESSION_MAX_AGE_MS</code>, and is read only when the viewer isn't the signed-in owner.</li>
+<li><strong>Signed out, link reused:</strong> the server already returns token status <code>used</code>. Add only a boolean, "campaign still waiting", to choose between the used card with a new link and without one. No subject, names or times.</li>
+<li><strong>Times</strong> are in Pacific Time with a "PT" label, e.g. "Dec 9, 2026 at 3:42 PM PT".</li>
+</ul>
+<h2>Direction B: Same done page again</h2>
+<p>Re-render the exact done card from right after the click (<code>state="done"</code>, <code>approvalLinkDoneHeading</code> + <code>approvalLinkDoneMessage</code>). It's rebuilt from the handled state for the owner and from the tab receipt when signed out. There are no who or when rows and no Cancel. A link opened again shows today's used card, still offering "Email me a new link". The other-account case uses the #1199 wording fix. Expired and invalid stay as today.</p>
+<h2>Direction C: Generic used or expired page</h2>
+<p>Every reload goes to one generic card: "This link was already used" (or "This link has expired"). The owner gets Open this campaign · Go to your campaigns. Signed out gets Email me a new link · Sign in instead. The outcome is never shown, and a new link is offered even when nothing is left to approve.</p>
+<h2>Copy (A)</h2>
+<p>Existing constants are reused wherever possible: <code>APPROVAL_LINK_USED_HEADING</code>, <code>APPROVAL_LINK_EXPIRED_HEADING</code>, <code>APPROVAL_LINK_EXPIRED_SIGNED_OUT_MESSAGE</code>, <code>APPROVAL_LINK_GO_TO_CAMPAIGNS</code>, <code>APPROVAL_LINK_OPEN_CAMPAIGN</code>, <code>APPROVAL_LINK_NOT_YOU_SIGN_OUT</code>, <code>APPROVAL_LINK_EMAIL_NEW_LABEL</code>, <code>APPROVAL_LINK_SIGN_IN_INSTEAD_LABEL</code>, <code>APPROVAL_CANCEL_SCHEDULED_SEND_LABEL</code>, <code>approvalLinkDoneHeading</code>, blockedMessage (scheduled), and the owner-mismatch message.</p>
+<p>New strings (dashed purple in the mock when "Highlight new copy" is on):
+- Chip: "Link already used"
+- Receipt labels: "Outcome", "By", "When", "Sends"; By value "<name>, with the one-time link"
+- Approve: "Nothing else to do. The approval link no longer works."
+- Decline: "Decline was already recorded. Nothing will be sent. The approval link no longer works." (today's resolver says "Don't send was already recorded" for a decline; see open question 2)
+- Tab: "You did this in this tab at <time>." · "Sign in to open this campaign" · "You can close this tab."
+- Link reused: "This campaign was already handled, so there's nothing left to approve. Sign in to see where it stands." · "Sign in"
+- Other account: "This was <verb> in this tab at <time>, for the account that owns the campaign."
+- Expired + signed in: "This link has expired, but you're signed in, so you can still choose."
+- Invalid: "This link doesn't work" · "It may have been replaced by a newer link. …"</p>
+<p>No compliance or legal copy is needed. If any is added later, it must be marked PLACEHOLDER until Alex supplies it.</p>
+<h2>States to cover</h2>
+<p>Loading (existing spinner) · approve · approve + send in 1 h (scheduled) · already sent (same as approve, Outcome "Sent", no Cancel) · decline · don't send (same as decline, heading "Won't be sent") · expired · invalid or replaced · not found (existing "This campaign was not found.") · load error (existing alert + Retry). Each one under owner / signed out same tab / signed out link reused / other account.</p>
+<h2>Desktop and mobile</h2>
+<ul>
+<li>Desktop: 640 px card centred, 48 px top padding.</li>
+<li>390 px: card padding 20/16, heading 21 px, buttons stack full width, and receipt rows stack (label above value). No horizontal scroll.</li>
+</ul>
+<h2>In scope</h2>
+<ul>
+<li>Resolver <code>handledKind</code></li>
+<li>The card <code>recorded</code> state</li>
+<li>Tab receipt write and read</li>
+<li>Owner-only who/when on the owner path</li>
+<li>The "campaign still waiting" boolean for reused links</li>
+<li>Expired + signed-in info alert</li>
+<li>Invalid copy</li>
+<li>Tests:</li>
+<li>SES reload after a link Decline, owner signed in, renders the recorded card, with a mutation proof</li>
+<li>Reload after Approve and after send in 1 h (Cancel visible)</li>
+<li>Signed out same tab shows the receipt with no names</li>
+<li>Link reused shows no who or when, and no new link when handled</li>
+<li>Other account shows no "Approved for"</li>
+</ul>
+<h2>Out of scope</h2>
+<ul>
+<li>Changing token lifetime or the 24 h sign-in cutoff</li>
+<li>Mailchimp-only flows beyond sharing the same card</li>
+<li>Email template changes</li>
+<li>An audit UI</li>
+<li>Anything in #1199 beyond not contradicting it</li>
+</ul>
+<h2>Estimate (real agent time: cloud build + FC Tester on staging + one fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>A</th>
+<th>B</th>
+<th>C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UI + resolver</td>
+<td>1.25–2 h</td>
+<td>1–1.5 h</td>
+<td>0.5–1 h</td>
+</tr>
+<tr>
+<td>Server (who/when owner-only, still-waiting flag)</td>
+<td>0.5–0.75 h</td>
+<td>–</td>
+<td>–</td>
+</tr>
+<tr>
+<td>FC Tester (staging, desktop + 390) + fix loop</td>
+<td>0.75–1.5 h</td>
+<td>0.5–1 h</td>
+<td>0.5–0.75 h</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>2.5–4.25 h</strong></td>
+<td><strong>1.5–2.5 h</strong></td>
+<td><strong>1–1.75 h</strong></td>
+</tr>
+</tbody>
+</table>
+<h2>Open questions (defaults in brackets)</h2>
+<ol>
+<li>A, B or C? [A]</li>
+<li>Decline wording: new "Decline was already recorded. Nothing will be sent." or keep today's "Don't send was already recorded"? [new line]</li>
+<li>Show Cancel scheduled send on a reload after "Approve and Send in 1 hour" (owner only)? The issue suggested skipping it. [show it; the resolver already supports <code>cancel-schedule</code> for owners]</li>
+<li>Is the tab receipt OK to keep for 24 h in sessionStorage? [yes]</li>
+<li>Should the By row show the name, or "you"? [name, since staff can also act]</li>
+<li>Invalid or replaced link, signed out: offer "Email me a new link" as a secondary? [yes, only when the URL has a campaign id]</li>
+</ol></body></html>
