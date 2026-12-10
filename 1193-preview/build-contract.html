@@ -1,0 +1,203 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1193 link preview errors: build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#1e2a4a}a{color:#2b7de9}table{border-collapse:collapse;display:block;overflow-x:auto;margin:8px 0}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}h1{font-size:24px}h2{font-size:18px;margin-top:24px}</style></head><body><p><a href="index.html">#1193 preview hub</a> · <a href="build-contract.md">.md</a></p><h1>#1193 follow-up build contract: link preview errors in CreatePostFlow</h1>
+<p><strong>Status:</strong> waiting on Alex's or marketing's pick. The recommendation is <strong>A</strong>. Not agent-ready; that label is Alex's call.
+<strong>Mocks:</strong> https://kartboy16.github.io/fc-mocks/1193-preview/
+<strong>Issue:</strong> https://github.com/kartboy16/content-library/issues/1193 (follow-up to PR #1212, merged to staging early Dec 10 2026). This doesn't block #1212.</p>
+<h2>Problem</h2>
+<p>In the social post Compose step (<code>imports/ui/CreatePostFlow.jsx</code>), the link-preview effect only sets <code>linkPreviewError</code> when <code>isYoutubeUrl(url) || isVimeoUrl(url)</code>. Every other failure from <code>social.resolveLinkPreview</code> (including the new SSRF refusal "Cannot preview local or private network URLs" from #1212) just makes the loading card disappear. The advisor gets no reason and no hint that the post will go out without a card.</p>
+<p>Also: <code>isYoutubeUrl()</code> returns false when no video id parses, so the server's "Could not parse YouTube video URL" is swallowed too. In practice only "Could not fetch Vimeo preview" ever shows today.</p>
+<h2>Who and where</h2>
+<ul>
+<li><strong>Who:</strong> anyone composing a social post (advisor, or admin in Post for multiple advisors). This is a composer surface, not something clients see. It shows no FC branding, and the copy names no product or company.</li>
+<li><strong>Screens:</strong> Compose step link-preview block (<code>linkPreviewBlock</code> → <code>LinkPreviewCard</code>); Confirm step <code>ConfirmTabbedPreview</code>. No new screens or dialogs.</li>
+<li><strong>Not touched:</strong> infographic share (<code>isInfographicShare</code> hides the card today; keep it that way), video attachments, the AI writer panel.</li>
+</ul>
+<h2>States (both options)</h2>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Compose step</th>
+<th>Confirm step</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Success</td>
+<td>unchanged <code>LinkPreviewCard</code></td>
+<td>unchanged compact card</td>
+</tr>
+<tr>
+<td>Loading</td>
+<td>unchanged skeleton + "Loading preview…"</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Private / local URL</td>
+<td>blocked look (grey, lock/info icon), no Try again</td>
+<td>"No preview card. The link shows as plain text in the post."</td>
+</tr>
+<tr>
+<td>Can't read (general, 404, timeout, site not found)</td>
+<td>warning look (amber)</td>
+<td>same note</td>
+</tr>
+<tr>
+<td>Not a web page (PDF etc.)</td>
+<td>grey info look, no Try again</td>
+<td>same note</td>
+</tr>
+<tr>
+<td>YouTube / Vimeo error</td>
+<td>warning look, same pattern as above</td>
+<td>same note</td>
+</tr>
+<tr>
+<td>Removed by the advisor</td>
+<td>"Preview removed. The link stays in your post as plain text. [Show preview]"</td>
+<td>same note</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Never blocks posting.</strong> "Next: When to post" stays enabled in every failure state. A failure always means the same as today's ✕: post without a card.</p>
+<h2>Option A (recommended): error inside the card frame</h2>
+<ul>
+<li><code>LinkPreviewCard</code> gets an <code>error</code> prop <code>{ kind, headline, detail, retryable }</code>. It renders in the same outlined frame and size as the success and loading cards (no layout jump): icon tile in the 120×68 thumb slot (72×48 compact/phone), headline (subtitle2, 600), detail (caption), host+path chip (mono, ellipsis), then a text-button row: <strong>Try again</strong> (retryable only), <strong>Edit link</strong>, <strong>Remove preview</strong>. The caption reads "You can still post. The link goes out without a preview card."</li>
+<li>Tones: amber (<code>#fff4e5</code>, dashed <code>#f3c98b</code>) for can't read / YouTube / Vimeo; grey (<code>#eceff1</code>) for private URL and not-a-web-page (not an error the advisor can retry).</li>
+<li>✕ top-right stays (<code>aria-label="Remove link preview"</code>).</li>
+<li>The separate <code>&lt;Alert severity="warning"&gt;</code> for YouTube/Vimeo is removed; those errors use the card too.</li>
+</ul>
+<h2>Option B: slim warning row, card collapsed</h2>
+<ul>
+<li>Keep today's <code>&lt;Alert severity="warning"&gt;</code> under the box but use it for every failure: "<strong>{headline}.</strong> Your post will go out without a preview card. <em>Why?</em>" (Why? toggles the detail line). Actions on the right: <strong>Try again</strong> (retryable only), <strong>Edit link</strong>, ✕ (Remove). Private and not-a-web-page use <code>severity="info"</code>.</li>
+<li>No card in failure states. Smallest change, but the loading card turns into a shorter row (small layout jump), and the reason is one click away.</li>
+</ul>
+<h2>Copy mapped to the server (reason strings from <code>server/social_media_methods.js</code> + <code>server/safe-url-fetch.js</code> on staging)</h2>
+<table>
+<thead>
+<tr>
+<th>Server error / reason</th>
+<th>Headline</th>
+<th>Detail</th>
+<th>Try again</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>invalid-url</code> · "Cannot preview local or private network URLs" (any <code>blocked-*</code>, incl. DNS → private)</td>
+<td>Cannot preview local or private network URLs</td>
+<td>This link only opens inside one network, so your clients won't be able to open it either. Check that you copied the public link.</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>preview-failed</code> · "Could not fetch URL (4xx)"</td>
+<td>Couldn't preview this link</td>
+<td>The page returned an error ({status}). Check that the link is right.</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>preview-failed</code> · "Could not fetch URL (5xx)"</td>
+<td>Couldn't preview this link</td>
+<td>The site had a problem ({status}). Try again in a minute.</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>preview-failed</code> · "Timed out reading the link"</td>
+<td>Couldn't preview this link</td>
+<td>The site took too long to respond.</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>preview-failed</code> · "Could not resolve the link host"</td>
+<td>Couldn't preview this link</td>
+<td>We couldn't find that website. Check the spelling of the link.</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>preview-failed</code> · "The link is not a web page (…)"</td>
+<td>No preview for this kind of link</td>
+<td>It's a file ({PDF if application/pdf, else "not a web page"}), not a web page. The link itself still works in your post.</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>invalid-url</code> · "Could not parse YouTube video URL"</td>
+<td>Couldn't read this YouTube link</td>
+<td>Use a link to one video, like youtube.com/watch?v=… or youtu.be/…</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>preview-failed</code> · "Could not fetch Vimeo preview"</td>
+<td>Couldn't preview this Vimeo video</td>
+<td>It may be private or removed.</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>anything else (<code>preview-failed</code> "Request failed", "The link redirected too many times", "Unsupported content encoding", "Could not fetch link preview", network/Meteor errors)</td>
+<td>Couldn't preview this link</td>
+<td>The site couldn't be read right now.</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<p>Put the mapping in one pure helper, e.g. <code>linkPreviewErrorCopy(err, url)</code> in <code>imports/utils/extractMessageLink.js</code>, matching on <code>err.error</code> + <code>err.reason</code>. The raw reason is never shown to the advisor. <code>not-authorized</code> keeps today's behaviour (silent).</p>
+<h2>Behaviour</h2>
+<ul>
+<li>Catch branch: always <code>setLinkPreviewError(linkPreviewErrorCopy(err, detectedUrl))</code>, not only for YouTube/Vimeo. Keep the error tied to <code>detectedUrl</code> so editing the link clears it (the existing effect already re-runs on <code>message</code>).</li>
+<li><strong>Try again:</strong> bump a <code>linkPreviewRetry</code> counter that is in the effect deps; it shows the skeleton again and re-calls <code>social.resolveLinkPreview</code>.</li>
+<li><strong>Edit link:</strong> focus the Post content <code>TextField</code> and select the first URL's range (<code>extractFirstUrl</code> match index). No new input.</li>
+<li><strong>Remove preview / ✕:</strong> same as today (<code>setLinkPreviewDismissedUrl(url)</code>), plus a one-line "Preview removed … Show preview" undo that clears <code>linkPreviewDismissedUrl</code>. (Undo is new; drop it if you'd rather keep today's no-undo ✕.)</li>
+<li><strong>Confirm step:</strong> when a link is in the message but there's no <code>activeLinkPreview</code>, show the grey note under the post text.</li>
+<li>Saved drafts (<code>persistSnapshot</code>): don't persist the error; it re-resolves on load.</li>
+</ul>
+<h2>In scope</h2>
+<p>Client only: <code>CreatePostFlow.jsx</code>, <code>components/LinkPreviewCard.jsx</code> (A), <code>utils/extractMessageLink.js</code> helper, unit tests for the mapping table above (generic URLs: example.com, http://192.168.1.10/, http://localhost:3000/).</p>
+<h2>Out of scope</h2>
+<ul>
+<li>Server changes. PR #1212 kept the existing messages, and the client maps on them. (Optional, open question 3: add <code>details: { code }</code> to the Meteor.Error so the client doesn't regex on English text.)</li>
+<li>Changing which URLs are blocked, the 10 s timeout or the 200 KB cap.</li>
+<li>Bulk/other composers that don't use <code>CreatePostFlow</code>, infographic share, how each network unfurls links itself.</li>
+</ul>
+<h2>Desktop vs mobile</h2>
+<ul>
+<li>Desktop: card at full width under the box; actions in one row.</li>
+<li>Phone (390): A uses the compact 72×48 slot and hides the description line, but keeps the error detail; actions wrap. B's actions drop to a second line under the message. Touch targets are at least 30 px high; the ✕ is 30×30.</li>
+</ul>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Staging PR</th>
+<th>Main (next release)</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A</strong></td>
+<td>1.25–2 h</td>
+<td>0.25 h</td>
+<td><strong>1.5–2.25 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>0.75–1.25 h</td>
+<td>0.25 h</td>
+<td>1–1.5 h</td>
+</tr>
+<tr>
+<td>+ optional server <code>details.code</code></td>
+<td>+0.25–0.5 h</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>FC Tester checks on staging: success, loading, http://192.168.1.10/, http://localhost:3000/, a 404 page, a PDF link, a bad YouTube link, a private Vimeo link, Try again, Edit link, Remove + Show preview, Next still enabled, Confirm note, at 1280 and 390. The main port follows #1212 through the normal release policy.</p>
+<h2>Open questions</h2>
+<ol>
+<li>Pick A or B. I recommend A.</li>
+<li>Private URL detail line: OK to say "your clients won't be able to open it either"? It's true for localhost and 192.168.x.x, but the server also uses this reason for a non-standard port or a link with a username/password in it.</li>
+<li>Add a stable <code>details.code</code> on the server error (small server touch, +0.25–0.5 h) or keep matching on the reason text?</li>
+<li>Keep the new "Show preview" undo after Remove, or keep today's one-way ✕?</li>
+<li>Should a private/local link get a stronger warning (it will be dead for clients), or stay a calm grey note as mocked?</li>
+</ol></body></html>

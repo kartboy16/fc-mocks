@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1193 follow-up: link preview errors in the social post composer</title>
+<style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a}
+a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+.opt{display:flex;gap:16px;margin:16px 0;padding:12px;border:1px solid #dbe5f1;border-radius:10px;flex-wrap:wrap}.opt.rec{border-color:#a5d6a7;background:#fbfefb}
+.opt img{width:340px;max-width:100%;border:1px solid #dbe5f1;border-radius:6px;align-self:flex-start}.opt .tx{flex:1;min-width:260px}
+.opt h3{margin:0 0 4px;font-size:17px}.links{font-size:13.5px;line-height:1.9}
+table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:0 8px;border:1px solid}
+code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
+</style></head><body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1193">#1193</a> · follow-up to PR <a href="https://github.com/kartboy16/content-library/pull/1212">#1212</a> (doesn't block it)</p>
+<h1>#1193 follow-up: link preview errors in the social post composer</h1>
+<p><b>The problem in one sentence:</b> when the server can't build a link preview (a private or local URL like http://192.168.1.10/, a dead page, a timeout, a PDF), the Compose step's loading card just vanishes, so the advisor gets no reason and doesn't know the post will go out without a preview card. Today only "Could not fetch Vimeo preview" ever shows, because the client only surfaces YouTube/Vimeo errors and the YouTube one is filtered out too.</p>
+<p class="r"><b>Recommendation: A.</b> The error appears in the same frame and spot as the loading card, so nothing jumps, the reason and the advisor's options sit together, and every link type (web page, YouTube, Vimeo) fails the same way. It's about 30–45 min more agent time than B, with no server change.</p>
+<div class="note"><b>How to use the mocks.</b> Each page has a dark bar at the top. <b>State</b> switches between Success, Loading, Private / local URL, Can't read, YouTube error and Vimeo error. <b>Case</b> picks the URL (192.168.1.10 or localhost:3000) or the failure (General, 404, Timed out, Site not found, Not a web page). <b>Step</b> shows Compose or Confirm. <b>Show today</b> shows what staging does now, and <b>390 phone</b> puts it in a phone frame. You can also type or paste a link in the box, and the mock picks a state from it. Try again, Edit link and Remove preview all work. The yellow notes under each mock show the server error and reason that state maps to. Fixtures are generic (Jane Advisor, Your Firm Name, example.com). No compliance copy was added.</div>
+
+<div class="opt rec"><a href="a-inline-card.html?s=private"><img src="thumbs/a.png" alt="Option A: private URL error inside the preview card"></a><div class="tx">
+<h3><a href="a-inline-card.html">A. Error inside the preview card</a> <span class="pill" style="color:#2e7d32;border-color:#a5d6a7;background:#e8f5e9">Recommended</span></h3>
+<p>The loading card turns into an error card in the same outlined frame. An icon fills the thumbnail slot, then a one-line reason, a detail line, and the link as a chip. Below that are <b>Try again</b> (only when it could work next time), <b>Edit link</b> and <b>Remove preview</b>, and the caption "You can still post. The link goes out without a preview card." A private URL or a PDF gets a calm grey look, and other failures are amber.</p>
+<div class="links"><a href="a-inline-card.html?s=ok">success</a> · <a href="a-inline-card.html?s=loading">loading</a> · <a href="a-inline-card.html?s=private&amp;v=private_ip">192.168.1.10</a> · <a href="a-inline-card.html?s=private&amp;v=private_local">localhost:3000</a> · <a href="a-inline-card.html?s=fail&amp;v=generic">can't read</a> · <a href="a-inline-card.html?s=fail&amp;v=http404">404</a> · <a href="a-inline-card.html?s=fail&amp;v=timeout">timed out</a> · <a href="a-inline-card.html?s=fail&amp;v=notpage">PDF</a> · <a href="a-inline-card.html?s=youtube">YouTube</a> · <a href="a-inline-card.html?s=vimeo">Vimeo</a> · <a href="a-inline-card.html?s=private&amp;step=confirm">Confirm step</a> · <a href="a-inline-card.html?s=private&amp;phone=1">phone</a> · <a href="a-inline-card.html?s=private&amp;today=1">today</a></div></div></div>
+
+<div class="opt"><a href="b-warning-row.html?s=private"><img src="thumbs/b.png" alt="Option B: private URL slim warning row under the post box"></a><div class="tx">
+<h3><a href="b-warning-row.html">B. Slim warning row, card collapsed</a></h3>
+<p>Today's YouTube/Vimeo warning Alert is reused for every failure: "<b>Cannot preview local or private network URLs.</b> Your post will go out without a preview card. <u>Why?</u>" with <b>Try again</b>, <b>Edit link</b> and ✕ on the right. There's no card. It's the smallest change, but the loading card shrinks into a row and the reason is behind "Why?".</p>
+<div class="links"><a href="b-warning-row.html?s=ok">success</a> · <a href="b-warning-row.html?s=loading">loading</a> · <a href="b-warning-row.html?s=private&amp;v=private_ip">192.168.1.10</a> · <a href="b-warning-row.html?s=private&amp;v=private_local">localhost:3000</a> · <a href="b-warning-row.html?s=fail&amp;v=generic">can't read</a> · <a href="b-warning-row.html?s=fail&amp;v=http404">404</a> · <a href="b-warning-row.html?s=fail&amp;v=timeout">timed out</a> · <a href="b-warning-row.html?s=fail&amp;v=notpage">PDF</a> · <a href="b-warning-row.html?s=youtube">YouTube</a> · <a href="b-warning-row.html?s=vimeo">Vimeo</a> · <a href="b-warning-row.html?s=private&amp;step=confirm">Confirm step</a> · <a href="b-warning-row.html?s=private&amp;phone=1">phone</a></div></div></div>
+
+<h2>Copy mapped to the server (both options)</h2>
+<table><tr><th>Server error · reason (staging, after #1212)</th><th>Headline</th><th>Try again</th></tr>
+<tr><td><code>invalid-url</code> · Cannot preview local or private network URLs</td><td>Cannot preview local or private network URLs</td><td>no</td></tr>
+<tr><td><code>preview-failed</code> · Could not fetch URL (404)</td><td>Couldn't preview this link (page returned an error)</td><td>no (yes for 5xx)</td></tr>
+<tr><td><code>preview-failed</code> · Timed out reading the link</td><td>Couldn't preview this link (took too long)</td><td>yes</td></tr>
+<tr><td><code>preview-failed</code> · Could not resolve the link host</td><td>Couldn't preview this link (couldn't find that website)</td><td>no</td></tr>
+<tr><td><code>preview-failed</code> · The link is not a web page (…)</td><td>No preview for this kind of link</td><td>no</td></tr>
+<tr><td><code>invalid-url</code> · Could not parse YouTube video URL</td><td>Couldn't read this YouTube link</td><td>no</td></tr>
+<tr><td><code>preview-failed</code> · Could not fetch Vimeo preview</td><td>Couldn't preview this Vimeo video</td><td>yes</td></tr>
+<tr><td>anything else</td><td>Couldn't preview this link</td><td>yes</td></tr></table>
+<p class="sub">The raw reason is never shown. A failed preview never disables "Next: When to post", and the Confirm step says "No preview card. The link shows as plain text in the post." Full detail lines are in the <a href="build-contract.html">build contract</a>.</p>
+
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table><tr><th>Option</th><th>Staging PR</th><th>Main (next release)</th><th>Total</th></tr>
+<tr><td><b>A</b></td><td>1.25–2 h</td><td>0.25 h</td><td><b>1.5–2.25 h</b></td></tr>
+<tr><td>B</td><td>0.75–1.25 h</td><td>0.25 h</td><td>1–1.5 h</td></tr>
+<tr><td>+ optional server <code>details.code</code></td><td>+0.25–0.5 h</td><td></td><td></td></tr></table>
+<p class="sub">Client only: CreatePostFlow.jsx, LinkPreviewCard.jsx (A), one mapping helper and its tests. No server change is needed, since #1212 kept the existing messages.</p>
+
+<h2>Open questions</h2>
+<ol>
+<li>Pick A or B. I recommend A.</li>
+<li>Private URL detail: is it OK to say "your clients won't be able to open it either"? It's true for localhost and 192.168.x.x, but the server uses the same reason for a non-standard port or a link with a username and password in it.</li>
+<li>Should the server add a stable <code>details.code</code> to the error (a small server change, +0.25–0.5 h), or should the client keep matching on the reason text?</li>
+<li>Keep the new "Show preview" undo after Remove, or keep today's one-way ✕?</li>
+<li>Should a private or local link get a stronger warning, since it will be dead for clients, or stay a calm grey note as mocked?</li>
+</ol>
+<p><a href="build-contract.html"><b>Build contract</b></a> (<a href="build-contract.md">.md</a>)</p>
+<p class="sub"><b>Not agent-ready.</b> That label stays Alex's call. This doesn't block #1212.</p>
+</body></html>
