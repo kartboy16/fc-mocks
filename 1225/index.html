@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1225: compliance copy address in email campaigns</title>
+<style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}
+a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.risk{background:#fdecea;border:1px solid #f5b7b1;border-radius:8px;padding:8px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+.opt{display:flex;gap:16px;margin:16px 0;padding:12px;border:1px solid #dbe5f1;border-radius:10px;flex-wrap:wrap}.opt.rec{border-color:#a5d6a7;background:#fbfefb}
+.opt img{width:340px;max-width:100%;border:1px solid #dbe5f1;border-radius:6px;align-self:flex-start}.opt .tx{flex:1;min-width:260px}
+.opt h3{margin:0 0 4px;font-size:17px}.links{font-size:13.5px;line-height:1.9}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:0 8px;border:1px solid}
+code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
+</style></head><body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1225">#1225</a> · server fix PR <a href="https://github.com/kartboy16/content-library/pull/1227">#1227</a></p>
+<h1>#1225: where the compliance copy goes (email campaigns)</h1>
+<p><b>The problem in one sentence:</b> since PR #1227 the server only sends the compliance copy to the advisor's own saved addresses and quietly replaces anything else, but the Compliance Email box in Create Campaign and in the Mailchimp "Compliance email" dialog still lets the advisor type any address, so they can't tell where the copy will really go (the resend confirm even names the typed one).</p>
+<p class="r"><b>Recommendation: A.</b> A picker of the advisor's saved addresses makes the wrong choice impossible, so the UI and the server always agree and nothing is replaced behind the advisor's back. The "goes to" line shows the real destination everywhere. It's about 0.75–1.25 h more agent time than B, mostly the shared picker component.</p>
+<p class="risk"><b>risk:high:</b> Email Campaigns UI. It ships as a PR to <code>staging</code>, with a full FC Tester compliance pass, then reaches <code>main</code> with the next release. Not agent-ready; that label is Alex's call.</p>
+<div class="note"><b>How to use the mocks.</b> Each page has a dark bar at the top. <b>State</b> switches between Default, Several addresses, Only one, None saved, Typed outside address and Confirm / summary. <b>Surface</b> toggles between the Create Campaign step and the Mailchimp compliance email dialog. <b>390 phone</b> puts it in a phone frame, <b>Show today</b> shows staging after #1227, and <b>Mark new</b> outlines the new UI in purple. The picker, checkboxes, text box, "Use …", Send / Resend and confirm all work. "Change in Settings" points to Email Campaigns › Settings › Compliance Settings › Compliance Email. Fixtures are generic (Jane Advisor, Your Firm Name, example.com). No compliance copy was written.</div>
+
+<div class="opt rec"><a href="a-picker.html?s=several&surf=mc"><img src="thumbs/a.png" alt="Option A: grouped picker of saved addresses"></a><div class="tx">
+<h3><a href="a-picker.html">A. Picker of your saved addresses</a> <span class="pill" style="color:#2e7d32;border-color:#a5d6a7;background:#e8f5e9">Recommended</span></h3>
+<p>The box becomes a dropdown of the advisor's own addresses, grouped by where each comes from (Compliance Email, Send-to addresses, Account email), with the Compliance Email pre-selected and a "Change in Settings" link. One address shows as a read-only field. An old outside address is switched once, with a note saying why.</p>
+<div class="links">Create campaign: <a href="a-picker.html?s=default&surf=create">default</a> · <a href="a-picker.html?s=several&surf=create">several</a> · <a href="a-picker.html?s=one&surf=create">only one</a> · <a href="a-picker.html?s=empty&surf=create">none saved</a> · <a href="a-picker.html?s=outside&surf=create">outside address</a> · <a href="a-picker.html?s=confirm&surf=create">confirm</a><br>
+Mailchimp dialog: <a href="a-picker.html?s=default&surf=mc">default</a> · <a href="a-picker.html?s=several&surf=mc">several</a> · <a href="a-picker.html?s=one&surf=mc">only one</a> · <a href="a-picker.html?s=empty&surf=mc">none saved</a> · <a href="a-picker.html?s=outside&surf=mc">outside address</a> · <a href="a-picker.html?s=confirm&surf=mc">confirm</a> · <a href="a-picker.html?s=outside&surf=mc&phone=1">390 phone</a></div>
+</div></div>
+
+<div class="opt"><a href="b-textbox-note.html?s=outside&surf=mc"><img src="thumbs/b.png" alt="Option B: text box with note and inline warning"></a><div class="tx">
+<h3><a href="b-textbox-note.html">B. Text box with a note and inline check</a></h3>
+<p>The free-text box stays, with a note saying copies only go to saved addresses. As the advisor types, it checks the address: a green tick for a saved one, or an amber warning naming the address that will really be used, with a one-click "Use compliance@example.com".</p>
+<div class="links">Create campaign: <a href="b-textbox-note.html?s=default&surf=create">default</a> · <a href="b-textbox-note.html?s=several&surf=create">several</a> · <a href="b-textbox-note.html?s=one&surf=create">only one</a> · <a href="b-textbox-note.html?s=empty&surf=create">none saved</a> · <a href="b-textbox-note.html?s=outside&surf=create">outside address</a> · <a href="b-textbox-note.html?s=confirm&surf=create">confirm</a><br>
+Mailchimp dialog: <a href="b-textbox-note.html?s=default&surf=mc">default</a> · <a href="b-textbox-note.html?s=several&surf=mc">several</a> · <a href="b-textbox-note.html?s=one&surf=mc">only one</a> · <a href="b-textbox-note.html?s=empty&surf=mc">none saved</a> · <a href="b-textbox-note.html?s=outside&surf=mc">outside address</a> · <a href="b-textbox-note.html?s=confirm&surf=mc">confirm</a> · <a href="b-textbox-note.html?s=outside&surf=mc&phone=1">390 phone</a></div>
+</div></div>
+
+<p class="sub">Today on staging: <a href="a-picker.html?s=outside&surf=mc&today=1">the Mailchimp dialog with an old outside address</a>. Click Resend now: the confirm names officer@example.net, but the server sends to compliance@example.com.</p>
+
+<h2>What the server does now (PR #1227)</h2>
+<table><tr><th>Typed or stored address</th><th>SES</th><th>Mailchimp</th></tr>
+<tr><td>One of the advisor's own (Compliance Email, send-to, account email)</td><td colspan="2">kept, case-insensitive</td></tr>
+<tr><td>Anything else</td><td colspan="2">dropped, then the Compliance Email setting</td></tr>
+<tr><td>Nothing left and no Compliance Email saved</td><td>copy skipped (as before)</td><td>existing system default</td></tr></table>
+<p class="sub">Both options read the allowed list from one new read-only method (owner, or admin acting as the advisor), because send-to and account emails aren't on the client for an admin. Payload shapes don't change.</p>
+
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table><tr><th>Option</th><th>Staging PR</th><th>Main (next release)</th><th>Total</th></tr>
+<tr><td><b>A</b></td><td>2.25–3.5 h</td><td>0.25–0.5 h</td><td><b>2.5–4 h</b></td></tr>
+<tr><td>B</td><td>1.5–2.25 h</td><td>0.25–0.5 h</td><td>1.75–2.75 h</td></tr></table>
+<p class="sub">Includes the read-only method and its tests, and the risk:high FC Tester pass on both surfaces (SES and Mailchimp advisors, plus admin acting-as).</p>
+
+<h2>Open questions</h2>
+<ol>
+<li>Pick A or B. I recommend A.</li>
+<li>With no Compliance Email saved, should the Mailchimp dialog block the send (as mocked), or allow it and say it goes to the system default? That wording would be a PLACEHOLDER. SES already skips the copy.</li>
+<li>"Change in Settings": open Settings in a new tab and refresh the list on return (as mocked), or close the dialog and jump there, which risks losing unsaved edits?</li>
+<li>Allow several addresses (multi-select, matching the server's comma list), or just one?</li>
+<li>Offer send-to and account emails at all, or only the Compliance Email setting?</li>
+</ol>
+<p><a href="build-contract.html"><b>Build contract</b></a> (<a href="build-contract.md">.md</a>)</p>
+</body></html>

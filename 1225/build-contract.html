@@ -1,0 +1,143 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1225 compliance copy address: build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#2b7de9}table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%;margin:8px 0}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}h1{font-size:24px}h2{font-size:18px;margin-top:24px}</style></head><body><p><a href="index.html">#1225 hub</a> · <a href="build-contract.md">.md</a></p><h1>#1225 build contract: compliance copy address picker (CreateCampaign + Mailchimp compliance email dialog)</h1>
+<p><strong>Status:</strong> waiting on Alex's or marketing's pick. The recommendation is <strong>A</strong>. Not agent-ready; that label is Alex's call.
+<strong>Mocks:</strong> https://kartboy16.github.io/fc-mocks/1225/
+<strong>Issue:</strong> https://github.com/kartboy16/content-library/issues/1225 · server fix PR #1227 (to staging).
+<strong>Risk:</strong> <strong>risk:high</strong>. This is Email Campaigns UI. It ships as a PR to <code>staging</code>, FC Tester runs the full Email Campaigns compliance pass, and it reaches <code>main</code> only with the next release.</p>
+<h2>Problem</h2>
+<p>Since PR #1227 the server only sends the compliance copy to the advisor's own addresses (<code>advisorPreferences.complianceEmail</code>, <code>advisorPreferences.sendToEmails</code>, the account emails). Anything else is quietly dropped and replaced with the Compliance Email setting (SES), or the existing system default (Mailchimp). The free-text "Compliance Email" box in <code>CreateCampaign.jsx</code> and the "Compliance email" box in <code>MailchimpComplianceEmailDialog.jsx</code> still accept any address, so the advisor can type one that will never get the copy, and the Mailchimp resend confirm even names the typed address.</p>
+<h2>Who and where</h2>
+<ul>
+<li><strong>Who:</strong> the advisor (owner), or an admin acting as that advisor. Addresses always come from the campaign's advisor, never the signed-in admin. Advisor-facing, so no FC branding or product name in the new copy.</li>
+<li><strong>Screens:</strong></li>
+<li><code>imports/ui/EmailCampaigns/CreateCampaign.jsx</code>: the "Send copy to compliance?" block (email compliance mode only), the dialog footer, and the existing "Confirm compliance approval" dialog.</li>
+<li><code>imports/ui/EmailCampaigns/mailchimp/MailchimpComplianceEmailDialog.jsx</code>: "Next send to" and the "Resend compliance email?" confirm.</li>
+<li><strong>"Change in Settings" goes to:</strong> Email Campaigns › <strong>Settings</strong> tab › <strong>Compliance Settings</strong> accordion › <strong>Compliance Email</strong> (<code>SESSettings.jsx</code> for SES, <code>MailchimpSettings.jsx</code> for Mailchimp). Default: open it in a new tab (<code>/content-library/email-campaigns</code> with the Settings tab requested; add a <code>?tab=settings&amp;section=compliance</code> deep link or reuse <code>requestEmailCampaignsSettings()</code> + expand the Compliance accordion), and refetch the address list on window focus so a newly saved address appears without losing the campaign being edited. See open question 3.</li>
+<li><strong>Not touched:</strong> external (Red Oak) mode, the approval email recipients (#1222/#1224), From address rules (#899), the Compliance Officer Name field, server send logic from #1227.</li>
+</ul>
+<h2>Data: one small read-only method (both options)</h2>
+<p><code>campaigns.complianceRecipientOptions(advisorId)</code> → <code>{ complianceEmail: string[], sendToEmails: string[], accountEmails: string[] }</code>, lower-cased and split with the same helpers as <code>resolveComplianceTo</code> (<code>imports/utils/complianceRecipient.js</code>). Same access as the SES/Mailchimp methods (owner, or admin acting for that advisor via <code>assertAdvisorOrAdmin</code>). No writes. It's needed because <code>sendToEmails</code> and another user's account emails aren't on the client for an admin acting as the advisor. The UI de-duplicates in group order Compliance Email → Send-to → Account.</p>
+<h2>States (both surfaces)</h2>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Fixture</th>
+<th>A (picker)</th>
+<th>B (text box)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Default</td>
+<td>Compliance Email compliance@example.com; send-to jane@example.com, office@example.com; account jane.advisor@example.com</td>
+<td>Compliance Email pre-selected (as today)</td>
+<td>Box pre-filled with the Compliance Email, green "✓ Saved address (Compliance Email)"</td>
+</tr>
+<tr>
+<td>Several addresses</td>
+<td>Compliance Email has 2 addresses</td>
+<td>Grouped multi-select menu (Compliance Email / Send-to addresses / Account email), "also Send-to" tag for a duplicate, footer "＋ Add or change an address in Settings ↗"</td>
+<td>Info note lists the saved addresses as chips; clicking one fills the box</td>
+</tr>
+<tr>
+<td>Only one</td>
+<td>every source is jane@example.com</td>
+<td>Read-only field with a lock: "This is your only saved address. Change in Settings"</td>
+<td>Note + box, checked against the one address</td>
+</tr>
+<tr>
+<td>None saved</td>
+<td>no Compliance Email; account jane@example.com</td>
+<td>Info alert "No Compliance Email saved yet… Add one in Settings"; picker shows the account email, nothing selected</td>
+<td>Note + empty box; helper "Type one of your saved addresses, or add a Compliance Email in Settings"</td>
+</tr>
+<tr>
+<td>Typed outside address</td>
+<td>campaign stored with officer@example.net before #1227</td>
+<td>Selection switches to the Compliance Email; amber alert says why once, with Change in Settings</td>
+<td>Box keeps officer@example.net with amber border; helper "isn't one of your saved addresses. The copy will go to compliance@example.com instead. [Use compliance@example.com] · Change in Settings"</td>
+</tr>
+<tr>
+<td>Confirm / summary</td>
+<td>default</td>
+<td>"Compliance copy goes to …" line under the field, in the CreateCampaign footer, in the Confirm compliance approval dialog, and in the Mailchimp resend confirm (which now names the resolved address)</td>
+<td>Same lines, showing the resolved address; the resend confirm adds "You typed …, which isn't one of your saved addresses, so it won't get this copy."</td>
+</tr>
+</tbody>
+</table>
+<p>Blocking rules: with nothing chosen (A) or nothing valid that resolves (B), <strong>Send Now / Save Draft</strong> keep the existing "required" check, with new text "Choose a compliance address, or add a Compliance Email in Settings." Mailchimp <strong>Resend now</strong> is disabled. A typed outside address is never an error in B (the server replaces it); only a non-email entry is red.</p>
+<h2>Option A (recommended): picker of the advisor's saved addresses</h2>
+<ul>
+<li>Replace the <code>TextField</code> with an MUI <code>Select multiple</code> + <code>ListSubheader</code> groups + <code>Checkbox</code> items; <code>renderValue</code> shows chips. Value is joined as <code>"a, b"</code> into the existing <code>complianceEmail</code> state, so the payloads (<code>ses.createCampaign</code>, <code>ses.updateCampaign</code>, <code>mailchimp.sendEmailCampaignToCompliance</code> <code>complianceEmail</code>) don't change shape.</li>
+<li>Initial value: stored <code>campaign.complianceEmail</code> filtered to allowed addresses; if nothing is left, the Compliance Email setting. If the stored value had an outside address, show the one-time amber alert (state "Typed outside address").</li>
+<li>Exactly one allowed address: read-only field, no menu.</li>
+<li>Helper under the field: "Only your saved addresses can get the compliance copy. Change in Settings".</li>
+<li>Phone: the menu is full width under the field; touch rows ≥ 40 px; chips wrap.</li>
+</ul>
+<h2>Option B: keep the text box, add a note and inline check</h2>
+<ul>
+<li>Keep the <code>TextField</code>. Above it an info <code>Alert</code>: "Compliance copies only go to your saved addresses: your Compliance Email, your send-to addresses and your account email. Anything else is replaced. Change in Settings".</li>
+<li>On change, run <code>resolveComplianceTo</code> client-side against the method's lists and show: ✓ saved (green helper); ⚠ outside (amber border + helper with the resolved address and "Use {Compliance Email}"); red only for a non-email entry.</li>
+<li>Cheaper, but advisors can still type an address that won't be used; the UI just tells them.</li>
+</ul>
+<h2>Copy (new strings; no compliance or legal copy was written)</h2>
+<ul>
+<li>"Only your saved addresses can get the compliance copy." · "Change in Settings" · "＋ Add or change an address in Settings"</li>
+<li>Group labels: "Compliance Email" (from Settings, the default) · "Send-to addresses" (set on your account) · "Account email" (the address you sign in with)</li>
+<li>"Compliance copy goes to {addresses}" · "No compliance copy will be sent until you choose an address or save a Compliance Email in Settings."</li>
+<li>Outside address (A): "This campaign was saved with {addr}, which isn't one of your saved addresses, so it can't get the compliance copy. We've switched it to {Compliance Email}. To use {addr}, save it as your Compliance Email first."</li>
+<li>Outside address (B): "{addr} isn't one of your saved addresses. The copy will go to {Compliance Email} instead."</li>
+<li>Existing strings kept verbatim: "Send copy to compliance?", "Confirm compliance approval" body, "Recipient for the next compliance review email", "Compliance copy sent to {to}".</li>
+<li><strong>PLACEHOLDER (needs Alex):</strong> whether and how to describe the Mailchimp system-default fallback to advisors. The mocks don't mention it and block Send instead (open question 2).</li>
+</ul>
+<h2>In scope</h2>
+<ul>
+<li><code>CreateCampaign.jsx</code> and <code>MailchimpComplianceEmailDialog.jsx</code> UI as above; one shared component (e.g. <code>ComplianceRecipientField.jsx</code>) used by both.</li>
+<li>The read-only <code>campaigns.complianceRecipientOptions</code> method + tests (owner, admin acting-as, other advisor refused, signed-out refused, de-dup, case-insensitive).</li>
+<li>Client tests for the initial-value rule and the "goes to" resolution (generic fixtures only: compliance@example.com, jane@example.com, officer@example.net).</li>
+</ul>
+<h2>Out of scope</h2>
+<ul>
+<li>Any change to #1227's server resolution or fallbacks.</li>
+<li>Editing send-to addresses from the advisor UI (today they're set in admin user edit).</li>
+<li>Bulk "Send to multiple advisors", weekly picks and <code>postSuggestions.createCampaignForUser</code> (admin flows with no compliance box).</li>
+<li>External (Red Oak) mode.</li>
+</ul>
+<h2>Desktop vs mobile</h2>
+<ul>
+<li>Desktop: field sits next to Compliance Officer Name (widen from max 280 px to about 420 px for chips); footer summary sits left of the action buttons.</li>
+<li>Phone (390): officer name and address stack full width; footer summary goes above the buttons, which stretch; Mailchimp dialog is near full width (12 px margins), confirm is xs.</li>
+</ul>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Staging PR (incl. read-only method + risk:high FC Tester pass)</th>
+<th>Main (next release)</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A</strong></td>
+<td>2.25–3.5 h</td>
+<td>0.25–0.5 h</td>
+<td><strong>2.5–4 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>1.5–2.25 h</td>
+<td>0.25–0.5 h</td>
+<td>1.75–2.75 h</td>
+</tr>
+</tbody>
+</table>
+<h2>Open questions</h2>
+<ol>
+<li>Pick A or B. I recommend A.</li>
+<li>With no Compliance Email saved, should the UI block the Mailchimp send (as mocked), or allow it and say it goes to the system default (copy is a PLACEHOLDER)? SES already skips.</li>
+<li>"Change in Settings": new tab + refetch on focus (as mocked), or close the dialog and jump to Settings (risks losing unsaved edits)?</li>
+<li>Allow several addresses (multi-select, matches the server's comma list), or one address only?</li>
+<li>Should send-to and account emails be offered at all, or only the Compliance Email setting (simpler; advisors then fix Settings to change it)?</li>
+</ol></body></html>
