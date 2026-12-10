@@ -1,0 +1,184 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1199 Build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#1e2a4a}a{color:#2b7de9}table{border-collapse:collapse;display:block;overflow-x:auto;margin:8px 0}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}h1{font-size:24px}h2{font-size:18px;margin-top:24px}</style></head><body><p><a href="index.html">#1199 hub</a> · <a href="build-contract.md">.md</a></p><h1>#1199 Build contract: the done page after a one-time-link action</h1>
+<p><strong>Status:</strong> waiting on Alex's or marketing's pick. The recommendation is <strong>A</strong>. Not agent-ready; that label is Alex's call.
+<strong>Mocks:</strong> https://kartboy16.github.io/fc-mocks/1199/
+<strong>Issue:</strong> https://github.com/kartboy16/content-library/issues/1199 (related: #811, #1206, main port #1196)</p>
+<h2>Problem</h2>
+<p>On main, the <code>existingSessionKept</code> branch of <code>approvalLinkDoneMessage</code> (<code>imports/utils/approvalLink.js</code>) hard-codes <code>Approved for ${who}.</code>, whatever the action. When another account is signed in and the advisor declines through the one-time link, the page reads "… is declined. Approved for Jane Advisor. You're signed in as someone else." The done card (<code>ApprovalLinkLandingCard.jsx</code>, <code>state === 'done'</code>) also always shows a green ✓, and "Go to your campaigns" opens the <em>other</em> account's campaigns.</p>
+<h2>Who and where</h2>
+<ul>
+<li><strong>Who:</strong> the campaign owner (advisor), who opens their own one-time approve link. The page is advisor-facing, so no white-label change is needed. It must still show no client data beyond what the card shows today.</li>
+<li><strong>Screen:</strong> the done state of the approval landing page (<code>EmailCampaignApprovalLanding.jsx</code> → <code>ApprovalLinkLandingCard</code>). It's one card, with no new screens.</li>
+</ul>
+<h2>Inputs (all already available on the client)</h2>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>action</td>
+<td><code>doneAction</code>: approve, now, schedule, decline, dont_send</td>
+</tr>
+<tr>
+<td>approver name</td>
+<td><code>result.ownerName</code> (from the link's campaign owner, never <code>Meteor.user()</code>)</td>
+</tr>
+<tr>
+<td>firm name</td>
+<td>owner's firm, if already in <code>sendOptions</code>; otherwise omit (open question 6)</td>
+</tr>
+<tr>
+<td>session</td>
+<td><code>none</code> = no login after the action; <code>same</code> = <code>ownerSignedIn</code>; <code>other</code> = <code>existingSessionKept</code></td>
+</tr>
+<tr>
+<td>signed-in name (A only)</td>
+<td>current <code>Meteor.user()</code> display name, client side</td>
+</tr>
+<tr>
+<td>reason</td>
+<td><code>dontSendReason</code> when action is dont_send and one was typed</td>
+</tr>
+<tr>
+<td>recorded time</td>
+<td>the time of the confirm call (client clock, Pacific Time label)</td>
+</tr>
+</tbody>
+</table>
+<h2>States (every direction)</h2>
+<p>Five actions × three session states = 15 done states. Headings stay exactly as <code>approvalLinkDoneHeading</code> returns them today.</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Heading</th>
+<th>Sentence</th>
+<th>Icon</th>
+<th>Main button colour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>approve</td>
+<td>Campaign approved</td>
+<td>{Subject} is approved.</td>
+<td>green ✓</td>
+<td>green</td>
+</tr>
+<tr>
+<td>now</td>
+<td>Approved, sending in 1 hour</td>
+<td>{Subject} is approved and will send at {time} Pacific Time (Vancouver). You can cancel before then.</td>
+<td>green ✓</td>
+<td>green</td>
+</tr>
+<tr>
+<td>schedule</td>
+<td>Scheduled</td>
+<td>{Subject} is scheduled for {date time} Pacific Time (Vancouver). You can cancel before then.</td>
+<td>green ✓</td>
+<td>green</td>
+</tr>
+<tr>
+<td>decline</td>
+<td>Declined</td>
+<td>{Subject} is declined. Nothing will go out.</td>
+<td>grey ✕ (<code>#eceff1</code> / <code>#546e7a</code>)</td>
+<td>blue <code>#1976d2</code></td>
+</tr>
+<tr>
+<td>dont_send</td>
+<td>Won't be sent</td>
+<td>{Subject} won't be sent. Nothing will go out. + "Your reason: …" block if a reason was typed</td>
+<td>grey ✕</td>
+<td>blue</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Remove the <code>Approved for ${who}.</code> sentence and the in-sentence "You're signed in as …" from <code>approvalLinkDoneMessage</code>.</li>
+<li>Fix the dont_send verb: "won't be sent" replaces "set not to send".</li>
+<li>Below the sentence, show the campaign summary box (subject, list line), reusing the <code>#f8f9fb</code> box from the choose state.</li>
+</ul>
+<h2>Direction A (recommended)</h2>
+<ul>
+<li>In the summary box, add "Recorded for <strong>{owner}</strong> · {firm}" with initials avatar, and the recorded time on the line under it.</li>
+<li><strong>none:</strong> buttons Go to your campaigns (primary) + Open this campaign (text). Both go through sign-in as today. No sign-out link.</li>
+<li><strong>same:</strong> the same buttons, plus the footer "Signed in as {owner}. Not you? Sign out".</li>
+<li><strong>other:</strong> a grey info note: "You're signed in as <strong>{other}</strong> on this device. This was recorded for <strong>{owner}</strong>'s campaign, not {other}'s." The buttons are <strong>Switch to {owner}</strong> (primary; signs out, then opens sign-in with the campaign as the return path) and <strong>Stay as {other}</strong> (text; goes to <code>/content-library/email-campaigns</code>). "Go to your campaigns" and "Open this campaign" are not shown.</li>
+</ul>
+<h2>Direction B</h2>
+<ul>
+<li>In the summary box, add "For <strong>{owner}</strong> · {firm}" plus the time. The session is never mentioned.</li>
+<li><strong>none / same:</strong> the same as today's buttons; "Not you? Sign out" only when signed in.</li>
+<li><strong>other:</strong> only Open this campaign (it lands on the existing owner-mismatch screen with Switch account) and "You can close this tab."</li>
+</ul>
+<h2>Direction C</h2>
+<ul>
+<li>There are no names. The summary box shows the subject, the list line (without "From …") and "Recorded {time}".</li>
+<li><strong>All sessions:</strong> Open this campaign + "You can close this tab." Add "Sign out of this device" when any session exists.</li>
+</ul>
+<h2>Desktop and mobile</h2>
+<ul>
+<li>The card stays at 640 px max, with the existing padding (32 px desktop, 20/16 px phone).</li>
+<li>At 390 px and below, buttons stack full width (the existing <code>@media (max-width: 390px)</code> rule). The note and reason block wrap.</li>
+<li>The mocks were checked at 1280 and 390.</li>
+</ul>
+<h2>Out of scope</h2>
+<ul>
+<li>The blank page on reload (#1206). Recommendation: the reload reads the campaign state and shows this same done page, built together if Alex agrees.</li>
+<li>Any change to what Decline, Don't send or Approve actually do on the server.</li>
+<li>Any notification or "what happens next" copy after a Decline (open question 3). If added, it's marked PLACEHOLDER until Alex or marketing gives wording.</li>
+<li>The choose, confirm, expired and used states of the landing card.</li>
+</ul>
+<h2>Tests (FC Tester on staging)</h2>
+<ul>
+<li>For decline and approve × none, same and other: the heading, sentence and attribution match the table. The word "Approved" never appears after a decline or dont_send.</li>
+<li>dont_send with a reason echoes the reason, and without one shows no reason block.</li>
+<li>A/other: Switch signs out and returns to sign-in. Stay goes to the other account's campaigns. No "Go to your campaigns" is shown.</li>
+<li>Unit tests in <code>tests/811-approval-link-signin.test.js</code> for <code>approvalLinkDoneMessage</code> cover every action × session. They use generic fixture names only.</li>
+</ul>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Staging PR</th>
+<th>Main port</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A</strong></td>
+<td>1.25–2 h</td>
+<td>0.25–0.5 h</td>
+<td><strong>1.5–2.5 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>0.75–1.25 h</td>
+<td>0.25 h</td>
+<td>1–1.5 h</td>
+</tr>
+<tr>
+<td>C</td>
+<td>0.75–1.25 h</td>
+<td>0.25 h</td>
+<td>1–1.5 h</td>
+</tr>
+</tbody>
+</table>
+<p>The change is client-only, with no server change. It's risk:high (Email Campaigns UI floor): staging PR → FC Tester → Alex merges to main.</p>
+<h2>Open questions</h2>
+<ol>
+<li>Pick A, B or C (A recommended).</li>
+<li>Decline vs Don't send: on main, the card's Decline button records dont_send ("Won't be sent"). Keep two headings or merge them?</li>
+<li>Does a Decline notify anyone or open a revision? If so, what copy should say so? PLACEHOLDER until then.</li>
+<li>A: is it OK to show the signed-in account's name, or should it stay "someone else"?</li>
+<li>Should a reload (#1206) show this same done page?</li>
+<li>Should the firm name show next to the approver?</li>
+</ol></body></html>

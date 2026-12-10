@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1199 Done page after a one-time-link Decline</title>
+<style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a}
+a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+.opt{display:flex;gap:16px;margin:16px 0;padding:12px;border:1px solid #dbe5f1;border-radius:10px;flex-wrap:wrap}.opt.rec{border-color:#a5d6a7;background:#fbfefb}
+.opt img{width:340px;max-width:100%;border:1px solid #dbe5f1;border-radius:6px;align-self:flex-start}.opt .tx{flex:1;min-width:260px}
+.opt h3{margin:0 0 4px;font-size:17px}.links{font-size:13.5px;line-height:1.9}
+table{border-collapse:collapse;display:block;overflow-x:auto}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:0 8px;border:1px solid}
+mark{background:#ffcdd2;color:#8e0000;padding:0 2px;border-radius:3px}
+</style></head><body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1199">#1199</a> · related <a href="../811/">#811</a>, #1206, #1196 (main port)</p>
+<h1>#1199 The done page after a one-time-link Decline</h1>
+<p><b>The problem in one sentence:</b> when another account is already signed in on the device and the advisor declines through the one-time link, the done page says "March Market Update is declined. <mark>Approved for Jane Advisor.</mark> You're signed in as someone else." It names the wrong action and leaves unclear whose campaign it was.</p>
+<p class="r"><b>Recommendation: A.</b> It's the only direction that answers both "what happened" and "for whom" and also stops the other account from being sent to the wrong campaigns list. The attribution line has no verb in it ("Recorded for Jane Advisor"), so this class of bug can't come back. It's a small client-only change with no server work.</p>
+<div class="note"><b>How to use the mocks.</b> Each page has a dark bar at the top. <b>Action</b> switches between Approved, Approved and send in 1 hour, Scheduled, Declined, and Don't send with a reason. <b>Session</b> switches between not signed in, signed in as the approver, and signed in as another account. <b>Show today's bug</b> shows what main renders now. Buttons only show where they would go. Headings are unchanged from main (<code>approvalLinkDoneHeading</code>). Fixtures are generic: Jane Advisor, Your Firm Name, the other account Sam Planner, and the campaign "March Market Update". This page is advisor-facing (the campaign owner's own approve link), so no white-label change is needed. No compliance copy was added.</div>
+
+<div class="opt rec"><a href="a-recorded-for.html?a=decline&amp;s=other"><img src="thumbs/a.png" alt="Direction A: decline, signed in as another account"></a><div class="tx">
+<h3><a href="a-recorded-for.html">A. "Recorded for" line + a "You're signed in as" note</a> <span class="pill" style="color:#2e7d32;border-color:#a5d6a7;background:#e8f5e9">Recommended</span></h3>
+<p>The heading and sentence follow the action. A "Recorded for Jane Advisor · Your Firm Name" line always comes from the link. When a different account is signed in, a grey note says "You're signed in as Sam Planner on this device. This was recorded for Jane Advisor's campaign, not Sam Planner's." The buttons become <b>Switch to Jane Advisor</b> and <b>Stay as Sam Planner</b>. Decline uses a grey ✕ instead of the green ✓.</p>
+<div class="links">Decline: <a href="a-recorded-for.html?a=decline&amp;s=none">not signed in</a> · <a href="a-recorded-for.html?a=decline&amp;s=same">same account</a> · <a href="a-recorded-for.html?a=decline&amp;s=other">different account</a> · <a href="a-recorded-for.html?a=dont_send&amp;s=other">Don't send + reason</a><br>Approve: <a href="a-recorded-for.html?a=approve&amp;s=none">not signed in</a> · <a href="a-recorded-for.html?a=approve&amp;s=same">same account</a> · <a href="a-recorded-for.html?a=approve&amp;s=other">different account</a> · <a href="a-recorded-for.html?a=decline&amp;s=other&amp;bug=1">today's bug</a> · <a href="a-recorded-for.html?a=decline&amp;s=other&amp;phone=1">phone</a></div></div></div>
+
+<div class="opt"><a href="b-link-owner.html?a=decline&amp;s=other"><img src="thumbs/b.png" alt="Direction B: decline, signed in as another account"></a><div class="tx">
+<h3><a href="b-link-owner.html">B. Show only the link's approver and ignore the session</a></h3>
+<p>The same correct heading, sentence and "For Jane Advisor" line, but the signed-in account is never mentioned. When it's a different account, "Go to your campaigns" is hidden and only <b>Open this campaign</b> is offered, which lands on the existing "This campaign belongs to another account" screen with Switch account. Smallest change, but the other person isn't told why.</p>
+<div class="links">Decline: <a href="b-link-owner.html?a=decline&amp;s=none">not signed in</a> · <a href="b-link-owner.html?a=decline&amp;s=same">same</a> · <a href="b-link-owner.html?a=decline&amp;s=other">different</a> · <a href="b-link-owner.html?a=dont_send&amp;s=other">Don't send + reason</a><br>Approve: <a href="b-link-owner.html?a=approve&amp;s=none">not signed in</a> · <a href="b-link-owner.html?a=approve&amp;s=same">same</a> · <a href="b-link-owner.html?a=approve&amp;s=other">different</a> · <a href="b-link-owner.html?a=decline&amp;s=other&amp;phone=1">phone</a></div></div></div>
+
+<div class="opt"><a href="c-neutral.html?a=decline&amp;s=other"><img src="thumbs/c.png" alt="Direction C: decline, signed in as another account"></a><div class="tx">
+<h3><a href="c-neutral.html">C. A neutral receipt with no names</a></h3>
+<p>Only the action, the campaign and "Recorded Thu, Dec 10, 9:14 AM PT". There are no account or advisor names, the page looks the same in all three session states, and it offers <b>Open this campaign</b> plus "You can close this tab." It reveals the least on a shared device, but nothing confirms whose campaign it was.</p>
+<div class="links">Decline: <a href="c-neutral.html?a=decline&amp;s=none">not signed in</a> · <a href="c-neutral.html?a=decline&amp;s=same">same</a> · <a href="c-neutral.html?a=decline&amp;s=other">different</a> · <a href="c-neutral.html?a=dont_send&amp;s=other">Don't send + reason</a><br>Approve: <a href="c-neutral.html?a=approve&amp;s=none">not signed in</a> · <a href="c-neutral.html?a=approve&amp;s=same">same</a> · <a href="c-neutral.html?a=approve&amp;s=other">different</a> · <a href="c-neutral.html?a=decline&amp;s=other&amp;phone=1">phone</a></div></div></div>
+
+<h2>Copy (all directions, from the link, never the session)</h2>
+<table><tr><th>Action</th><th>Heading (unchanged)</th><th>Sentence</th></tr>
+<tr><td>Approve</td><td>Campaign approved</td><td>March Market Update is approved.</td></tr>
+<tr><td>Approve and send in 1 hour</td><td>Approved, sending in 1 hour</td><td>… is approved and will send at 10:15 AM Pacific Time (Vancouver). You can cancel before then.</td></tr>
+<tr><td>Schedule</td><td>Scheduled</td><td>… is scheduled for Tue, Dec 15, 8:00 AM Pacific Time (Vancouver). You can cancel before then.</td></tr>
+<tr><td>Decline</td><td>Declined</td><td>… is declined. Nothing will go out.</td></tr>
+<tr><td>Don't send (optional reason)</td><td>Won't be sent</td><td>… won't be sent. Nothing will go out. Then "Your reason: …" if one was typed. (Replaces today's "is set not to send".)</td></tr></table>
+<p class="sub">Today's <code>approvalLinkDoneMessage</code> hard-codes "Approved for ${who}." in the <code>existingSessionKept</code> branch, whatever the action. Every direction removes that sentence.</p>
+
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table><tr><th>Direction</th><th>Staging PR</th><th>Main port (#1196 has the same code)</th><th>Total</th></tr>
+<tr><td><b>A</b></td><td>1.25–2 h</td><td>0.25–0.5 h</td><td><b>1.5–2.5 h</b></td></tr>
+<tr><td>B</td><td>0.75–1.25 h</td><td>0.25 h</td><td>1–1.5 h</td></tr>
+<tr><td>C</td><td>0.75–1.25 h</td><td>0.25 h</td><td>1–1.5 h</td></tr></table>
+<p class="sub">These are client-only changes (approvalLink.js, ApprovalLinkLandingCard.jsx, EmailCampaignApprovalLanding.jsx, tests), with no server change. FC Tester runs 2 actions × 3 session states on staging. The work is risk:high (Email Campaigns UI floor), so Alex merges to main.</p>
+
+<h2>Open questions</h2>
+<ol>
+<li>Pick A, B or C. I recommend A.</li>
+<li><b>Decline vs Don't send.</b> On main, the card's Decline button records Don't send, so the heading reads "Won't be sent". The staging decline module records a real Decline. Should they keep two headings ("Declined" and "Won't be sent"), or merge into one?</li>
+<li>Does a Decline tell anyone (marketing or FC staff) or open a revision? If so, the sentence may need a line about what happens next. I won't write that copy without your wording. <span class="pill" style="color:#6d5300;border-color:#f9a825;background:#fffde7">PLACEHOLDER</span></li>
+<li>A only: is it OK to show the signed-in account's own name ("Sam Planner") on the page, or should it stay "someone else"?</li>
+<li>Should reloading this page (#1206) show the same done page, read back from the campaign? I suggest yes, and building both together.</li>
+<li>Should the firm name show next to the approver ("Jane Advisor · Your Firm Name"), or just the name?</li>
+</ol>
+<p><a href="build-contract.html"><b>Build contract</b></a> (<a href="build-contract.md">.md</a>)</p>
+<p class="sub"><b>Not agent-ready.</b> That label stays Alex's call.</p>
+</body></html>
