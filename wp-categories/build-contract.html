@@ -1,0 +1,137 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Edit WordPress categories: build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:26px 0 6px}h3{font-size:16px}table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}li{margin:3px 0}</style></head><body><p><a href="./">&larr; Mocks hub</a></p><h1>Edit WordPress categories on published posts (Manage Advisor Posts): build contract</h1>
+<p><strong>Status:</strong> waiting on Alex's pick. Recommendation: <strong>C, the side drawer</strong>. No GitHub issue yet; Software developer is filing it. Not agent-ready; that label is Alex's call.
+<strong>Mocks:</strong> https://kartboy16.github.io/fc-mocks/wp-categories/
+<strong>Risk:</strong> <strong>risk:high.</strong> It touches <code>server/website-publisher/**</code> (listed in <code>.github/risk-paths.txt</code>) and writes to advisors' live WordPress sites. It ships as a PR to <code>staging</code>, FC Tester runs the full pass, and it reaches <code>main</code> with the next release.</p>
+<h2>Problem</h2>
+<p>The Year End Tax Tips posts (individual and business) were pushed to advisor WordPress sites without the <code>blog</code> category. Some sites only show a post on their news page when it has that category. Alex wants to fix the categories from the admin screen <strong>Manage Advisor Posts</strong>, on the published posts already listed there, without logging in to each advisor's site.</p>
+<h2>What the code does today (read-only research)</h2>
+<ul>
+<li><strong>Push:</strong> <code>server/website-publisher/adapters/wordpress.js</code>, function <code>[…]WordpressPost</code> (the part that publishes). It builds <code>postValues</code> and calls <code>POST {site}/wp-json/wp/v2/posts</code>.</li>
+<li><strong>Where categories come from:</strong> <code>server/website-publisher/html-prep.js</code> sets <code>postCategories: htmlPost.postCategories || htmlPost.advisorCategories || []</code>. If that list is empty, <code>categories</code> is left out of the request and WordPress files the post under its default category. That is the likely reason these posts arrived without <code>blog</code>. We haven't looked at the two posts' data, so this is unconfirmed.</li>
+<li><strong>Category matching:</strong> <code>server/website-publisher/wordpress-taxonomy.js</code>. <code>getCategoriesFromWordpress</code> reads <code>/wp/v2/categories?per_page=100</code> (first page only). <code>resolveCategoryIds</code> matches by <strong>slug</strong>, and creates a missing category with <code>POST /wp/v2/categories</code> (it tolerates <code>term_exists</code>).</li>
+<li><strong>Silent failure:</strong> if that taxonomy step throws, the adapter only does <code>console.warn</code> and still publishes the post without categories.</li>
+<li><strong>Per-advisor opt-out:</strong> <code>AdvisorPreferences.doNotSendCategoriesAndTags</code> (read in <code>getAdvisorWpPrefs</code>) makes the push skip categories and tags entirely.</li>
+<li><strong>Is the WP post id stored per site? Yes.</strong> Each published push writes <code>website_post_queue</code> rows (<code>imports/collections/website_post_queue.js</code>) with <code>advisorId</code>, <code>postId</code> (the library post), and <code>wordpress: { wpPostId, wpPostUrl, wpStatus, adapter, publishedAt }</code>. <code>buildTimelinesByAdvisor</code> in <code>server/admin-methods.js</code> already selects <code>postId</code> and <code>wordpress</code> for the Past list, so the data is reachable from the screen. WordPress-only items that <code>admin.fetchAdvisorWordpressPosts</code> merges in (<code>queueId: "wp:&lt;id&gt;"</code>) have no library post link.</li>
+<li><strong>Auth and updating a post:</strong> <code>getAdvisorWpPrefs(advisorId)</code> returns the site URL and auth header (JWT with refresh, or an application password that cannot refresh). <code>wpPostWithAuth</code> already does the 401 refresh and is used for <code>POST /wp/v2/posts/&lt;id&gt;</code> (featured image, draft to publish). It is not exported yet.</li>
+<li><strong>Admin guard pattern:</strong> <code>admin.fetchAdvisorWordpressPosts</code> in <code>server/admin-methods.js</code> (<code>isAdmin(this.userId)</code>). The Past list and its <strong>Load from WP</strong> button live in <code>imports/ui/admin/ManageAdvisorPosts.jsx</code> (<code>AdvisorPostsCell</code>, <code>TimelineList</code>, <code>loadWordpressPostsForRow</code>).</li>
+<li><strong>Progress pattern to copy:</strong> <code>sendToMultipleAdvisors.confirm</code> / <code>getSend</code> / <code>retryAdvisor</code> (<code>imports/features/send-to-multiple-advisors/</code>): a result document, polled, with a per-advisor row and Retry.</li>
+</ul>
+<h2>The three directions (all inside Manage Advisor Posts)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>What it is</th>
+<th>Best for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. Popover per post</strong></td>
+<td>A tag icon on each Past item opens a small popover: pick or add a category, Save, result inline. One post on one site.</td>
+<td>One-off fixes</td>
+</tr>
+<tr>
+<td><strong>B. Select rows, bulk action</strong></td>
+<td>Tick posts in the Past lists (or "Select this post on all N sites"), then <strong>Edit categories</strong> in a bottom bar opens a dialog covering every ticked post.</td>
+<td>Fixing several posts at once</td>
+</tr>
+<tr>
+<td><strong>C. Side drawer per post</strong></td>
+<td><strong>Edit categories</strong> next to a post's category chips opens a drawer for that library post, listing every site it went to, with each site's current categories, per-site include checkbox, confirm, and live results.</td>
+<td>Fixing one post on all its sites (this job)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommended: C.</strong> The job is "this post is missing a category on every site it went to". C starts from the post, so the server already knows all sites and the admin never has to tick across a paginated table (B) or repeat a popover 14 times (A). It shows each site's current categories before anything changes, and it covers the one-site case by unticking the others. B is the natural follow-up for "two posts at once", and its dialog and server job are the same ones C uses.</p>
+<h2>Screens and states (shared by B and C unless noted)</h2>
+<ol>
+<li><strong>Posts column:</strong> each Past item shows a chip row of the post's current categories on its site (read-only chips). A shows a tag icon button; B shows a checkbox; C shows an <strong>Edit categories</strong> link after the chips. Chips only appear after <strong>Load from WP</strong> (default; avoids fanning out HTTP calls to every site on page load).</li>
+<li><strong>Loading:</strong> "Finding the sites that received this post and reading each site's categories…" with skeleton rows.</li>
+<li><strong>Error (list could not load):</strong> "Couldn't load the site list… Nothing was changed." with <strong>Try again</strong>.</li>
+<li><strong>Empty:</strong> "No WordPress sites to update. This post hasn't been published to any advisor's WordPress site yet. Sites on the embed or PHP option have no WordPress categories to edit."</li>
+<li><strong>Edit:</strong> category picker (existing categories pulled from the sites, with "on N of M sites"; type to search; <strong>Create "xyz"</strong> row for a new name), per-category note ("blog · on 11 of 14 sites · will be created on 3 sites" plus the site names when 4 or fewer), then a site list: checkbox, name, firm, host, current category chips with the planned addition as a dashed chip, and a per-site note ("Will create "blog" on this site first", "Already has blog", "set not to receive categories"). Footer: counts and <strong>Review changes</strong> (disabled until a category is picked and at least one site will change).</li>
+<li><strong>Confirm:</strong> "Add "blog" on 11 sites?" with bullets: updates published posts on each advisor's own site, which sites get the category created first, categories already on the post are kept, how many are skipped and why, how many were unticked. Buttons <strong>Back</strong> / <strong>Update 11 sites</strong>.</li>
+<li><strong>In progress:</strong> progress bar, "N of M done", pills (updated, in progress, waiting, failed, skipped), one row per site. Safe to close; progress is kept on the job.</li>
+<li><strong>Results:</strong> per site <strong>Updated</strong> (with "Created "blog" and added it" where relevant), <strong>Failed</strong> (friendly reason + <strong>Retry</strong>, or "Nothing to retry" for a deleted post), <strong>Skipped</strong> (reason). Header: all done (green) or "8 of 11 updated, 3 failed" with <strong>Retry N failed</strong>.</li>
+<li><strong>A only:</strong> popover states are Loading, Pick, Create new, Saving, Saved, Failed (unreachable / sign-in expired / post gone), and "can't read this site" (Try again).</li>
+<li><strong>Optional (flagged in the mocks):</strong> a checkbox "Also add to the library post", off by default, so future and not-yet-published sends include the category and this doesn't happen again.</li>
+</ol>
+<h3>Copy (final unless marked PLACEHOLDER; no compliance or legal copy is involved)</h3>
+<ul>
+<li>Dialog or drawer title: "Edit categories on published posts" (B) / the post title with "Edit categories · Sent to 14 WordPress sites" (C).</li>
+<li>Failure reasons: "Site didn't respond (timed out). This is usually temporary." · "Sign-in to this site expired. Reconnect the website in this advisor's settings, then retry." · "This post is no longer on the site (it may have been deleted there)." · "Skipped: this site is set not to receive categories." · "Skipped: already has blog."</li>
+<li>Success: "All 11 sites updated. This post now carries blog on each site, so it can show on the news page." ("can" because a site's own cache or theme may still hide it for a while.)</li>
+<li>Use "news page" for the page on the advisor site. The category itself can be named <code>blog</code>.</li>
+</ul>
+<h2>Server needs (for B and C; A needs the single-site subset)</h2>
+<p>New admin-only methods (same <code>isAdmin</code> guard as <code>admin.fetchAdvisorWordpressPosts</code>):</p>
+<ol>
+<li><code>admin.wpCategories.preview({ postId })</code>: finds every <code>website_post_queue</code> row for that library post with <code>deliveryAdapter: 'wordpress'</code> and <code>status: 'published'</code> (include <code>wpStatus</code> draft). For each site, with concurrency about 5 and a 10 s timeout per call: <code>GET /wp-json/wp/v2/categories?per_page=100&amp;page=N</code> (paginate, unlike today's helper) and <code>GET /wp-json/wp/v2/posts/&lt;wpPostId&gt;?_fields=id,categories,status&amp;context=edit</code>. Returns <code>{ sites: [{ advisorId, name, firm, host, queueId, wpPostId, wpStatus, noCategoriesPref, currentCategories, siteCategories, error? }] }</code>. A site that fails to answer is returned with <code>error</code>, never failing the whole call.</li>
+<li><code>admin.wpCategories.apply({ targets, add: [{ name }], confirmCount, alsoLibrary })</code>: <code>confirmCount</code> must equal the server's own count (like <code>confirmSend</code>). Creates a job document in a new collection (for example <code>wp_category_edits</code>) with one row per site: <code>{ advisorId, queueId, wpPostId, status: queued|running|success|failed|skipped, reason, before, after, attempts }</code>. Per row: skip if <code>doNotSendCategoriesAndTags</code> or the post already has the category; create missing categories (<code>POST /wp/v2/categories</code>, tolerate <code>term_exists</code>, match by slug); union with the post's current category ids; <code>POST /wp/v2/posts/&lt;wpPostId&gt;</code> with <code>{ categories: [...] }</code>; read the response and confirm the ids are present. Concurrency about 3. Cap about 200 sites per job (same as send-to-multiple).</li>
+<li><code>admin.wpCategories.getJob(jobId)</code> (polled about every 1.5 s) and <code>admin.wpCategories.retryRow({ jobId, queueId })</code>.</li>
+<li>Reuse <code>getAdvisorWpPrefs</code> and <code>wpPostWithAuth</code> (export them), and the helpers in <code>wordpress-taxonomy.js</code>. Application-password sites cannot refresh, so a 401 or 403 becomes the "sign-in expired" reason.</li>
+<li>Reason mapping: timeout or network error → "didn't respond"; 401, <code>jwt_auth_invalid_token</code>, 403 <code>rest_forbidden</code> → "sign-in expired"; 404 <code>rest_post_invalid_id</code> → "no longer on the site"; term errors → "couldn't create the category on this site" (add to the copy list).</li>
+<li>Idempotent by design: the union and <code>term_exists</code> handling make a re-run or a retry safe. Record who ran it and when on the job document (no UI).</li>
+<li><strong>Client:</strong> <code>normalizeWebsiteTimelineItem</code> needs to pass <code>postId</code> and <code>wordpress.wpPostId</code> through to the Past item. <strong>Load from WP</strong> also returns each post's categories (add <code>categories</code> to <code>_fields</code> in <code>wordpress-wp-posts-fetch.js</code> and resolve names).</li>
+<li><strong>Optional library default:</strong> when <code>alsoLibrary</code> is set, add the categories to the library post's <code>postCategories</code> (the field <code>html-prep.js</code> reads at push time). That library post is shared by every advisor, so keep it admin-only and behind its own confirm line.</li>
+<li><strong>Tests:</strong> unit tests with the WP fetch mocked (success, term_exists, 401 refresh, app-password 401, 404, timeout, noCategories pref, already has). FC Tester needs a staging advisor with a connected test WordPress site, plus one site with a bad credential to see the failure row.</li>
+</ol>
+<h2>In scope / out of scope</h2>
+<p><strong>In:</strong> admin-only editing from Manage Advisor Posts; adding categories (existing or new) to already-published posts on WordPress sites; per-site results and Retry; confirm step with counts.
+<strong>Out (default):</strong> removing or replacing categories; editing tags; WordPress-only posts that have no library post link (<code>wp:&lt;id&gt;</code> items); scheduled posts that haven't published yet; draft-to-publish changes; embed and PHP sites; advisors editing their own categories; any live WordPress changes during testing outside the staging test site.</p>
+<h2>Desktop vs mobile</h2>
+<ul>
+<li>Desktop first. The real table is about 1100 px wide and scrolls sideways on a phone.</li>
+<li><strong>Phone (390):</strong> the dialog (B) and drawer (C) go full screen with a sticky footer; the site rows stack (name, status, then the chips and note); the popover (A) becomes a bottom sheet. The mock's phone preview shows only the Advisor and Posts columns to keep the shots readable; the build must confirm the entry control (tag icon, checkbox, or <strong>Edit categories</strong> link) is reachable without hunting sideways.</li>
+<li>Targets at least 40 px on phone for checkboxes and Retry.</li>
+</ul>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Staging PR</th>
+<th>Main (next release)</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Popover (one site at a time)</td>
+<td>2–3.5 h</td>
+<td>0.25–0.5 h</td>
+<td><strong>2.25–4 h</strong></td>
+</tr>
+<tr>
+<td>B. Bulk select + dialog</td>
+<td>4.5–6.5 h</td>
+<td>0.25–0.5 h</td>
+<td><strong>4.75–7 h</strong></td>
+</tr>
+<tr>
+<td><strong>C. Side drawer (recommended)</strong></td>
+<td>3.75–5.5 h</td>
+<td>0.25–0.5 h</td>
+<td><strong>4–6 h</strong></td>
+</tr>
+<tr>
+<td>Optional library default (add to B or C)</td>
+<td>+0.75–1.25 h</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Most of B and C is the shared server job, retry and tests (about 2.5–3.5 h of it); the UI differs by about 1–2 h. risk:high means a full FC Tester pass with a real test WordPress site.</p>
+<h2>Open questions for Alex (defaults proposed; say so and I'll adjust)</h2>
+<ol>
+<li><strong>Add only, or also remove/replace?</strong> Default: <strong>add only</strong>, existing categories stay. Remove can come later.</li>
+<li><strong>Sites set not to receive categories</strong> (<code>doNotSendCategoriesAndTags</code>): Default: <strong>skip with a reason</strong>, no override in v1.</li>
+<li><strong>Draft posts</strong> (sites set to always receive drafts): Default: <strong>include them</strong>; the category is applied to the draft.</li>
+<li><strong>WordPress-only posts</strong> with no library link: Default: <strong>out of scope</strong> for v1.</li>
+<li><strong>Library default so it doesn't happen again</strong> (the optional checkbox): Default: <strong>leave it out of this build</strong> and file it separately; it changes a post shared by all advisors. Say yes if you want it in this build (+0.75–1.25 h).</li>
+<li><strong>Category chips on the Past list:</strong> Default: show them <strong>only after Load from WP</strong> (no automatic calls to every site).</li>
+<li><strong>Category name:</strong> Default: matched by slug, as the push does today, so "Blog" and "blog" are the same; a new one is created with the name as typed.</li>
+<li><strong>Direction:</strong> C (default), or tell me A or B.</li>
+</ol></body></html>

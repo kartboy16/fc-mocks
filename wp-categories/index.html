@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Edit WordPress categories on published posts (Manage Advisor Posts)</title>
+<style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}
+a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.risk{background:#fdecea;border:1px solid #f5b7b1;border-radius:8px;padding:8px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+.opt{display:flex;gap:16px;margin:16px 0;padding:12px;border:1px solid #dbe5f1;border-radius:10px;flex-wrap:wrap}.opt.rec{border-color:#a5d6a7;background:#fbfefb}
+.opt img{width:340px;max-width:100%;border:1px solid #dbe5f1;border-radius:6px;align-self:flex-start}.opt .tx{flex:1;min-width:260px}
+.opt h3{margin:0 0 4px;font-size:17px}.links{font-size:13.5px;line-height:1.9}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:0 8px;border:1px solid}
+code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
+</style></head><body>
+<p><a href="../">All mocks</a> · no GitHub issue yet (Software developer is filing it)</p>
+<h1>Edit WordPress categories on published posts (Manage Advisor Posts)</h1>
+<p><b>The problem in one sentence:</b> the Year End Tax Tips posts went to advisors' WordPress sites without the <code>blog</code> category, so some sites don't show them on their news page, and Alex wants to fix the categories from the admin screen <b>Manage Advisor Posts</b> without logging in to each site.</p>
+<p class="r"><b>Recommendation: C, the side drawer.</b> The job is "this post is missing a category on every site it went to". C starts from the post, so the server already knows all its sites. There's nothing to tick across a paginated table (B) and no popover to repeat 14 times (A). It shows each site's current categories before anything changes, and unticking the other sites covers the one-site case. About 4–6 h of agent time. B is the natural follow-up for several posts at once.</p>
+<p class="risk"><b>risk:high:</b> it writes to advisors' live WordPress sites and touches <code>server/website-publisher/**</code>. It ships as a PR to <code>staging</code>, with a full FC Tester pass on a test WordPress site, then reaches <code>main</code> with the next release. Not agent-ready; that label is Alex's call.</p>
+<div class="note"><b>How to use the mocks.</b> Each page is the real Manage Advisor Posts layout (Advisor, Sources, Services &amp; products, Posts with the Past list, Actions) with the new parts added. The dark bar at the top has <b>State</b> buttons (default, loading, error, empty, pick, create new, confirm, in progress, results…), <b>390 phone</b>, and <b>Mark new</b> (outlines what's new in purple). It's clickable: tap a tag icon (A), a checkbox then <b>Edit categories</b> (B), or <b>Edit categories</b> beside the chips (C), pick or type a category (try <b>blog</b>), review, and update. The run is simulated: Taylor Test times out (Retry works on the second try), Jordan Demo's sign-in is expired (Retry fails again), Pat Example, Riley Demo and Morgan Sample don't have <b>blog</b> yet, so it's created there first. All names are generic fixtures (example.com). No compliance copy involved.</div>
+
+<div class="opt"><a href="a-popover.html?s=create"><img src="thumbs/a.png" alt="A: popover per post"></a><div class="tx">
+<h3><a href="a-popover.html">A. Popover per post</a></h3>
+<p>A tag icon on each Past item opens a small popover: the post's categories on that site, a picker with the site's own categories, "Create "blog"" for one it doesn't have, Save, and the result inline (saved, or failed with a friendly reason and Retry). One post on one site. Simple, but 14 sites means 14 trips.</p>
+<div class="links"><a href="a-popover.html?s=default">default</a> · <a href="a-popover.html?s=loading">loading</a> · <a href="a-popover.html?s=edit">pick</a> · <a href="a-popover.html?s=create">create new</a> · <a href="a-popover.html?s=saving">saving</a> · <a href="a-popover.html?s=ok">saved</a> · <a href="a-popover.html?s=unreach">failed: unreachable</a> · <a href="a-popover.html?s=auth">failed: sign-in expired</a> · <a href="a-popover.html?s=gone">failed: post gone</a> · <a href="a-popover.html?s=error">can't read site</a></div>
+<p class="sub">Agent time: 2.25–4 h.</p></div></div>
+
+<div class="opt"><a href="b-bulk.html?s=results"><img src="thumbs/b.png" alt="B: bulk select and dialog"></a><div class="tx">
+<h3><a href="b-bulk.html">B. Select rows, bulk "Edit categories"</a></h3>
+<p>A checkbox on each Past post. Tick one, then "Select "Year End Tax Tips for Individuals" on all 14 sites" so you don't page through the table. A bottom bar says "14 posts selected · 14 sites" with <b>Edit categories</b>. The dialog has the picker, a per-site preview, a confirm step with the counts, and live per-site results. It can cover both Year End posts at once (23 rows).</p>
+<div class="links"><a href="b-bulk.html?s=default">default</a> · <a href="b-bulk.html?s=selected">one ticked</a> · <a href="b-bulk.html?s=selectedall">all sites ticked</a> · <a href="b-bulk.html?s=loading">loading</a> · <a href="b-bulk.html?s=error">error</a> · <a href="b-bulk.html?s=empty">empty</a> · <a href="b-bulk.html?s=dialog">dialog</a> · <a href="b-bulk.html?s=picker">picker</a> · <a href="b-bulk.html?s=create">create new</a> · <a href="b-bulk.html?s=confirm">confirm</a> · <a href="b-bulk.html?s=run">in progress</a> · <a href="b-bulk.html?s=results">results</a> · <a href="b-bulk.html?s=allok">all done</a> · <a href="b-bulk.html?s=multi">two posts</a></div>
+<p class="sub">Agent time: 4.75–7 h.</p></div></div>
+
+<div class="opt rec"><a href="c-drawer.html?s=create"><img src="thumbs/c.png" alt="C: side drawer per post"></a><div class="tx">
+<h3><a href="c-drawer.html">C. Side drawer per post</a> <span class="pill" style="color:#2e7d32;border-color:#a5d6a7;background:#e8f5e9">Recommended</span></h3>
+<p>Each Past item shows its category chips with an <b>Edit categories</b> link. It opens a drawer for that post listing every site it went to, with each site's current categories, a checkbox to leave a site out, "will create "blog" on this site first" notes, then Review changes, a confirm with the count, and live per-site results with Retry.</p>
+<div class="links"><a href="c-drawer.html?s=default">default</a> · <a href="c-drawer.html?s=loading">loading</a> · <a href="c-drawer.html?s=error">error</a> · <a href="c-drawer.html?s=empty">empty</a> · <a href="c-drawer.html?s=edit">drawer</a> · <a href="c-drawer.html?s=picker">picker</a> · <a href="c-drawer.html?s=create">create new</a> · <a href="c-drawer.html?s=one">one site only</a> · <a href="c-drawer.html?s=confirm">confirm</a> · <a href="c-drawer.html?s=run">in progress</a> · <a href="c-drawer.html?s=results">results</a> · <a href="c-drawer.html?s=allok">all done</a></div>
+<p class="sub">Agent time: 4–6 h.</p></div></div>
+
+<h2>What I found in the current push code (read-only)</h2>
+<ul>
+<li>The push is in <code>server/website-publisher/adapters/wordpress.js</code>. Categories come from the library post's <code>postCategories</code> (<code>html-prep.js</code>). When that list is empty, no <code>categories</code> field is sent and WordPress files the post under its default category. That's the likely cause; I haven't seen the two posts' data.</li>
+<li><code>wordpress-taxonomy.js</code> matches categories by slug and creates missing ones. If that step fails, the push only logs a warning and publishes without categories. Advisors with <code>doNotSendCategoriesAndTags</code> never get categories.</li>
+<li><b>The WordPress post id is stored per site</b>: <code>website_post_queue.wordpress.wpPostId</code>, next to <code>advisorId</code> and the library <code>postId</code>. So editing an already-published post is possible with <code>POST /wp/v2/posts/&lt;id&gt;</code>.</li>
+</ul>
+<h2>Optional (flagged in the mocks)</h2>
+<p>A checkbox "Also add to the library post", off by default, so future and not-yet-published sends include the category and this doesn't happen again. About +0.75–1.25 h, and it changes a post shared by all advisors, so I'd file it separately unless Alex says otherwise.</p>
+<h2>Build contract</h2>
+<p><a href="build-contract.html">build-contract.html</a> · <a href="build-contract.md">build-contract.md</a>: screens, states, copy, server needs, in and out of scope, desktop vs mobile, the estimate per direction, and open questions with proposed defaults.</p>
+</body></html>
