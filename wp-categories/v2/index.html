@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v2: Edit one live post's WordPress categories (Manage Advisor Posts)</title>
+<style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}
+a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.risk{background:#fdecea;border:1px solid #f5b7b1;border-radius:8px;padding:8px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+.opt{display:flex;gap:16px;margin:16px 0;padding:12px;border:1px solid #dbe5f1;border-radius:10px;flex-wrap:wrap}.opt.rec{border-color:#a5d6a7;background:#fbfefb}
+.opt img{width:340px;max-width:100%;border:1px solid #dbe5f1;border-radius:6px;align-self:flex-start}.opt .tx{flex:1;min-width:260px}
+.opt h3{margin:0 0 4px;font-size:17px}.links{font-size:13.5px;line-height:1.9}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:0 8px;border:1px solid}
+code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
+</style></head><body>
+<p><a href="../../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1247">#1247</a> · <a href="../">v1 (superseded)</a></p>
+<h1>v2: Edit one live post's WordPress categories</h1>
+<p><b>What Alex asked for:</b> on each advisor's row in <b>Manage Advisor Posts</b>, every live post on that advisor's site gets a labelled <b>Edit</b> button. It edits <b>that one post on that one site</b>, with no multi-advisor selection and nothing pushed to other advisors. In this first version <b>categories are the only editable field</b>. The title shows read-only, with a "More fields coming later" note.</p>
+<p class="r"><b>Recommendation: A, the Edit dialog</b> (about 2.5–3.75 h of agent time). It's one post and one field, so a focused dialog is the lightest fit, and it matches the dialog this screen already uses for scheduling (full screen on a phone). B is the better shell later, once more fields become editable, and the body is the same.</p>
+<p class="risk"><b>risk:high:</b> it writes to an advisor's live WordPress site. It ships as a PR to <code>staging</code>, with a full FC Tester pass on a test WordPress site, then reaches <code>main</code> with the next release. Not agent-ready; that label is Alex's call.</p>
+<div class="note"><b>How to use the mocks.</b> Click <b>Edit</b> on any post. The categories load from the site; then you can remove one (✕, with Undo), add one from the site's list, or type a new one such as <b>blog</b> to create it, and Save. Taylor Test's site times out on the first save (Retry works). Jordan Demo's sign-in has expired. Pat Example's site has no <b>blog</b> category yet. Pat's "Your October market update" has no WordPress post id. Drew Sample has categories turned off. "Holiday office hours" on Jane's row is a WordPress-only post. <b>Add and remove</b> are both built in (v1 was add-only). The dark bar has every state, plus <b>390 phone</b> and <b>Mark new</b>. Generic fixtures only (example.com).</div>
+
+<div class="opt rec"><a href="a-edit-dialog.html?s=create"><img src="thumbs/a.png" alt="A: Edit dialog"></a><div class="tx">
+<h3><a href="a-edit-dialog.html">A. Edit dialog</a> <span class="pill" style="color:#2e7d32;border-color:#a5d6a7;background:#e8f5e9">Recommended</span></h3>
+<p>Edit opens a centred dialog for the one post: read-only title and "View on site", then the post's WordPress categories as chips (✕ to remove), an input with the site's categories and "Create "blog"", a summary of what will change, and Save. You then see Saved, or the failure reason with Retry. Full screen on a phone.</p>
+<div class="links"><a href="a-edit-dialog.html?s=default">list with Edit buttons</a> · <a href="a-edit-dialog.html?s=loading">loading</a> · <a href="a-edit-dialog.html?s=edit">loaded</a> · <a href="a-edit-dialog.html?s=picker">pick / create</a> · <a href="a-edit-dialog.html?s=create">add “blog” (new) + remove</a> · <a href="a-edit-dialog.html?s=saving">saving</a> · <a href="a-edit-dialog.html?s=ok">saved</a> · <a href="a-edit-dialog.html?s=unreach">failed: unreachable</a> · <a href="a-edit-dialog.html?s=auth">failed: sign-in expired</a> · <a href="a-edit-dialog.html?s=gone">failed: post gone</a> · <a href="a-edit-dialog.html?s=loaderr">can't read site</a> · <a href="a-edit-dialog.html?s=empty">last category</a> · <a href="a-edit-dialog.html?s=wponly">WordPress-only post</a> · <a href="a-edit-dialog.html?s=nowpid">no WP post id</a> · <a href="a-edit-dialog.html?s=nocats">categories off</a> · <a href="a-edit-dialog.html?s=draft">not live</a></div>
+<p class="sub">Agent time: 2.5–3.75 h.</p></div></div>
+
+<div class="opt"><a href="b-edit-panel.html?s=create"><img src="thumbs/b.png" alt="B: Edit side panel"></a><div class="tx">
+<h3><a href="b-edit-panel.html">B. Edit side panel</a></h3>
+<p>The same edit flow in a right-hand panel, so the advisor's row stays visible behind it. It has room for the fields that come later. Full width on a phone.</p>
+<div class="links"><a href="b-edit-panel.html?s=default">list with Edit buttons</a> · <a href="b-edit-panel.html?s=loading">loading</a> · <a href="b-edit-panel.html?s=edit">loaded</a> · <a href="b-edit-panel.html?s=picker">pick / create</a> · <a href="b-edit-panel.html?s=create">add “blog” (new) + remove</a> · <a href="b-edit-panel.html?s=saving">saving</a> · <a href="b-edit-panel.html?s=ok">saved</a> · <a href="b-edit-panel.html?s=unreach">failed: unreachable</a> · <a href="b-edit-panel.html?s=auth">failed: sign-in expired</a> · <a href="b-edit-panel.html?s=gone">failed: post gone</a> · <a href="b-edit-panel.html?s=loaderr">can't read site</a> · <a href="b-edit-panel.html?s=empty">last category</a> · <a href="b-edit-panel.html?s=wponly">WordPress-only post</a> · <a href="b-edit-panel.html?s=nowpid">no WP post id</a> · <a href="b-edit-panel.html?s=nocats">categories off</a> · <a href="b-edit-panel.html?s=draft">not live</a></div>
+<p class="sub">Agent time: 2.75–4 h.</p></div></div>
+
+<h2>Server fit</h2>
+<ul>
+<li>PR 1 (#1248, <code>admin.updatePublishedPostCategories</code>) is the save call: one queue row, add and remove, creates missing categories, refuses to leave the post empty, and keeps an audit entry.</li>
+<li>Still needed and included in the estimates: a read method (current categories and the site's list; <code>dryRun</code> needs a change, so it can't do this), an <code>errorCode</code> on failures (unreachable, sign-in or not found), and optionally WordPress-only posts (+0.5 h).</li>
+<li>PR 2 (#1249, push to every site) has no caller in this design.</li>
+</ul>
+<h2>Build contract</h2>
+<p><a href="build-contract.html">build-contract.html</a> · <a href="build-contract.md">build-contract.md</a>: screens, states, copy, server needs, in and out of scope, desktop vs mobile, estimates, and open questions with defaults.</p>
+</body></html>

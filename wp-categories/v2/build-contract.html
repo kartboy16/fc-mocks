@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>v2 edit one post's WordPress categories: build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:26px 0 6px}table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}li{margin:3px 0}</style></head><body><p><a href="./">&larr; v2 hub</a></p><h1>v2: Edit one live post's WordPress categories (Manage Advisor Posts): build contract</h1>
+<p><strong>Status:</strong> waiting on Alex's pick. Recommendation: <strong>A, the Edit dialog</strong>. Issue: https://github.com/kartboy16/content-library/issues/1247. Not agent-ready; that label is Alex's call.
+<strong>Mocks:</strong> https://kartboy16.github.io/fc-mocks/wp-categories/v2/
+<strong>Supersedes:</strong> v1 (https://kartboy16.github.io/fc-mocks/wp-categories/), which edited one post across many advisors' sites. That multi-site version is dropped.
+<strong>Risk:</strong> <strong>risk:high.</strong> It writes to an advisor's live WordPress site. It ships as a PR to <code>staging</code>, FC Tester runs the full pass on a test WordPress site, and it reaches <code>main</code> with the next release.</p>
+<h2>What Alex asked for (Dec 11, 9:43 PM PT)</h2>
+<p>On each advisor's row in <strong>Manage Advisor Posts</strong>, every live post on that advisor's site gets a visible, labelled <strong>Edit</strong> button. Clicking it opens an edit flow for <strong>that one post on that one advisor's site</strong>. There's no multi-advisor selection and nothing is pushed to other advisors. Alex clicks each post on each advisor himself. In this first version <strong>categories are the only editable field</strong>. The title shows read-only, with a small "More fields coming later" note.</p>
+<h2>Directions (both open from the same Edit button)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>What it is</th>
+<th>Agent time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. Edit dialog (recommended)</strong></td>
+<td>A centred dialog for the one post: read-only title and link, then the post's WordPress categories, add or remove, create inline, Save. Full screen on a phone.</td>
+<td><strong>2.5–3.75 h</strong></td>
+</tr>
+<tr>
+<td><strong>B. Edit side panel</strong></td>
+<td>The same content in a right-hand panel, so the advisor's row stays visible behind it. Full width on a phone.</td>
+<td><strong>2.75–4 h</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why A:</strong> it's one post and one field, so a focused dialog is the lightest fit. It matches the dialog this screen already uses for scheduling (<code>AdminPostDistributionDialog</code>, full screen on a phone). B is the better shell later, once title, excerpt and image become editable; the body is the same component, so moving from A to B later is cheap.</p>
+<h2>The Edit button</h2>
+<ul>
+<li>Shown on every <strong>live</strong> website post in the Past list (<code>AdvisorPostsCell</code> → <code>TimelineList</code> in <code>imports/ui/admin/ManageAdvisorPosts.jsx</code>), as a small outlined button labelled <strong>Edit</strong> with a pencil icon. It isn't shown on Upcoming (scheduled) posts.</li>
+<li>It's shown on queue-backed posts (<code>queueId</code> → <code>website_post_queue</code>) and on WordPress-only posts that <strong>Load from WP</strong> merged in (<code>queueId: "wp:&lt;id&gt;"</code>, see question 3).</li>
+<li>Categories aren't fetched for the list (no calls to every site on page load). They're read from WordPress when Edit opens. After a save, that row shows the post's new category chips.</li>
+</ul>
+<h2>Screens and states (same for A and B)</h2>
+<ol>
+<li><strong>Loading:</strong> "Reading this post's categories from janeadvisor.example.com…" with skeleton lines. Save disabled.</li>
+<li><strong>Loaded:</strong> read-only post block (title, "Published Dec 2, 2026 on host · View on site", "🔒 Title, excerpt and image are read-only here. More fields coming later."), then <strong>WordPress categories</strong>: one chip per current category with ✕ to remove. Removed chips show struck through with <strong>Undo</strong>. Below that, an input "Add a category: search or type a new one, e.g. blog" opens a menu of the site's categories not already on the post, plus <strong>Create "xyz"</strong> when the typed name doesn't exist on the site.</li>
+<li><strong>Pending changes:</strong> added chips are dashed blue ("+ News"), or amber when the category will be created ("+ blog"). A summary box reads "Add: blog ("blog" isn't on this site yet, so it will be created when you save) · Remove: Uncategorized · After saving: blog". The footer says "1 to add · 1 to remove". Save is enabled only when something changed.</li>
+<li><strong>Last category:</strong> if the edits would leave no categories: "A post needs at least one category. Add one before removing the last, or WordPress files it under its default category." Save is disabled (the server refuses an empty result unless <code>allowEmpty</code>).</li>
+<li><strong>Saving:</strong> "Creating the category on the site, then saving…" or "Saving to the site…". Inputs locked.</li>
+<li><strong>Saved:</strong> "Saved. The post on host now has these categories. "blog" was created on the site first." Final chips, with new ones in green and "Removed: Uncategorized". <strong>Done</strong>.</li>
+<li><strong>Save failed:</strong> keeps the edits and shows the reason, with <strong>Retry</strong>:</li>
+<li>site unreachable: "The site didn't respond (timed out). This is usually temporary."</li>
+<li>sign-in expired: "Sign-in to this site has expired. Reconnect the website in this advisor's settings, then retry."</li>
+<li>post gone (404): "This post is no longer on the site (it may have been deleted there)." No Retry.</li>
+<li><strong>Couldn't read categories:</strong> the same reasons with <strong>Retry</strong>. Nothing changed.</li>
+<li><strong>Can't edit here (blocked, Close only):</strong></li>
+<li><strong>No WordPress post id</strong> on the queue row: "FC doesn't have this post's WordPress id… Click Load from WP on this advisor's row: if the post is on the site it shows up there with its own Edit button."</li>
+<li><strong>Categories turned off</strong> (<code>doNotSendCategoriesAndTags</code>): "This advisor is set not to receive categories from FC… Turn that off first, then edit here."</li>
+<li><strong>Not live</strong> (WordPress status isn't <code>publish</code>): "It's a draft (or scheduled) in WordPress. Only live posts can be edited here."</li>
+</ol>
+<p>Copy says "news page" if it ever needs to name the page; this flow doesn't. No compliance or legal copy is involved.</p>
+<h2>Add AND remove (changed from v1)</h2>
+<p>v1's default was add-only. Alex now wants <strong>add and remove</strong> on the single post, so both are built in. PR 1's <code>remove</code> list already supports it. The empty-result guard stays on.</p>
+<h2>Server: what PR 1 and PR 2 already give, and what's missing</h2>
+<ul>
+<li><strong>PR 1 (#1248, merged to staging; in #1251 to main), <code>admin.updatePublishedPostCategories({ queueId | advisorId+postId, add, remove, dryRun, allowEmpty })</code>, is the save call for this UI.</strong> It's admin-only, idempotent, creates missing categories, pages through categories, refuses to leave the post empty, and writes an audit entry (<code>wordpressCategoryEdits</code>) on the queue row. Status mapping:</li>
+<li><code>updated</code> → Saved</li>
+<li><code>unchanged</code> → "Nothing to change" (rare, since the UI only enables Save on a change)</li>
+<li><code>skipped</code> reasons → the blocked states (<code>no-wp-post-id</code>, <code>do-not-send-categories-and-tags</code>, <code>wp-post-not-published</code>, <code>wordpress-not-ready</code>, <code>wordpress-credentials-missing</code>, <code>would-leave-no-categories</code>)</li>
+<li><code>failed</code> → save failed.</li>
+<li><strong>Missing 1, a read call.</strong> The UI needs the post's current categories and the site's category list before any change. <code>dryRun</code> can't do that: it requires a non-empty add or remove ("Nothing to add or remove") and doesn't return the site list. Proposed: <code>admin.getPublishedPostCategories({ queueId } | { advisorId, wpPostId })</code> → <code>{ current: [{id,name,slug}], siteCategories: [...], wpStatus, skipReason? }</code>, reusing the GET and <code>listAllWordpressCategories</code> from <code>wordpress-post-categories.js</code>, with the same admin and config checks.</li>
+<li><strong>Missing 2, a failure code.</strong> <code>failed</code> returns only a scrubbed <code>error</code> string. Add an <code>errorCode</code>: <code>unreachable</code> (timeout or network), <code>auth</code> (401, <code>jwt_auth_invalid_token</code>, 403), <code>not-found</code> (404 <code>rest_post_invalid_id</code>), or <code>other</code>. The UI picks its friendly text from that.</li>
+<li><strong>Missing 3, WordPress-only posts.</strong> PR 1 finds the post through a <code>website_post_queue</code> row (<code>findPublishedWordpressRow</code>), so <code>wp:&lt;id&gt;</code> items can't be saved as it stands. If question 3 is yes: accept <code>{ advisorId, wpPostId }</code> with no queue row (same config and pref checks, audit written elsewhere or skipped).</li>
+<li><strong>PR 2 (#1249, <code>admin.pushPostCategoriesToSites</code>) has no caller in this design.</strong> It's the push-to-every-site fan-out, and Alex dropped that. It's in #1251 together with PR 1 and is admin-callable with no UI. This is a note for Software developer, not a request.</li>
+</ul>
+<h2>In scope / out of scope</h2>
+<p><strong>In:</strong> the labelled Edit button on live posts; one post on one advisor's site; read categories from WordPress; add existing, remove, create new; Save with success and error states; the blocked cases above.
+<strong>Out:</strong> any multi-site or multi-advisor action or fan-out; editing title, excerpt, image or tags (read-only now, "more fields coming later"); scheduled posts; embed and PHP sites; changing the library post's own categories.</p>
+<h2>Desktop vs mobile</h2>
+<p>Desktop first. On a phone, A is a full-screen dialog and B a full-width panel, both with a sticky footer (Cancel / Save). Chips wrap and the ✕ and Undo targets are at least 32 px. The real table scrolls sideways on a phone, so the build must check that the Edit button is reachable at 390. The mock's phone preview shows only the Advisor and Posts columns.</p>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Staging PR</th>
+<th>Main (next release)</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. Edit dialog (recommended)</strong></td>
+<td>2.25–3.25 h</td>
+<td>0.25–0.5 h</td>
+<td><strong>2.5–3.75 h</strong></td>
+</tr>
+<tr>
+<td>B. Edit side panel</td>
+<td>2.5–3.5 h</td>
+<td>0.25–0.5 h</td>
+<td><strong>2.75–4 h</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Both include the read method and <code>errorCode</code> (about 0.75–1 h, since PR 1 does the heavy lifting), the UI, and a risk:high FC Tester pass on a test WordPress site (good save, new category, remove, a bad credential, an unreachable site). Supporting WordPress-only posts adds about 0.5 h.</p>
+<h2>Open questions for Alex (defaults proposed)</h2>
+<ol>
+<li><strong>Direction:</strong> A dialog (default) or B side panel?</li>
+<li><strong>Remove the last category?</strong> Default: <strong>not allowed</strong>; add another first.</li>
+<li><strong>WordPress-only posts</strong> (found by Load from WP, never pushed through FC): Default: <strong>editable</strong> (+0.5 h server). Otherwise their Edit opens a short "can't edit here" note.</li>
+<li><strong>Edit on posts with categories turned off for the site:</strong> Default: <strong>blocked</strong> with the reason, no override.</li>
+<li><strong>Row chips:</strong> Default: categories show on the row <strong>only after a save</strong> in this session (no calls to every site on page load).</li>
+</ol></body></html>

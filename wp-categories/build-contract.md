@@ -1,3 +1,5 @@
+**Superseded (Dec 11, 2026) by v2:** https://kartboy16.github.io/fc-mocks/wp-categories/v2/ (one post on one advisor's site, categories only, add and remove).
+
 # Edit WordPress categories on published posts (Manage Advisor Posts): build contract
 
 **Status:** waiting on Alex's pick. Recommendation: **C, the side drawer**. No GitHub issue yet; Software developer is filing it. Not agent-ready; that label is Alex's call.
