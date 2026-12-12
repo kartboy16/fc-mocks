@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1250 build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;text-align:left;font-size:14px}th{background:#f3f7fc}code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}</style></head><body><p><a href="index.html">← #1250 hub</a> · <a href="build-contract.md">.md</a></p><h1>#1250 Build contract: "Sent" in the Email Campaigns Compliance column + compliance send details</h1>
+<p>Issue: https://github.com/kartboy16/content-library/issues/1250
+Mocks: https://kartboy16.github.io/fc-mocks/1250/
+Recommended direction: <strong>B. Send details dialog</strong> (pending Alex's pick). Risk: <strong>risk:high</strong> (compliance / email). Not agent-ready; that label is Alex's call.</p>
+<h2>Problem (one sentence)</h2>
+<p>When a post goes out through "Send to multiple advisors" to an advisor with the Email-content category, the compliance email (website-post PDF + campaign PDF) goes out and the card says "Compliance · sent", but the Email Campaigns Compliance column shows "—" or "Pending confirmation", and nowhere can Alex see who got it or what the email said.</p>
+<h2>Root cause (read-only, staging)</h2>
+<ol>
+<li><strong>Column logic.</strong> <code>imports/ui/EmailCampaigns/sesComplianceHelpers.js</code> → <code>getSesComplianceLabel</code> / <code>emailComplianceLabel</code>, used by <code>SESCampaignsList.jsx</code>. It reads campaign fields only: <code>sendToCompliance</code> false → "—"; <code>complianceStatus === 'approved'</code> → Confirmed; <code>complianceCopyError</code> → Copy failed; future <code>complianceCopyScheduledAt</code> → Scheduled; <strong>everything else, even after the copy went out, → "Pending confirmation"</strong>. There is no "Sent" state.</li>
+<li><strong>The website-post send never stamps SES campaigns.</strong> <code>server/website-compliance-pdf.js</code> stamps only the <code>WebsitePostQueue</code> row (<code>compliancePdfSentAt</code>, <code>compliancePdfToEmail</code>, <code>complianceEmail</code>, <code>complianceOfficerName</code>, <code>compliancePdfCopyToEmails</code>, <code>compliancePdfMessageIds</code>, <code>compliancePdfBytes</code>, errors). Only a linked <strong>Mailchimp</strong> campaign is stamped (#1241, <code>stampComplianceSentWithWebsitePost</code> in <code>server/mailchimp/compliance-email-stamp.js</code>, staging only). A linked <strong>SES</strong> campaign (<code>complianceCampaignRef.provider === 'ses'</code>) is not, so it stays "—". (Software developer's server fix covers this; this contract builds on it.)</li>
+<li><strong>Card chip.</strong> <code>imports/ui/components/CompliancePdfStatus.jsx</code> (<code>getCompliancePdfChipProps</code>, label "Compliance · sent"), shown by <code>PostEmailStatusStrip.jsx</code>. It already opens <code>CompliancePdfStatusDialog</code> (recipients box, Sent / Delivered / Opens / Clicks, event history, Resend) via <code>website.getCompliancePdfStatus</code>. It has no "View email", no attachments, no advisor copy, and no link to the campaign.</li>
+<li><strong>Is the sent email stored? No.</strong> The subject is built at send time (<code>Compliance: {post} [ADV…-HTML-…]</code>), the body comes from <code>buildComplianceBodyHtml</code>, the advisor copy prepends <code>buildComplianceCopyNoteHtml</code>, and both PDFs are rendered in memory and attached. Only message IDs, recipients, times, PDF byte size and engagement are saved. SES review copies (<code>server/ses-methods.js</code>) save only <code>complianceCopySentAt</code> / <code>complianceCopyMessageId</code>. So <strong>"View email" must rebuild older sends</strong>, and we should store a snapshot from now on.</li>
+</ol>
+<h2>Screens</h2>
+<ul>
+<li><strong>Email Campaigns list (SES; Mailchimp list same rule)</strong>: Compliance column gets a new state <strong>"✓ Sent"</strong> (outlined green, caption "Dec 11, 9:12 AM", tooltip "Sent {date} · click for details"), clickable. Other states unchanged: Pending confirmation, Scheduled, Copy failed, Confirmed, "—" (not required).</li>
+<li><strong>Content library card</strong>: chip unchanged ("Compliance · sent"); click opens the new view instead of today's status dialog.</li>
+<li><strong>Send details (shared component, both entry points open the same view)</strong>: title "Compliance email sent" + post name + advisor. Rows: Sent, To (+ officer name), Copy to, Advisor, Sent with. "What went out": Website post PDF ✓/–, Email campaign compliance copy ✓ (attached / own review email) or – (no linked campaign). "Emails sent": one row per email (compliance email, advisor copy, campaign review copy) with delivery status and <strong>View email</strong>. Footer: Resend (existing confirm, unchanged), Open campaign / Open post (cross-link), Close.</li>
+<li><strong>View email</strong>: tag "Copy of the sent email" or "Rebuilt preview"; Subject, From, To, Date; body; attachment chips (PDF name + size, click downloads).</li>
+<li>A: popover under the chip (bottom sheet on phone); View email opens a second dialog.</li>
+<li><strong>B (recommended)</strong>: centred dialog (sm); View email widens it to a two-pane (details left, email right) on desktop; on phone it's full-screen and the email replaces the details with "← Send details".</li>
+<li>C: right drawer with a timeline (sent to advisors → compliance email → advisor copy → campaign marked Sent → delivered/opened) and each email as an expandable inline preview.</li>
+</ul>
+<h2>States</h2>
+<p>Both emails (post PDF + campaign PDF + advisor copy) · Website post only · Campaign only (SES review copy, list entry) · Advisor copy failed (warning + Resend copy; chip stays Sent) · Older send (rebuilt preview banner, PDFs regenerated on download) · Loading (spinner + skeleton) · Error ("Couldn't load the send details…" + Try again). Not-sent campaigns keep their existing chips and are not clickable.</p>
+<h2>Copy</h2>
+<p>Use "news page", never "Insights"/"blog". The email body shown is the app's existing template. Rebuilt banner: "This was sent before FC kept a copy of compliance emails, so this preview is rebuilt from the post as it is now. If the post was edited after {date}, it may not match what was sent." No compliance or legal copy was written; any new compliance wording is a PLACEHOLDER for Alex.</p>
+<h2>Server needs</h2>
+<ol>
+<li>(Software developer's fix, separate PR) stamp linked SES campaigns as compliance-sent from <code>website-compliance-pdf.js</code>, plus #1241/#1242 to main.</li>
+<li><code>emailComplianceLabel</code> (and the Mailchimp helper): new <code>state: 'sent'</code>, label "Sent", when <code>complianceSentWithWebsitePost</code> / <code>complianceEmailSentAt</code> is set and no confirmation step applies.</li>
+<li>Read-only method <code>compliance.getSendDetails({ queueId } | { campaignId })</code> (owner or admin): resolves the link both ways (queue → <code>complianceCampaignRef</code>, campaign → <code>complianceWebsiteQueueId</code>), returns sent time, recipients, officer, copy recipients, per-email status (reuse <code>website.getCompliancePdfStatus</code> events), and what went out.</li>
+<li>Snapshot at send time, from now on: subject, from, to, body HTML (size-capped) and attachment names/sizes for the compliance email and advisor copy, on the queue row (or a small log collection). <code>compliance.getSentEmail({ id })</code> returns the snapshot, or a rebuilt preview with <code>rebuilt: true</code> for older sends.</li>
+<li>PDF download: regenerate on demand (labelled rebuilt for older sends) unless Alex wants the PDFs stored (open question 3).</li>
+</ol>
+<h2>In scope / out of scope</h2>
+<p>In: the Sent chip, the shared details view at both entry points, View email, snapshot from now on, read methods, tests, FC Tester pass. Out: changing who gets compliance emails, the confirmation flow, Distribute linking (Software developer's question d), other post types unless they share the fix, storing old emails retroactively.</p>
+<h2>Desktop vs mobile</h2>
+<p>Desktop: list chip in the table; B dialog 620 px, 1040 px two-pane with the email. Phone (390): table scrolls sideways as today; B goes full-screen and View email swaps in place; A becomes a bottom sheet; C a full-width drawer.</p>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop; excludes Software developer's SES stamp PR)</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>UI</th>
+<th>Server (read methods + snapshot + label)</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>1.25–2 h</td>
+<td>1.75–2.5 h</td>
+<td><strong>3–4.5 h</strong></td>
+</tr>
+<tr>
+<td><strong>B</strong></td>
+<td>1.75–2.5 h</td>
+<td>1.75–2.5 h</td>
+<td><strong>3.5–5 h</strong></td>
+</tr>
+<tr>
+<td>C</td>
+<td>2.75–4 h</td>
+<td>1.75–2.5 h</td>
+<td><strong>4.5–6.5 h</strong></td>
+</tr>
+</tbody>
+</table>
+<h2>Open questions (defaults in brackets)</h2>
+<ol>
+<li>Pick A, B or C. [B]</li>
+<li>When the compliance email went with the website post, show "Sent" even if the advisor's compliance mode normally waits for confirmation? [Yes for website-post sends; campaigns with their own review flow keep Pending confirmation / Confirmed.]</li>
+<li>Store the PDFs themselves for an exact record, or regenerate on download? [Store subject/body/attachment names now; regenerate PDFs on download; storing PDFs adds about 0.5–1 h plus storage.]</li>
+<li>Who can open the details and View email? [Owner advisor and admins, same as today's status dialog.]</li>
+<li>Keep Resend and the editable recipients box from today's dialog? [Keep Resend with its existing confirm; drop the always-on recipients box from the view, edit only inside Resend.]</li>
+<li>Show the advisor's own copy as a row? [Yes.]</li>
+</ol></body></html>
