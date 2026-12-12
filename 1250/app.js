@@ -1,9 +1,9 @@
 (function(){
 const OPT=document.body.dataset.opt;
-const NAMES={a:'A. Popover on the chip',b:'B. Send details dialog (recommended)',c:'C. Side drawer with timeline'};
+const NAMES={a:'A. Popover on the chip',b:'B. Send details dialog (chosen)',c:'C. Side drawer with timeline'};
 const FILES={a:'a-popover.html',b:'b-dialog.html',c:'c-drawer.html'};
 const qs=new URLSearchParams(location.search);
-const STATES=[['both','Both emails'],['post','Website post only'],['campaign','Campaign only'],['partial','Copy failed'],['rebuilt','Older send (rebuilt)'],['loading','Loading'],['error','Error']];
+const STATES=[['both','Both emails'],['post','Website post only'],['campaign','Campaign only'],['partial','Copy failed'],['rebuilt','Older send (details only)'],['loading','Loading'],['error','Error']];
 const S={st:qs.get('st')||'both',entry:qs.get('entry')||'card',open:qs.get('open')!=='0',email:qs.get('email')||'',phone:qs.get('phone')==='1',today:qs.get('today')==='1',nonew:qs.get('nonew')==='1',acc:{}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const POST='Year-End Tax Tips for Individuals';
@@ -62,7 +62,7 @@ function wentList(d,compact){
   return '<div class="went">'+rows.map(r=>'<div class="wi"><span class="ic '+r[1]+'">'+r[0]+'</span><div class="wt"><b>'+r[2]+'</b><div class="m">'+esc(r[3])+'</div></div></div>').join('')+'</div>';
 }
 function emailRows(d,act){
-  return '<div class="went">'+d.emails.map(e=>'<div class="wi"><span class="ic '+(e.ok?'':'x')+'">'+(e.ok?'✓':'!')+'</span><div class="wt"><b>'+e.kind+'</b> <span class="m">· '+e.at+'</span><div class="m">To '+esc(e.to)+' · '+esc(e.status)+'</div></div><div class="wa">'+(e.ok||S.st!=='partial'?'<button class="btn" data-act="'+(act||'view')+'" data-id="'+e.id+'">View email</button>':'<button class="btn" data-act="resendcopy">Resend</button>')+'</div></div>').join('')+'</div>';
+  return '<div class="went">'+d.emails.map(e=>'<div class="wi"><span class="ic '+(e.ok?'':'x')+'">'+(e.ok?'✓':'!')+'</span><div class="wt"><b>'+e.kind+'</b> <span class="m">· '+e.at+'</span><div class="m">To '+esc(e.to)+' · '+esc(e.status)+'</div></div><div class="wa">'+(S.st==='rebuilt'?'<span class="m" style="font-size:12.5px;color:rgba(0,0,0,.55)" title="Sent before FC saved compliance emails">Email not saved</span>':e.ok||S.st!=='partial'?'<button class="btn" data-act="'+(act||'view')+'" data-id="'+e.id+'">View email</button>':'<button class="btn" data-act="resendcopy">Resend</button>')+'</div></div>').join('')+'</div>';
 }
 function summaryKV(d,short){
   const e=d.emails[0];
@@ -72,9 +72,8 @@ function partialAlert(){return S.st==='partial'?'<div class="alert warn"><span c
 function loadingBody(){return '<div class="spin"></div><div class="sk" style="width:70%"></div><div class="sk" style="width:90%"></div><div class="sk" style="width:55%"></div><p style="text-align:center;color:rgba(0,0,0,.55);font-size:13px">Loading send details…</p>';}
 function errorBody(){return '<div class="alert err"><span class="ai">!</span><div class="am">Couldn\'t load the send details. Check your connection and try again.<div class="acts"><button class="lk2" data-act="retry">Try again</button></div></div></div><p style="font-size:12.5px;color:rgba(0,0,0,.6)">The chip still shows the last known status (Sent '+AT+').</p>';}
 function mailView(e){
-  const rebuilt=S.st==='rebuilt';
-  return '<div class="mail"><div class="mh"><div style="margin-bottom:6px">'+(rebuilt?'<span class="tag rb">Rebuilt preview</span>':'<span class="tag st">Copy of the sent email</span>')+'</div><div class="sj">'+esc(e.subject)+'</div><div class="r"><span>From</span><span>'+e.from+'</span><span>To</span><span>'+esc(e.to)+'</span><span>Date</span><span>'+(e.id==='rev'?'Dec 11, 2026, 8:47 AM PT':AT)+'</span></div></div>'+
-   (rebuilt?'<div class="alert warn" style="margin:10px 14px 0"><span class="ai">!</span><div class="am">This was sent before FC kept a copy of compliance emails, so this preview is rebuilt from the post as it is now. If the post was edited after Dec 11, it may not match what was sent.</div></div>':'')+
+  if(S.st==='rebuilt') return '<div class="alert info"><span class="ai">i</span><div class="am"><b>Email not saved.</b> This was sent before FC started saving compliance emails, so only the send details are available.</div></div>';
+  return '<div class="mail"><div class="mh"><div style="margin-bottom:6px"><span class="tag st">Copy of the sent email</span> <span style="font-size:11.5px;color:rgba(0,0,0,.55)">Saved for 7 years</span></div><div class="sj">'+esc(e.subject)+'</div><div class="r"><span>From</span><span>'+e.from+'</span><span>To</span><span>'+esc(e.to)+'</span><span>Date</span><span>'+(e.id==='rev'?'Dec 11, 2026, 8:47 AM PT':AT)+'</span></div></div>'+
    '<div class="mb">'+e.body+'</div>'+(e.att.length?'<div class="ma"><div class="secl" style="margin-bottom:4px">Attachments</div>'+e.att.map(a=>'<span class="att" data-act="pdf" data-n="'+a.n+'"><span class="pdf">PDF</span><span class="n">'+a.n+'</span><span style="color:rgba(0,0,0,.5)">'+a.s+'</span></span>').join('')+'</div>':'')+'</div>';
 }
 function crossLink(){return S.st==='campaign'?'':(S.entry==='card'?'<button class="btn" data-act="go" data-to="Email Campaigns › '+POST+'">Open campaign</button>':'<button class="btn" data-act="go" data-to="Content Library › '+POST+'">Open post</button>');}
@@ -123,7 +122,7 @@ function optC(){
   return '<div class="scrim drw"><div class="drawer"><div class="dh"><div class="tt">Compliance email sent<small>'+esc(d.title)+' · Jane Advisor</small></div><button class="x" data-act="close" aria-label="Close">×</button></div><div class="db">'+body+'</div><div class="df">'+(S.st==='campaign'||S.st==='loading'||S.st==='error'?'':'<button class="btn" data-act="resend" style="margin-right:auto">Resend</button>')+crossLink()+'<button class="btn" data-act="close">Close</button></div></div></div>';
 }
 function note(){
-  const N={both:'Both emails: the website-post compliance email carried the post PDF and the linked campaign PDF (#824), plus the advisor copy (#768). This is the Year-End Tax Tips case Alex sent.',post:'Website post only: no linked campaign, so one PDF and the campaign line is greyed.',campaign:'Campaign only: a campaign that went through its own compliance review copy (SES). Opened from the Email Campaigns list.',partial:'Copy failed: compliance got it, the advisor copy bounced. The chip stays Sent; the advisor copy shows a Resend.',rebuilt:'Older send: sent before the snapshot existed. Click View email to see the "Rebuilt preview" banner.',loading:'Loading: the read method is in flight.',error:'Error: the read method failed. Try again re-runs it.'};
+  const N={both:'Both emails: the website-post compliance email carried the post PDF and the linked campaign PDF (#824), plus the advisor copy (#768). This is the Year-End Tax Tips case Alex sent.',post:'Website post only: no linked campaign, so one PDF and the campaign line is greyed.',campaign:'Campaign only: a campaign that went through its own compliance review copy (SES). Opened from the Email Campaigns list.',partial:'Copy failed: compliance got it, the advisor copy bounced. The chip stays Sent; the advisor copy shows a Resend.',rebuilt:'Older send (confirmed by Alex): sent before FC saved emails, so only the details show; View email is replaced by "Email not saved". From now on the exact email and PDF are saved for 7 years.',loading:'Loading: the read method is in flight.',error:'Error: the read method failed. Try again re-runs it.'};
   return '<div class="note">'+(S.today?'<b>Show today:</b> staging as it is. ':'')+N[S.st]+' Both entry points (the card chip and the list chip) open the same view; switch with <b>Entry</b>. Purple dashed outlines mark new UI. Fixtures are generic. The email body is the app\'s existing template; nothing compliance-related was written.</div>';
 }
 function bar(){
@@ -160,7 +159,7 @@ document.addEventListener('click',ev=>{
   if(a==='view'){S.email=t.dataset.id;render();return;}
   if(a==='closeemail'){S.email='';render();return;}
   if(a==='acc'){const id=t.dataset.id;const d=data();const cur=S.acc[id]??(id===(S.email||d.emails[0].id));S.acc[id]=!cur;render();return;}
-  if(a==='pdf'){toast(S.st==='rebuilt'?'Mock: rebuilds and downloads '+t.dataset.n+' from the post as it is now':'Mock: downloads the stored '+t.dataset.n);return;}
+  if(a==='pdf'){toast('Mock: downloads the saved '+t.dataset.n);return;}
   if(a==='retry'){S.st='loading';render();setTimeout(()=>{S.st='both';render();},900);return;}
   if(a==='resend'){toast('Mock: opens the existing "Resend compliance email?" confirm (unchanged).');return;}
   if(a==='resendcopy'){toast('Mock: resends the advisor copy to jane@example.com.');return;}
