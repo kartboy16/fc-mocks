@@ -1,6 +1,6 @@
-# v2: Edit one live post's WordPress categories (Manage Advisor Posts): build contract
+# v2: Edit one live post's WordPress categories (Manage Advisor Posts): build contract (spec: A, Edit dialog)
 
-**Status:** waiting on Alex's pick. Recommendation: **A, the Edit dialog**. Issue: https://github.com/kartboy16/content-library/issues/1247. Not agent-ready; that label is Alex's call.
+**Status:** ✓ **Chosen: A — Edit dialog** (Alex, Dec 11, 2026). A is the spec. B is in the appendix as a direction not chosen. Issue: https://github.com/kartboy16/content-library/issues/1247. Not agent-ready; that label is Alex's call.
 **Mocks:** https://kartboy16.github.io/fc-mocks/wp-categories/v2/
 **Supersedes:** v1 (https://kartboy16.github.io/fc-mocks/wp-categories/), which edited one post across many advisors' sites. That multi-site version is dropped.
 **Risk:** **risk:high.** It writes to an advisor's live WordPress site. It ships as a PR to `staging`, FC Tester runs the full pass on a test WordPress site, and it reaches `main` with the next release.
@@ -9,14 +9,9 @@
 
 On each advisor's row in **Manage Advisor Posts**, every live post on that advisor's site gets a visible, labelled **Edit** button. Clicking it opens an edit flow for **that one post on that one advisor's site**. There's no multi-advisor selection and nothing is pushed to other advisors. Alex clicks each post on each advisor himself. In this first version **categories are the only editable field**. The title shows read-only, with a small "More fields coming later" note.
 
-## Directions (both open from the same Edit button)
+## The spec: A, the Edit dialog
 
-| | What it is | Agent time |
-|---|---|---|
-| **A. Edit dialog (recommended)** | A centred dialog for the one post: read-only title and link, then the post's WordPress categories, add or remove, create inline, Save. Full screen on a phone. | **2.5–3.75 h** |
-| **B. Edit side panel** | The same content in a right-hand panel, so the advisor's row stays visible behind it. Full width on a phone. | **2.75–4 h** |
-
-**Why A:** it's one post and one field, so a focused dialog is the lightest fit. It matches the dialog this screen already uses for scheduling (`AdminPostDistributionDialog`, full screen on a phone). B is the better shell later, once title, excerpt and image become editable; the body is the same component, so moving from A to B later is cheap.
+The labelled **Edit** button on a live post opens a centred dialog for that one post: the read-only title and link, then the post's WordPress categories, with add, remove and inline create, and Save. On a phone it's full screen with a sticky footer. Agent time: **2.5–3.75 h**.
 
 ## The Edit button
 
@@ -24,7 +19,7 @@ On each advisor's row in **Manage Advisor Posts**, every live post on that advis
 - It's shown on queue-backed posts (`queueId` → `website_post_queue`) and on WordPress-only posts that **Load from WP** merged in (`queueId: "wp:<id>"`, see question 3).
 - Categories aren't fetched for the list (no calls to every site on page load). They're read from WordPress when Edit opens. After a save, that row shows the post's new category chips.
 
-## Screens and states (same for A and B)
+## Screens and states
 
 1. **Loading:** "Reading this post's categories from janeadvisor.example.com…" with skeleton lines. Save disabled.
 2. **Loaded:** read-only post block (title, "Published Dec 2, 2026 on host · View on site", "🔒 Title, excerpt and image are read-only here. More fields coming later."), then **WordPress categories**: one chip per current category with ✕ to remove. Removed chips show struck through with **Undo**. Below that, an input "Add a category: search or type a new one, e.g. blog" opens a menu of the site's categories not already on the post, plus **Create "xyz"** when the typed name doesn't exist on the site.
@@ -67,21 +62,27 @@ v1's default was add-only. Alex now wants **add and remove** on the single post,
 
 ## Desktop vs mobile
 
-Desktop first. On a phone, A is a full-screen dialog and B a full-width panel, both with a sticky footer (Cancel / Save). Chips wrap and the ✕ and Undo targets are at least 32 px. The real table scrolls sideways on a phone, so the build must check that the Edit button is reachable at 390. The mock's phone preview shows only the Advisor and Posts columns.
+Desktop first. On a phone the dialog is full screen with a sticky footer (Cancel / Save). Chips wrap and the ✕ and Undo targets are at least 32 px. The real table scrolls sideways on a phone, so the build must check that the Edit button is reachable at 390. The mock's phone preview shows only the Advisor and Posts columns.
 
 ## Estimate (real agent time: cloud build + FC Tester + fix loop)
 
 | Direction | Staging PR | Main (next release) | Total |
 |---|---|---|---|
-| **A. Edit dialog (recommended)** | 2.25–3.25 h | 0.25–0.5 h | **2.5–3.75 h** |
-| B. Edit side panel | 2.5–3.5 h | 0.25–0.5 h | **2.75–4 h** |
+| **A. Edit dialog (chosen)** | 2.25–3.25 h | 0.25–0.5 h | **2.5–3.75 h** |
 
-Both include the read method and `errorCode` (about 0.75–1 h, since PR 1 does the heavy lifting), the UI, and a risk:high FC Tester pass on a test WordPress site (good save, new category, remove, a bad credential, an unreachable site). Supporting WordPress-only posts adds about 0.5 h.
+This includes the read method and `errorCode` (about 0.75–1 h, since PR 1 does the heavy lifting), the UI, and a risk:high FC Tester pass on a test WordPress site: a good save, a new category, a remove, a bad credential, and an unreachable site. Supporting WordPress-only posts adds about 0.5 h.
 
 ## Open questions for Alex (defaults proposed)
 
-1. **Direction:** A dialog (default) or B side panel?
-2. **Remove the last category?** Default: **not allowed**; add another first.
-3. **WordPress-only posts** (found by Load from WP, never pushed through FC): Default: **editable** (+0.5 h server). Otherwise their Edit opens a short "can't edit here" note.
-4. **Edit on posts with categories turned off for the site:** Default: **blocked** with the reason, no override.
-5. **Row chips:** Default: categories show on the row **only after a save** in this session (no calls to every site on page load).
+1. **Remove the last category?** Default: **not allowed**; add another first.
+2. **WordPress-only posts** (found by Load from WP, never pushed through FC): Default: **editable** (+0.5 h server). Otherwise their Edit opens a short "can't edit here" note.
+3. **Edit on posts with categories turned off for the site:** Default: **blocked** with the reason, no override.
+4. **Row chips:** Default: categories show on the row **only after a save** in this session (no calls to every site on page load).
+
+## Appendix: directions not chosen
+
+| | What it was | Agent time (for reference) |
+|---|---|---|
+| B. Edit side panel | The same edit flow in a right-hand panel, so the advisor's row stays visible behind it. Full width on a phone. Mock: https://kartboy16.github.io/fc-mocks/wp-categories/v2/b-edit-panel.html | 2.75–4 h |
+
+v1 (one post pushed to many advisors' sites) was dropped earlier: https://kartboy16.github.io/fc-mocks/wp-categories/

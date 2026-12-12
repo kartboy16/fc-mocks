@@ -1,40 +1,20 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>v2 edit one post's WordPress categories: build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:26px 0 6px}table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}li{margin:3px 0}</style></head><body><p><a href="./">&larr; v2 hub</a></p><h1>v2: Edit one live post's WordPress categories (Manage Advisor Posts): build contract</h1>
-<p><strong>Status:</strong> waiting on Alex's pick. Recommendation: <strong>A, the Edit dialog</strong>. Issue: https://github.com/kartboy16/content-library/issues/1247. Not agent-ready; that label is Alex's call.
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>v2 edit one post's WordPress categories: build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:26px 0 6px}table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}li{margin:3px 0}</style></head><body><p><a href="./">&larr; v2 hub</a></p><div class="chosen" style="background:#2e7d32;color:#fff;border-radius:10px;padding:10px 16px;margin:0 0 14px;font-size:16px;font-weight:600">✓ Chosen: A — Edit dialog <span style="font-weight:400;font-size:13.5px;opacity:.95">(Alex, Dec 11, 2026). This is the spec for #1247.</span></div>
+<h1>v2: Edit one live post's WordPress categories (Manage Advisor Posts): build contract (spec: A, Edit dialog)</h1>
+<p><strong>Status:</strong> ✓ <strong>Chosen: A — Edit dialog</strong> (Alex, Dec 11, 2026). A is the spec. B is in the appendix as a direction not chosen. Issue: https://github.com/kartboy16/content-library/issues/1247. Not agent-ready; that label is Alex's call.
 <strong>Mocks:</strong> https://kartboy16.github.io/fc-mocks/wp-categories/v2/
 <strong>Supersedes:</strong> v1 (https://kartboy16.github.io/fc-mocks/wp-categories/), which edited one post across many advisors' sites. That multi-site version is dropped.
 <strong>Risk:</strong> <strong>risk:high.</strong> It writes to an advisor's live WordPress site. It ships as a PR to <code>staging</code>, FC Tester runs the full pass on a test WordPress site, and it reaches <code>main</code> with the next release.</p>
 <h2>What Alex asked for (Dec 11, 9:43 PM PT)</h2>
 <p>On each advisor's row in <strong>Manage Advisor Posts</strong>, every live post on that advisor's site gets a visible, labelled <strong>Edit</strong> button. Clicking it opens an edit flow for <strong>that one post on that one advisor's site</strong>. There's no multi-advisor selection and nothing is pushed to other advisors. Alex clicks each post on each advisor himself. In this first version <strong>categories are the only editable field</strong>. The title shows read-only, with a small "More fields coming later" note.</p>
-<h2>Directions (both open from the same Edit button)</h2>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>What it is</th>
-<th>Agent time</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>A. Edit dialog (recommended)</strong></td>
-<td>A centred dialog for the one post: read-only title and link, then the post's WordPress categories, add or remove, create inline, Save. Full screen on a phone.</td>
-<td><strong>2.5–3.75 h</strong></td>
-</tr>
-<tr>
-<td><strong>B. Edit side panel</strong></td>
-<td>The same content in a right-hand panel, so the advisor's row stays visible behind it. Full width on a phone.</td>
-<td><strong>2.75–4 h</strong></td>
-</tr>
-</tbody>
-</table>
-<p><strong>Why A:</strong> it's one post and one field, so a focused dialog is the lightest fit. It matches the dialog this screen already uses for scheduling (<code>AdminPostDistributionDialog</code>, full screen on a phone). B is the better shell later, once title, excerpt and image become editable; the body is the same component, so moving from A to B later is cheap.</p>
+<h2>The spec: A, the Edit dialog</h2>
+<p>The labelled <strong>Edit</strong> button on a live post opens a centred dialog for that one post: the read-only title and link, then the post's WordPress categories, with add, remove and inline create, and Save. On a phone it's full screen with a sticky footer. Agent time: <strong>2.5–3.75 h</strong>.</p>
 <h2>The Edit button</h2>
 <ul>
 <li>Shown on every <strong>live</strong> website post in the Past list (<code>AdvisorPostsCell</code> → <code>TimelineList</code> in <code>imports/ui/admin/ManageAdvisorPosts.jsx</code>), as a small outlined button labelled <strong>Edit</strong> with a pencil icon. It isn't shown on Upcoming (scheduled) posts.</li>
 <li>It's shown on queue-backed posts (<code>queueId</code> → <code>website_post_queue</code>) and on WordPress-only posts that <strong>Load from WP</strong> merged in (<code>queueId: "wp:&lt;id&gt;"</code>, see question 3).</li>
 <li>Categories aren't fetched for the list (no calls to every site on page load). They're read from WordPress when Edit opens. After a save, that row shows the post's new category chips.</li>
 </ul>
-<h2>Screens and states (same for A and B)</h2>
+<h2>Screens and states</h2>
 <ol>
 <li><strong>Loading:</strong> "Reading this post's categories from janeadvisor.example.com…" with skeleton lines. Save disabled.</li>
 <li><strong>Loaded:</strong> read-only post block (title, "Published Dec 2, 2026 on host · View on site", "🔒 Title, excerpt and image are read-only here. More fields coming later."), then <strong>WordPress categories</strong>: one chip per current category with ✕ to remove. Removed chips show struck through with <strong>Undo</strong>. Below that, an input "Add a category: search or type a new one, e.g. blog" opens a menu of the site's categories not already on the post, plus <strong>Create "xyz"</strong> when the typed name doesn't exist on the site.</li>
@@ -71,7 +51,7 @@
 <p><strong>In:</strong> the labelled Edit button on live posts; one post on one advisor's site; read categories from WordPress; add existing, remove, create new; Save with success and error states; the blocked cases above.
 <strong>Out:</strong> any multi-site or multi-advisor action or fan-out; editing title, excerpt, image or tags (read-only now, "more fields coming later"); scheduled posts; embed and PHP sites; changing the library post's own categories.</p>
 <h2>Desktop vs mobile</h2>
-<p>Desktop first. On a phone, A is a full-screen dialog and B a full-width panel, both with a sticky footer (Cancel / Save). Chips wrap and the ✕ and Undo targets are at least 32 px. The real table scrolls sideways on a phone, so the build must check that the Edit button is reachable at 390. The mock's phone preview shows only the Advisor and Posts columns.</p>
+<p>Desktop first. On a phone the dialog is full screen with a sticky footer (Cancel / Save). Chips wrap and the ✕ and Undo targets are at least 32 px. The real table scrolls sideways on a phone, so the build must check that the Edit button is reachable at 390. The mock's phone preview shows only the Advisor and Posts columns.</p>
 <h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
 <table>
 <thead>
@@ -84,25 +64,36 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>A. Edit dialog (recommended)</strong></td>
+<td><strong>A. Edit dialog (chosen)</strong></td>
 <td>2.25–3.25 h</td>
 <td>0.25–0.5 h</td>
 <td><strong>2.5–3.75 h</strong></td>
 </tr>
-<tr>
-<td>B. Edit side panel</td>
-<td>2.5–3.5 h</td>
-<td>0.25–0.5 h</td>
-<td><strong>2.75–4 h</strong></td>
-</tr>
 </tbody>
 </table>
-<p>Both include the read method and <code>errorCode</code> (about 0.75–1 h, since PR 1 does the heavy lifting), the UI, and a risk:high FC Tester pass on a test WordPress site (good save, new category, remove, a bad credential, an unreachable site). Supporting WordPress-only posts adds about 0.5 h.</p>
+<p>This includes the read method and <code>errorCode</code> (about 0.75–1 h, since PR 1 does the heavy lifting), the UI, and a risk:high FC Tester pass on a test WordPress site: a good save, a new category, a remove, a bad credential, and an unreachable site. Supporting WordPress-only posts adds about 0.5 h.</p>
 <h2>Open questions for Alex (defaults proposed)</h2>
 <ol>
-<li><strong>Direction:</strong> A dialog (default) or B side panel?</li>
 <li><strong>Remove the last category?</strong> Default: <strong>not allowed</strong>; add another first.</li>
 <li><strong>WordPress-only posts</strong> (found by Load from WP, never pushed through FC): Default: <strong>editable</strong> (+0.5 h server). Otherwise their Edit opens a short "can't edit here" note.</li>
 <li><strong>Edit on posts with categories turned off for the site:</strong> Default: <strong>blocked</strong> with the reason, no override.</li>
 <li><strong>Row chips:</strong> Default: categories show on the row <strong>only after a save</strong> in this session (no calls to every site on page load).</li>
-</ol></body></html>
+</ol>
+<h2>Appendix: directions not chosen</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>What it was</th>
+<th>Agent time (for reference)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B. Edit side panel</td>
+<td>The same edit flow in a right-hand panel, so the advisor's row stays visible behind it. Full width on a phone. Mock: https://kartboy16.github.io/fc-mocks/wp-categories/v2/b-edit-panel.html</td>
+<td>2.75–4 h</td>
+</tr>
+</tbody>
+</table>
+<p>v1 (one post pushed to many advisors' sites) was dropped earlier: https://kartboy16.github.io/fc-mocks/wp-categories/</p></body></html>
