@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1250 approve build contract</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;text-align:left;font-size:14px}th{background:#f3f7fc}code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}</style></head><body><p><a href="index.html">← #1250 approve hub</a> · <a href="build-contract.md">.md</a> · <a href="../1250/">#1250 hub</a></p><h1>#1250 follow-up build contract: approve from the "✓ Sent" chip</h1>
+<p>Issue: https://github.com/kartboy16/content-library/issues/1250 · Mocks: https://kartboy16.github.io/fc-mocks/1250-approve/ · Parent mock: https://kartboy16.github.io/fc-mocks/1250/ (B, chosen)
+Recommended: <strong>A</strong>. Not yet picked by Alex. Risk: <strong>risk:high</strong> (compliance / email). Not agent-ready; that label is Alex's call.</p>
+<h2>Problem (one sentence)</h2>
+<p>Alex (Dec 12, 7:52 AM PT): "I still need the ability to approve just like the regular chip." A campaign whose compliance copy went out with a website post shows "✓ Sent", but there's no way to record the compliance officer's answer, so it never becomes "Confirmed".</p>
+<h2>What the regular chip really does (staging, read-only)</h2>
+<ul>
+<li>Files: <code>imports/ui/EmailCampaigns/sesComplianceHelpers.js</code> (<code>emailComplianceLabel</code>), <code>SESCampaignsList.jsx</code>, <code>ComplianceReviewDialog.jsx</code>, <code>imports/utils/complianceSentLabel.js</code>, <code>server/ses-methods.js</code> (<code>ses.confirmCampaignCompliance</code>), <code>server/mailchimp/campaigns-methods.js</code>.</li>
+<li><strong>No Approve or Decline on the chip.</strong> States: "—", Pending confirmation (orange, filled), Scheduled (blue, caption), Copy failed (red), Confirmed (green, filled), Stopped (grey, advisor declined), plus #1250's "✓ Sent" (green, outlined, caption) and "Declined by compliance" (red).</li>
+<li><strong>Approve</strong> happens on Send or Schedule: the "Confirm compliance approval" dialog (xs): "This campaign must be approved by your compliance officer before sending. Confirm that you have received approval, then type APPROVED below to continue." Field "Type APPROVED to confirm"; Confirm is disabled until it matches (case-insensitive); error shows under the field. It calls <code>ses.confirmCampaignCompliance(advisorId, campaignId)</code>: owner or admin; throws unless <code>sendToCompliance</code> and <code>complianceStatus === 'pending'</code>; sets <code>complianceStatus: 'approved'</code>, <code>complianceConfirmedAt</code>, <code>complianceConfirmedBy</code>, <code>complianceApprovedAt</code>; the chip becomes Confirmed. Mailchimp has an equivalent (idempotent if already approved).</li>
+<li>Clicking "Pending confirmation" after the copy went out only opens the read-only "Compliance review email" dialog (Close only).</li>
+<li><strong>Decline for compliance does not exist.</strong> "Declined by compliance" is a label for <code>complianceStatus === 'rejected'</code> or <code>declinedByComplianceAt</code>, and nothing in the app sets either. (The advisor's own Approve/Decline on the approval email is a different feature.)</li>
+<li><strong>Why the existing method can't be reused as is for ✓ Sent:</strong> a campaign that got its copy with a website post keeps <code>sendToCompliance</code> false and <code>complianceStatus</code> not pending (#1250 rule), so the method throws. And once <code>complianceStatus</code> is <code>'approved'</code>, <code>complianceSentWithPostApplies</code> is false and the label falls through to "—".</li>
+</ul>
+<h2>Options</h2>
+<ul>
+<li><strong>A (recommended): Approve in the Sent details dialog.</strong> Footer button "Approve" (owner or admin, only while the chip is ✓ Sent). Opens the existing "Confirm compliance approval" dialog, wording unchanged. On Confirm: chip ✓ Sent → Confirmed (tooltip "Confirmed {date}"); the dialog's new "Compliance decision" block shows who recorded it and when. Both entry points (card chip, list chip) open the same dialog.</li>
+<li><strong>B: A + Decline.</strong> A second footer button. New short dialog "Decline compliance" with an optional reason (PLACEHOLDER wording). Chip → "Declined by compliance"; the decision block shows who, when, and the reason.</li>
+<li><strong>C: email links.</strong> The compliance email to the officer gets one-time Approve and Decline links (PLACEHOLDER wording). The link opens a white-label page ("Compliance review", post name, Jane Advisor, Your Firm Name) with Approve / Decline; a second click confirms (POST); Decline has an optional reason. The chip updates by itself. The advisor's own copy (to the advisor) has <strong>no links</strong>. The details dialog shows "Waiting for a compliance decision", the link expiry, and Resend the links / See the email.</li>
+</ul>
+<h2>Screens and states (each option)</h2>
+<p>Before (✓ Sent, with caption) · After approve (Confirmed) · After decline (B, C: Declined by compliance) · Confirm dialog (A, B) · saving · error ("Failed to confirm" under the field) · already handled by someone else (shows the saved decision) · other user (no buttons, hint "Only the advisor who owns this, and admins, can record a decision.") · phone 390 (dialogs go full-width). C adds: email, landing page (open / used / expired / confirm step), "Awaiting compliance reply" caption on the chip.</p>
+<h2>Copy</h2>
+<p>Existing wording reused for A and the Approve step in B. Everything new is a <strong>PLACEHOLDER</strong> for Alex: the Decline dialog, the email block ("Once you have reviewed the attachment, please let us know your decision", "This link works once and expires {date}. Please don't forward this email."), and the landing page. No compliance or legal copy was invented.</p>
+<h2>Server needs</h2>
+<ol>
+<li><strong>Approve (A, B):</strong> new method <code>compliance.confirmSentWithPost({ campaignId, provider })</code> (or extend <code>ses.confirmCampaignCompliance</code>): owner or admin; allowed when the campaign is ✓ Sent (<code>complianceSentWithWebsitePost</code> with a copy sent and not pending/approved/rejected); idempotent; sets the same approved fields plus <code>complianceConfirmedVia: 'sent-details'</code>. SES and Mailchimp.</li>
+<li><strong>Labels:</strong> <code>emailComplianceLabel</code> (and the Mailchimp helper): add an approved-with-post branch before the "—" fallback so it reads Confirmed.</li>
+<li><strong>Read:</strong> the details method returns the decision (status, when, who, reason, via).</li>
+<li><strong>Decline (B, C):</strong> method that sets <code>complianceStatus: 'rejected'</code>, <code>declinedByComplianceAt</code>, <code>complianceDeclineReason</code>, actor; the label already exists. Check that nothing else treats 'rejected' as a send gate.</li>
+<li><strong>C only:</strong> token collection (hashed, <code>expiresAt</code>, <code>usedAt</code>, <code>revokedAt</code>, campaignId, recipient; follow the existing one-time-link token pattern), public GET page and POST decision routes, an email variant with links for compliance only and a links-free variant for the advisor copy (<code>server/website-compliance-pdf.js</code>), resend that revokes older links, expiry handling.</li>
+</ol>
+<h2>In scope / out of scope</h2>
+<p>In: the chosen option, both entry points, SES and Mailchimp, tests, FC Tester pass on staging. Out: changing the existing send/schedule gate, the advisor's approval-email Approve/Decline, Red Oak (external mode), campaigns that have their own review flow (they keep Pending/Confirmed), website posts with no linked campaign (no Approve, default), notifications to the advisor.</p>
+<h2>Desktop vs mobile</h2>
+<p>Desktop: dialog 620 px, confirm dialog xs. Phone (390): dialogs full-width, buttons stack; the email and page in C are single-column.</p>
+<h2>C risks</h2>
+<p>Forwarded email: anyone with the link can decide (single use, expiry default 7 days, "don't forward" line, decision records the address the link was sent to, resend revokes old links). Mail scanners: GET only shows the page, the decision is a POST on a second click. Token handling: random, hashed at rest, never logged. Race with the advisor: first decision wins, the other sees "already recorded". White-label: sender, link host and page carry no FC name or domain; the link host is an open question.</p>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Build (UI + server)</th>
+<th>FC Tester + fix loop</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A</strong></td>
+<td>1.75–2.5 h</td>
+<td>0.75–1 h</td>
+<td><strong>2.5–3.5 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>2.25–3.25 h</td>
+<td>1–1.5 h</td>
+<td>3.25–4.75 h</td>
+</tr>
+<tr>
+<td>C</td>
+<td>3.5–4.5 h</td>
+<td>1.5–2 h</td>
+<td>5–6.5 h</td>
+</tr>
+</tbody>
+</table>
+<p>Excludes the three #1250 PRs already planned.</p>
+<h2>Email option check</h2>
+<p>An email option makes sense <strong>alongside</strong> A, not instead of it: officers already answer by email, so C fits as a follow-on, but it adds tokens and public pages, so ship A first.</p>
+<h2>Open questions (defaults in brackets, not yet confirmed by Alex)</h2>
+<ol>
+<li>Pick A, B or C. [A]</li>
+<li>Is Decline wanted? The regular chip has none. [No; add as B later if asked.]</li>
+<li>Reuse the existing dialog wording even though "before sending" no longer fits? [Yes; new wording is a PLACEHOLDER until Alex supplies it.]</li>
+<li>For C: which host serves the links, and how long do they last? [The advisor's own domain; 7 days.]</li>
+<li>Website post with no linked campaign: show Approve? [No.]</li>
+<li>Notify the advisor by email when the officer answers (C)? [No.]</li>
+</ol></body></html>

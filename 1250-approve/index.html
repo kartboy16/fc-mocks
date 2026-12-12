@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1250 follow-up: approve from the Sent chip</title>
+<style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}
+a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.risk{background:#fdecea;border:1px solid #f5b7b1;border-radius:8px;padding:8px 12px;margin:12px 0}
+.mail{background:#e8f0fe;border:1px solid #b6c9f5;border-radius:8px;padding:8px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+.opt{display:flex;gap:16px;margin:16px 0;padding:12px;border:1px solid #dbe5f1;border-radius:10px;flex-wrap:wrap}.opt.rec{border-color:#a5d6a7;background:#fbfefb}
+.opt img{width:340px;max-width:100%;border:1px solid #dbe5f1;border-radius:6px;align-self:flex-start}.opt .tx{flex:1;min-width:260px}
+.opt h3{margin:0 0 4px;font-size:17px}.links{font-size:13.5px;line-height:1.9}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:0 8px;border:1px solid}
+code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}
+.mc{display:inline-block;border-radius:12px;padding:1px 10px;font-size:13px;color:#fff}.ok{background:#2e7d32}.er{background:#d32f2f}.oo{background:none;border:1px solid #2e7d32;color:#2e7d32}
+</style></head><body>
+<p><a href="../">All mocks</a> · <a href="../1250/">#1250 hub (B, Send details dialog, chosen)</a> · <a href="https://github.com/kartboy16/content-library/issues/1250">#1250</a></p>
+<h1>#1250 follow-up: approve from the ✓ Sent chip</h1>
+<p><b>The ask (Alex, Dec 12, 7:52 AM PT):</b> "For that compliance in email campaigns, I still need the ability to approve just like the regular chip." When a campaign's compliance copy went out with a website post, the column now shows <span class="mc oo">✓ Sent</span>, but there's no way to record the officer's answer, so it never becomes <span class="mc ok">Confirmed</span>.</p>
+<p class="r"><b>Recommendation: A.</b> It does what the regular flow does: the same "Confirm compliance approval" dialog (type APPROVED), now started from the Sent details dialog, and the chip goes ✓ Sent → Confirmed. It reuses an existing dialog and pattern, covers both entry points (card chip and list chip open the same dialog), and doesn't invent a Decline that the app has never had. Add Decline (B) only if Alex wants it, about 0.75–1.25 h more.</p>
+<div class="mail"><b>Email option:</b> it makes sense <b>alongside</b> A, not instead of it. Compliance officers already answer by email, and advisors work by email, so one-time Approve / Decline links (C) fit. But C needs one-time tokens, public pages and expiry, so it's a bigger, riskier build. I'd ship A first and treat C as a follow-on if Alex wants officers to answer without the advisor.</div>
+<div class="note"><b>What the regular chip does today (read from staging):</b> it has <b>no Approve or Decline on the chip</b>. When the advisor presses Send or Schedule on a campaign that asked for compliance, a "Confirm compliance approval" dialog opens (type <b>APPROVED</b>), calls <code>ses.confirmCampaignCompliance</code> (owner or admin), and the chip becomes Confirmed. Clicking "Pending confirmation" after the copy went out only opens a read-only review dialog. There is <b>no Decline for compliance anywhere</b>: "Declined by compliance" exists as a label (added with #1250) but nothing sets it yet. Details are at the bottom of this page.</div>
+<div class="note"><b>How to use the mocks.</b> Each page has a dark bar. <b>Chip</b> switches Before (✓ Sent) and After states. <b>Viewing as</b> shows owner, admin, or another user (no buttons). <b>Result</b> shows works, error and already handled. Click the ✓ Sent chip, then Approve. In C use <b>Step</b> to walk email → page → Email Campaigns. <b>Show today</b> shows staging as it is. Purple outlines mark new UI, and <b>PLACEHOLDER</b> marks wording that isn't approved copy. Fixtures are generic (Jane Advisor, John Sample, Your Firm Name, example.com).</div>
+
+<div class="opt rec"><a href="a-approve.html?stage=sent&det=1"><img src="thumbs/a.png" alt="Option A: Approve button in the Sent details dialog"></a><div class="tx">
+<h3><a href="a-approve.html">A. Approve in the Sent details dialog</a> <span class="pill" style="color:#2e7d32;border-color:#a5d6a7;background:#e8f5e9">Recommended</span></h3>
+<p>One new <b>Approve</b> button in the footer of the ✓ Sent details dialog. It opens the existing "Confirm compliance approval" dialog (same title, text, "Type APPROVED to confirm" field, Cancel / Confirm). On Confirm the chip goes <span class="mc oo">✓ Sent</span> → <span class="mc ok">Confirmed</span>, and the dialog shows who confirmed and when. Owner or admin only; others see a hint.</p>
+<div class="links"><a href="a-approve.html?stage=sent">before</a> · <a href="a-approve.html?stage=sent&det=1">details</a> · <a href="a-approve.html?stage=sent&det=1&conf=A&typed=APPROVED">confirm</a> · <a href="a-approve.html?stage=approved">after</a> · <a href="a-approve.html?stage=approved&det=1">after, details</a> · <a href="a-approve.html?det=1&conf=A&typed=APPROVED&sim=error">error</a> · <a href="a-approve.html?det=1&role=none">other user</a> · <a href="a-approve.html?today=1">today</a> · <a href="a-approve.html?det=1&conf=A&typed=APPROVED&phone=1">390 phone</a></div>
+<p class="sub">Estimate: <b>2.5–3.5 h</b></p></div></div>
+
+<div class="opt"><a href="b-approve-decline.html?stage=sent&det=1"><img src="thumbs/b.png" alt="Option B: Approve and Decline in the Sent details dialog"></a><div class="tx">
+<h3><a href="b-approve-decline.html">B. Approve + Decline in the Sent details dialog</a></h3>
+<p>A, plus a <b>Decline</b> button. It opens a short new dialog with an optional reason, and the chip goes <span class="mc oo">✓ Sent</span> → <span class="mc er">Declined by compliance</span> (the label already exists in staging). <b>Decline is new:</b> there's no existing pattern for it, and the wording is a PLACEHOLDER.</p>
+<div class="links"><a href="b-approve-decline.html?stage=sent&det=1">details</a> · <a href="b-approve-decline.html?stage=sent&det=1&conf=D">decline dialog</a> · <a href="b-approve-decline.html?stage=declined">after decline</a> · <a href="b-approve-decline.html?stage=declined&det=1">after, details</a> · <a href="b-approve-decline.html?stage=approved">after approve</a> · <a href="b-approve-decline.html?det=1&conf=D&phone=1">390 phone</a></div>
+<p class="sub">Estimate: <b>3.25–4.75 h</b></p></div></div>
+
+<div class="opt"><a href="c-email.html?view=email"><img src="thumbs/c.png" alt="Option C: Approve and Decline links in the compliance email"></a><div class="tx">
+<h3><a href="c-email.html">C. Approve / Decline links in the compliance email</a></h3>
+<p>The compliance email to the officer gets one-time <b>Approve</b> and <b>Decline</b> links. They open a confirmation page (white-label: no FC name or domain), where the officer confirms on a second click. The chip in Email Campaigns updates by itself, and the details dialog shows the decision and who made it. <b>Jane Advisor's own copy has no links.</b> The advisor can resend the links or see the email. Link states: open, used, expired. Wording is a <b>PLACEHOLDER</b>.</p>
+<div class="links"><a href="c-email.html?view=email">1 email</a> · <a href="c-email.html?view=landing">2 page</a> · <a href="c-email.html?view=landing&link=expired">expired</a> · <a href="c-email.html?view=landing&link=used">used</a> · <a href="c-email.html?stage=sent">3 before</a> · <a href="c-email.html?stage=approved">after approve</a> · <a href="c-email.html?stage=declined">after decline</a> · <a href="c-email.html?det=1">details</a> · <a href="c-email.html?view=email&phone=1">390 phone</a></div>
+<p class="sub">Estimate: <b>5–6.5 h</b></p></div></div>
+
+<h2>Risks of C (link tokens, expiry, forwarded emails)</h2>
+<table><tr><th>Risk</th><th>Plan</th></tr>
+<tr><td>Anyone holding the link can decide (forwarded email)</td><td>Single use, expires (default 7 days), email says not to forward (PLACEHOLDER). The decision shows the recipient address the link was sent to. Resend revokes older links.</td></tr>
+<tr><td>Mail scanners open links</td><td>Opening only shows the page; the decision is a second click (POST).</td></tr>
+<tr><td>Token leaks (logs, referrers)</td><td>Random, hashed in the database, never logged, no third-party resources on the page.</td></tr>
+<tr><td>Advisor and officer both act</td><td>First decision wins; the other sees "already recorded".</td></tr>
+<tr><td>White-label</td><td>Sender, link host and page carry no FC name or domain. The link host needs a decision (open question 4).</td></tr>
+<tr><td>Compliance wording</td><td>All email and page wording is a PLACEHOLDER for Alex.</td></tr></table>
+
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table><tr><th>Option</th><th>Build (UI + server)</th><th>FC Tester + fix loop</th><th>Total</th></tr>
+<tr><td><b>A</b></td><td>1.75–2.5 h</td><td>0.75–1 h</td><td><b>2.5–3.5 h</b></td></tr>
+<tr><td>B</td><td>2.25–3.25 h</td><td>1–1.5 h</td><td>3.25–4.75 h</td></tr>
+<tr><td>C</td><td>3.5–4.5 h</td><td>1.5–2 h</td><td>5–6.5 h</td></tr></table>
+<p class="sub">All risk:high (compliance / email). Staging PRs first; not agent-ready, that label is Alex's call. Doesn't include the three #1250 PRs already planned.</p>
+
+<h2>What the regular chip does (read-only, staging)</h2>
+<table><tr><th>State</th><th>Chip</th><th>Click</th></tr>
+<tr><td>Not required</td><td>"—"</td><td>nothing</td></tr>
+<tr><td>Pending confirmation</td><td>orange, filled</td><td>before the copy goes out: schedule / send now; after: read-only "Compliance review email" dialog (Close only)</td></tr>
+<tr><td>Scheduled</td><td>blue, filled, date caption</td><td>change send time</td></tr>
+<tr><td>Copy failed</td><td>red, filled</td><td>schedule again</td></tr>
+<tr><td>Confirmed</td><td>green, filled</td><td>read-only review dialog</td></tr>
+<tr><td>✓ Sent (new in #1250)</td><td>green, outlined, date caption</td><td>Sent details dialog (owner or admin)</td></tr>
+<tr><td>Declined by compliance (new in #1250)</td><td>red, filled</td><td>Sent details dialog; <b>nothing sets this state yet</b></td></tr>
+<tr><td>Stopped</td><td>grey</td><td>advisor declined the approval email</td></tr></table>
+<p class="sub">Where Approve happens today: on Send or Schedule, the "Confirm compliance approval" dialog ("This campaign must be approved by your compliance officer before sending. Confirm that you have received approval, then type APPROVED below to continue.") calls <code>ses.confirmCampaignCompliance</code>. It's owner or admin only, and it throws unless the campaign has <code>sendToCompliance</code> and <code>complianceStatus: 'pending'</code>. Mailchimp has the same idea in <code>mailchimp.confirm…</code> (<code>server/mailchimp/campaigns-methods.js</code>). Why it doesn't work for ✓ Sent campaigns: a campaign that got its copy with a website post keeps <code>sendToCompliance</code> false and no pending status, so the existing method rejects it, and today's label logic would show "—" once its status becomes approved. The contract covers both.</p>
+
+<h2>Open questions (defaults in brackets, not yet confirmed by Alex)</h2>
+<ol>
+<li>Pick A, B or C. [A]</li>
+<li>Is Decline wanted at all? The regular chip has none. [No; add it later as B if asked.]</li>
+<li>Reuse the existing dialog wording as is, even though "before sending" no longer fits here? [Yes, reuse; Alex can supply new wording, a PLACEHOLDER until then.]</li>
+<li>For C: which host serves the links so there's no FC branding, and how long should they last? [The advisor's own domain; 7 days.]</li>
+<li>Where there's a website post but no linked campaign, show Approve? [No, only when a linked campaign exists.]</li>
+<li>Should the officer's answer (A/B: recorded by the advisor) ever notify the advisor by email? [No.]</li>
+</ol>
+<p><a href="build-contract.html"><b>Build contract</b></a> (<a href="build-contract.md">.md</a>)</p>
+</body></html>
