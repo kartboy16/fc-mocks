@@ -2,7 +2,7 @@
 
 Issue: https://github.com/kartboy16/content-library/issues/1250
 Mocks: https://kartboy16.github.io/fc-mocks/1250/
-Recommended direction: **B. Send details dialog** (pending Alex's pick). Risk: **risk:high** (compliance / email). Not agent-ready; that label is Alex's call.
+**✓ Chosen: B — Send details dialog** (Alex, Dec 11, 2026). B is the spec. A and C were not chosen (see the appendix). Only the direction is confirmed; the open-question defaults are not yet confirmed by Alex. Risk: **risk:high** (compliance / email). Not agent-ready; that label is Alex's call.
 
 ## Problem (one sentence)
 When a post goes out through "Send to multiple advisors" to an advisor with the Email-content category, the compliance email (website-post PDF + campaign PDF) goes out and the card says "Compliance · sent", but the Email Campaigns Compliance column shows "—" or "Pending confirmation", and nowhere can Alex see who got it or what the email said.
@@ -18,9 +18,7 @@ When a post goes out through "Send to multiple advisors" to an advisor with the 
 - **Content library card**: chip unchanged ("Compliance · sent"); click opens the new view instead of today's status dialog.
 - **Send details (shared component, both entry points open the same view)**: title "Compliance email sent" + post name + advisor. Rows: Sent, To (+ officer name), Copy to, Advisor, Sent with. "What went out": Website post PDF ✓/–, Email campaign compliance copy ✓ (attached / own review email) or – (no linked campaign). "Emails sent": one row per email (compliance email, advisor copy, campaign review copy) with delivery status and **View email**. Footer: Resend (existing confirm, unchanged), Open campaign / Open post (cross-link), Close.
 - **View email**: tag "Copy of the sent email" or "Rebuilt preview"; Subject, From, To, Date; body; attachment chips (PDF name + size, click downloads).
-  - A: popover under the chip (bottom sheet on phone); View email opens a second dialog.
-  - **B (recommended)**: centred dialog (sm); View email widens it to a two-pane (details left, email right) on desktop; on phone it's full-screen and the email replaces the details with "← Send details".
-  - C: right drawer with a timeline (sent to advisors → compliance email → advisor copy → campaign marked Sent → delivered/opened) and each email as an expandable inline preview.
+  - **B (chosen, the spec)**: centred dialog (sm); View email widens it to a two-pane (details left, email right) on desktop; on phone it's full-screen and the email replaces the details with "← Send details".
 
 ## States
 Both emails (post PDF + campaign PDF + advisor copy) · Website post only · Campaign only (SES review copy, list entry) · Advisor copy failed (warning + Resend copy; chip stays Sent) · Older send (rebuilt preview banner, PDFs regenerated on download) · Loading (spinner + skeleton) · Error ("Couldn't load the send details…" + Try again). Not-sent campaigns keep their existing chips and are not clickable.
@@ -39,19 +37,21 @@ Use "news page", never "Insights"/"blog". The email body shown is the app's exis
 In: the Sent chip, the shared details view at both entry points, View email, snapshot from now on, read methods, tests, FC Tester pass. Out: changing who gets compliance emails, the confirmation flow, Distribute linking (Software developer's question d), other post types unless they share the fix, storing old emails retroactively.
 
 ## Desktop vs mobile
-Desktop: list chip in the table; B dialog 620 px, 1040 px two-pane with the email. Phone (390): table scrolls sideways as today; B goes full-screen and View email swaps in place; A becomes a bottom sheet; C a full-width drawer.
+Desktop: list chip in the table; B dialog 620 px, 1040 px two-pane with the email. Phone (390): table scrolls sideways as today; B goes full-screen and View email swaps in place.
 
 ## Estimate (real agent time: cloud build + FC Tester + fix loop; excludes Software developer's SES stamp PR)
 | Option | UI | Server (read methods + snapshot + label) | Total |
 |---|---|---|---|
-| A | 1.25–2 h | 1.75–2.5 h | **3–4.5 h** |
-| **B** | 1.75–2.5 h | 1.75–2.5 h | **3.5–5 h** |
-| C | 2.75–4 h | 1.75–2.5 h | **4.5–6.5 h** |
+| **B (chosen)** | 1.75–2.5 h | 1.75–2.5 h | **3.5–5 h** |
 
-## Open questions (defaults in brackets)
-1. Pick A, B or C. [B]
+## Open questions (defaults in brackets: default, not yet confirmed by Alex)
+1. Direction: **B, confirmed by Alex** (Dec 11, 2026).
 2. When the compliance email went with the website post, show "Sent" even if the advisor's compliance mode normally waits for confirmation? [Yes for website-post sends; campaigns with their own review flow keep Pending confirmation / Confirmed.]
 3. Store the PDFs themselves for an exact record, or regenerate on download? [Store subject/body/attachment names now; regenerate PDFs on download; storing PDFs adds about 0.5–1 h plus storage.]
 4. Who can open the details and View email? [Owner advisor and admins, same as today's status dialog.]
 5. Keep Resend and the editable recipients box from today's dialog? [Keep Resend with its existing confirm; drop the always-on recipients box from the view, edit only inside Resend.]
 6. Show the advisor's own copy as a row? [Yes.]
+
+## Appendix: directions not chosen
+- **A. Popover on the chip (not chosen):** popover under the chip (bottom sheet on phone); View email opens a second dialog. Estimate 3–4.5 h.
+- **C. Side drawer with timeline (not chosen):** right drawer with a timeline (sent to advisors → compliance email → advisor copy → campaign marked Sent → delivered/opened) and each email as an expandable inline preview. Estimate 4.5–6.5 h.

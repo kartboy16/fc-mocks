@@ -17,25 +17,26 @@ code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px;overflo
 </style></head><body>
 <p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1250">#1250</a></p>
 <h1>#1250: "Sent" in the Compliance column, and what was sent</h1>
+<div style="background:#e8f5e9;border:2px solid #2e7d32;border-radius:10px;padding:10px 14px;margin:12px 0;color:#1b5e20;font-weight:600">✓ Chosen: B — Send details dialog <span style="font-weight:400">(Alex, Dec 11, 2026). Only the direction is confirmed. The open-question defaults are not yet confirmed by Alex.</span></div>
 <p><b>The problem in one sentence:</b> when a post goes out with "Send to multiple advisors" to an advisor who needs compliance, the compliance email (website-post PDF plus campaign PDF) goes out and the card says "Compliance · sent", but the Email Campaigns Compliance column shows "—" or "Pending confirmation", and there's no way to see who got it or what the email said.</p>
-<p class="r"><b>Recommendation: B.</b> The card chip already opens a centred dialog today, so B grows that one dialog into a shared "Compliance email sent" view that both chips open. It keeps Resend and has room to show the email next to the details on desktop. On a phone it goes full-screen. A gets cramped with two emails and still needs a second dialog for the email. C shows the most, but it's a new pattern and takes about 1–1.5 h more.</p>
+<p class="r"><b>Chosen: B</b> (was the recommendation). The card chip already opens a centred dialog today, so B grows that one dialog into a shared "Compliance email sent" view that both chips open. It keeps Resend and has room to show the email next to the details on desktop. On a phone it goes full-screen. A gets cramped with two emails and still needs a second dialog for the email. C shows the most, but it's a new pattern and takes about 1–1.5 h more.</p>
 <p class="risk"><b>risk:high:</b> compliance and email. It builds on Software developer's server fix (marking linked SES campaigns as sent), ships as a PR to <code>staging</code> with a full FC Tester compliance pass, then reaches <code>main</code> with the next release. Not agent-ready; that label is Alex's call.</p>
 <div class="note"><b>How to use the mocks.</b> Each page has a dark bar at the top. <b>State</b> switches between Both emails, Website post only, Campaign only, Copy failed, Older send (rebuilt), Loading and Error. <b>Entry</b> switches between the content library card chip and the Email Campaigns list chip, and both open the same view. Click <b>View email</b> to see the email with its PDFs. <b>390 phone</b> shows it in a phone frame, <b>Show today</b> shows staging as it is now, and <b>Mark new</b> outlines new UI in purple. Fixtures are generic (Jane Advisor, John Sample, Your Firm Name, example.com). The email body is the app's existing template, and no compliance copy was written.</div>
 
 <div class="opt"><a href="a-popover.html?st=both&entry=card"><img src="thumbs/a.png" alt="Option A: popover under the chip"></a><div class="tx">
-<h3><a href="a-popover.html">A. Popover on the chip</a></h3>
+<h3><a href="a-popover.html">A. Popover on the chip</a> <span class="pill" style="color:#757575;border-color:#bdbdbd;background:#f5f5f5">Not chosen</span></h3>
 <p>A small card opens under the chip with when it was sent, who got it, what went out and the emails. On a phone it opens as a bottom sheet. View email opens a second dialog. It's the lightest option, but it gets tight with two emails and errors.</p>
 <div class="links"><a href="a-popover.html?st=both&entry=card">card · both</a> · <a href="a-popover.html?st=both&entry=list">list · both</a> · <a href="a-popover.html?st=both&entry=card&email=cmp">view email</a> · <a href="a-popover.html?st=post&entry=list">post only</a> · <a href="a-popover.html?st=campaign&entry=list">campaign only</a> · <a href="a-popover.html?st=partial&entry=list">copy failed</a> · <a href="a-popover.html?st=rebuilt&entry=card&email=cmp">rebuilt</a> · <a href="a-popover.html?st=loading&entry=list">loading</a> · <a href="a-popover.html?st=error&entry=list">error</a> · <a href="a-popover.html?st=both&entry=list&phone=1">390 phone</a></div>
 <p class="sub">Estimate: <b>3–4.5 h</b></p></div></div>
 
 <div class="opt rec"><a href="b-dialog.html?st=both&entry=card&email=cmp"><img src="thumbs/b.png" alt="Option B: send details dialog with the email pane"></a><div class="tx">
-<h3><a href="b-dialog.html">B. Send details dialog</a> <span class="pill" style="color:#2e7d32;border-color:#a5d6a7;background:#e8f5e9">Recommended</span></h3>
+<h3><a href="b-dialog.html">B. Send details dialog</a> <span class="pill" style="color:#2e7d32;border-color:#a5d6a7;background:#e8f5e9">✓ Chosen</span></h3>
 <p>Today's card dialog becomes one shared "Compliance email sent" dialog. It shows Sent, To (with the officer), Copy to, Advisor and Sent with, then what went out (website post PDF, campaign compliance copy) and each email with View email. On desktop, View email widens the dialog to two panes. On a phone it's full-screen, and the email replaces the details with a "← Send details" link. Resend and Open campaign / Open post stay in the footer.</p>
 <div class="links"><a href="b-dialog.html?st=both&entry=card">card · both</a> · <a href="b-dialog.html?st=both&entry=list">list · both</a> · <a href="b-dialog.html?st=both&entry=card&email=cmp">view email</a> · <a href="b-dialog.html?st=post&entry=list">post only</a> · <a href="b-dialog.html?st=campaign&entry=list">campaign only</a> · <a href="b-dialog.html?st=partial&entry=list">copy failed</a> · <a href="b-dialog.html?st=rebuilt&entry=card&email=cmp">rebuilt</a> · <a href="b-dialog.html?st=loading&entry=list">loading</a> · <a href="b-dialog.html?st=error&entry=list">error</a> · <a href="b-dialog.html?st=both&entry=card&email=cmp&phone=1">390 phone</a></div>
 <p class="sub">Estimate: <b>3.5–5 h</b></p></div></div>
 
 <div class="opt"><a href="c-drawer.html?st=both&entry=list"><img src="thumbs/c.png" alt="Option C: right drawer with timeline and inline email"></a><div class="tx">
-<h3><a href="c-drawer.html">C. Side drawer with timeline</a></h3>
+<h3><a href="c-drawer.html">C. Side drawer with timeline</a> <span class="pill" style="color:#757575;border-color:#bdbdbd;background:#f5f5f5">Not chosen</span></h3>
 <p>A right-side drawer with a timeline: sent to advisors, compliance email sent, advisor copy sent, campaign marked Sent, then delivered and opened. Each email expands into an inline preview with its PDFs. It shows the most at a glance, but it's a new pattern in this area and the biggest build.</p>
 <div class="links"><a href="c-drawer.html?st=both&entry=card">card · both</a> · <a href="c-drawer.html?st=both&entry=list">list · both</a> · <a href="c-drawer.html?st=post&entry=list">post only</a> · <a href="c-drawer.html?st=campaign&entry=list">campaign only</a> · <a href="c-drawer.html?st=partial&entry=list">copy failed</a> · <a href="c-drawer.html?st=rebuilt&entry=card&email=cmp">rebuilt</a> · <a href="c-drawer.html?st=loading&entry=list">loading</a> · <a href="c-drawer.html?st=error&entry=list">error</a> · <a href="c-drawer.html?st=both&entry=list&phone=1">390 phone</a></div>
 <p class="sub">Estimate: <b>4.5–6.5 h</b></p></div></div>
@@ -56,9 +57,9 @@ code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px;overflo
 <tr><td>C</td><td>2.75–4 h</td><td>1.75–2.5 h</td><td>4.5–6.5 h</td></tr></table>
 <p class="sub">Doesn't include Software developer's separate SES fix PR. Includes the risk:high FC Tester pass on SES and Mailchimp advisors, plus admin acting as the advisor.</p>
 
-<h2>Open questions (defaults in brackets)</h2>
+<h2>Open questions (defaults in brackets: default, not yet confirmed by Alex)</h2>
 <ol>
-<li>Pick A, B or C. [B]</li>
+<li><b>Direction: B, confirmed by Alex.</b></li>
 <li>When the compliance email went with the website post, show "Sent" even if the advisor's compliance mode normally waits for confirmation? [Yes for website-post sends. Campaigns with their own review flow keep Pending confirmation / Confirmed.]</li>
 <li>Store the PDFs themselves for an exact record, or rebuild them on download? [Save the subject, body and attachment names from now on, and rebuild PDFs on download. Storing the PDFs adds about 0.5–1 h, plus storage.]</li>
 <li>Who can open the details and View email? [The owner advisor and admins, same as today's dialog.]</li>
