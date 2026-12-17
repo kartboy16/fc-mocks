@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1277: review Bank of Canada rate changes instead of replacing them</title>
+<style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}
+a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.mail{background:#e8f0fe;border:1px solid #b6c9f5;border-radius:8px;padding:8px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+.opt{display:flex;gap:16px;margin:16px 0;padding:12px;border:1px solid #dbe5f1;border-radius:10px;flex-wrap:wrap}.opt.rec{border-color:#a5d6a7;background:#fbfefb}
+.opt .im{width:340px;max-width:100%;align-self:flex-start}.opt .im img{width:100%;border:1px solid #dbe5f1;border-radius:6px;display:block;margin-bottom:6px}.opt .tx{flex:1;min-width:260px}
+.opt h3{margin:0 0 4px;font-size:17px}.links{font-size:13.5px;line-height:1.9}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:0 8px;border:1px solid}
+code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}
+</style></head><body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1277">#1277</a> · <a href="build-contract.html">Build contract</a> · <a href="build-contract.md">.md</a></p>
+<h1>#1277: ask before changing Bank of Canada rate figures in AI posts</h1>
+<p><b>The ask (Alex, Dec 17):</b> when an AI-written social post cites an overnight or prime rate that differs from the Bank of Canada feed, don't quietly rewrite it. Show what the draft says against what the feed says (with its date), let the advisor <b>Accept</b> or <b>Reject</b>, and record the choice.</p>
+<p class="r"><b>Recommendation: A, the rate-check card under the draft.</b> It sits exactly where the advisor is already looking (the chat bubble, or the row in the review table), shows both figures and the feed date side by side, and turns Use this / Schedule this post on after one click either way. One component serves all seven AI writers, including rewrite and website share copy, and one banner covers a calendar with several flagged posts. B is more precise but the fiddliest build and touch target. C is the lightest on screen but interrupts last and hides the problem until the end.</p>
+<div class="mail"><b>Email option:</b> not instead, and not alongside. The check happens while the advisor is writing, with the draft in front of them, so an email would only slow the flow. Today nothing generates posts unattended on this path (the calendar generator runs in the browser while the advisor waits). If a server-side auto-poster is added later, an email or in-app digest of mismatches would make sense for that case.</div>
+<div class="note"><b>How to use the mocks.</b> Each page has a dark bar. <b>Flow</b> switches the single-post AI chat and the calendar generator's Review your schedule. <b>Mismatch / Flagged posts</b> change how many figures or posts are flagged. <b>Saving</b> shows the error case. <b>390 phone</b> shows mobile. <b>Show today</b> shows staging as it is now: the server already swapped the figures and nothing tells the advisor. Click Accept or Keep to see the recorded state; the page also shows the record the server would store. Dates and figures are examples (announcement-day lag: feed still at 2.50%, draft says 2.75%). New wording is proposed for Alex.</div>
+
+<div class="opt rec"><div class="im"><a href="a-inline-card.html"><img src="thumbs/a.png" alt="Option A single post"></a><a href="a-inline-card.html?view=sched"><img src="thumbs/a2.png" alt="Option A calendar"></a></div><div class="tx">
+<h3><a href="a-inline-card.html">A. Rate-check card in the draft</a> <span class="pill" style="color:#2e7d32;border-color:#a5d6a7;background:#e8f5e9">Recommended</span></h3>
+<p>Card under the draft: <b>In your draft</b> vs <b>Bank of Canada feed</b> with the effective date, then <b>Accept Bank of Canada figure(s)</b> or <b>Keep my figure(s)</b>. The text updates in place only after the choice is saved, and a green or grey "Recorded" line (with Change) replaces the card. Use this / Schedule this post wait for the choice. Calendar: one banner with Review one by one, Accept all (confirm) and Keep all, and the same card under each flagged post.</p>
+<div class="links"><a href="a-inline-card.html">single post</a> · <a href="a-inline-card.html?n=1">1 figure</a> · <a href="a-inline-card.html?done=acc">recorded: accepted</a> · <a href="a-inline-card.html?done=keep">recorded: kept</a> · <a href="a-inline-card.html?sim=err">error saving</a> · <a href="a-inline-card.html?view=sched">calendar, 3 flagged</a> · <a href="a-inline-card.html?view=sched&n=1">calendar, 1 flagged</a> · <a href="a-inline-card.html?view=sched&bulk=1">bulk confirm</a> · <a href="a-inline-card.html?view=sched&done=acc">calendar recorded</a> · <a href="a-inline-card.html?view=sched&phone=1">phone</a> · <a href="a-inline-card.html?today=1">show today</a></div>
+<p class="sub">Estimate: <b>3.75–5.5 h</b></p></div></div>
+
+<div class="opt"><div class="im"><a href="b-in-text-chips.html?pop=s1"><img src="thumbs/b.png" alt="Option B single post"></a><a href="b-in-text-chips.html?view=sched&pop=r2o"><img src="thumbs/b2.png" alt="Option B calendar"></a></div><div class="tx">
+<h3><a href="b-in-text-chips.html">B. Figures flagged inside the text</a></h3>
+<p>Each flagged figure is a chip in the draft ("2.75% ≠ 2.50%"). Click it for a small popover with Accept / Keep for that one figure; decided chips turn green (✓ 2.50%) or grey ("2.75% · kept"). The most control (a mixed answer in one post), at the cost of more clicks and the server returning figure positions. In the calendar a banner offers Review next, Accept all and Keep all.</p>
+<div class="links"><a href="b-in-text-chips.html?pop=s1">popover</a> · <a href="b-in-text-chips.html?done=acc">accepted</a> · <a href="b-in-text-chips.html?done=keep">kept</a> · <a href="b-in-text-chips.html?view=sched&pop=r2o">calendar</a> · <a href="b-in-text-chips.html?view=sched&phone=1">phone</a></div>
+<p class="sub">Estimate: <b>5.25–7.25 h</b></p></div></div>
+
+<div class="opt"><div class="im"><a href="c-checkpoint.html"><img src="thumbs/c.png" alt="Option C single post"></a><a href="c-checkpoint.html?view=sched"><img src="thumbs/c2.png" alt="Option C calendar"></a></div><div class="tx">
+<h3><a href="c-checkpoint.html">C. One check before the draft is used</a></h3>
+<p>The draft shows as the AI wrote it, with a small "Rate check needed" note. Pressing <b>Use this</b> opens one dialog listing each figure with two radios ("Use the Bank of Canada figure 2.50%" / "Keep my figure 2.75%"). For the calendar the dialog opens when generation ends and lists every flagged post; "Decide later" leaves a Rate check needed note on each row and Schedule stays off. Least clutter while drafting, but the problem shows up last.</p>
+<div class="links"><a href="c-checkpoint.html">single post</a> · <a href="c-checkpoint.html?view=sched">calendar</a> · <a href="c-checkpoint.html?view=sched&dlg=0">calendar, decide later</a> · <a href="c-checkpoint.html?view=sched&phone=1">phone</a></div>
+<p class="sub">Estimate: <b>3–4.5 h</b></p></div></div>
+
+<h2>What gets recorded (all options)</h2>
+<table><tr><th>Field</th><th>Value</th></tr>
+<tr><td>Who</td><td><code>userId</code>, and <code>actingAsAdvisorId</code> when in a support session</td></tr>
+<tr><td>Where</td><td><code>surface</code> (AI chat, infographic chat, calendar generator, rewrite, adapt, website share copy) and <code>relatedId</code> when one exists</td></tr>
+<tr><td>What</td><td>rate (overnight or prime), draft figure, Bank of Canada figure, its effective or as-of date</td></tr>
+<tr><td>Decision</td><td><code>accepted</code> or <code>rejected</code>, <code>decidedAt</code>; <code>pending</code> if the advisor closed without choosing; a later Change adds a new record</td></tr></table>
+
+<h2>What I found in staging (read-only)</h2>
+<ul>
+<li>Today <code>retrySocialPostIfBocRatesWrong</code> re-asks the model and returns the second draft with no signal. Seven writers use it; the UI reaches them from the chat drawer, Create post flow, ready-made posts, the calendar generator (one call per post, in the browser) and website share.</li>
+<li>Detection returns text strings, not figures, so the build must make it return structured figures (rate, cited value, feed value, date).</li>
+<li>The feed date is real for overnight (<code>effectiveSince</code>, Valet V39079). Prime is a separate weekly series (V80691311) with only an as-of date, so the card says "weekly figure, as of …" for prime.</li>
+</ul>
+
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table><tr><th>Option</th><th>Server</th><th>UI</th><th>FC Tester + fix loop</th><th>Total</th></tr>
+<tr><td><b>A</b></td><td>1.25–1.75 h</td><td>1.5–2.25 h</td><td>1–1.5 h</td><td><b>3.75–5.5 h</b></td></tr>
+<tr><td>B</td><td>1.5–2 h</td><td>2.5–3.5 h</td><td>1.25–1.75 h</td><td>5.25–7.25 h</td></tr>
+<tr><td>C</td><td>1.25–1.75 h</td><td>1–1.5 h</td><td>0.75–1.25 h</td><td>3–4.5 h</td></tr></table>
+<p class="sub">risk:high (shared AI writer, audit trail). Two PRs on staging (server, then UI); Alex merges to main. Not agent-ready; that label is Alex's call.</p>
+
+<h2>Open questions (defaults)</h2>
+<ol>
+<li>Block Use this / Schedule this post until the figures are decided? <b>Default: yes.</b></li>
+<li>Suggested text by swapping just the flagged figures, or by asking the model again? <b>Default: swap the figures</b> (exact, no extra AI call).</li>
+<li>Close without choosing? <b>Default: draft keeps its own figures, record stays pending.</b></li>
+<li>Bulk Accept all? <b>Default: yes, with a confirm dialog listing each change.</b></li>
+<li>Change after deciding? <b>Default: yes until the post is used or scheduled; adds a new record.</b></li>
+</ol>
+<p><a href="build-contract.html">Build contract</a> (screens, states, fields, scope).</p>
+</body></html>
