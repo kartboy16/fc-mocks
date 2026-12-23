@@ -189,14 +189,15 @@
     var row=t.closest('tr'); var b=row.querySelector('td:nth-child(2) b'); var when=b?b.textContent.trim():'';
     var btn=document.createElement('button'); btn.type='button'; btn.className='shotbtn thumb';
     var kind=kindOf(t);
-    btn.setAttribute('aria-label','View homepage screenshot for the '+(kind==='st'?'version published ':'backup from ')+when+' full size');
+    var shotT=(t.closest('td.thc')||{}).getAttribute?t.closest('td.thc').getAttribute('data-shot')||'':'';
+    btn.setAttribute('aria-label','View homepage screenshot for the '+(kind==='st'?'version published ':'backup from ')+when+', taken '+shotT+', full size');
     btn.title='View full size';
     t.parentNode.insertBefore(btn,t); btn.appendChild(t); t.removeAttribute('aria-hidden');
     var hint=document.createElement('span'); hint.className='fshint'; hint.setAttribute('aria-hidden','true'); hint.textContent='⤢'; btn.appendChild(hint);
     btn.addEventListener('click',function(e){
       e.preventDefault(); e.stopPropagation();
       var inner=t.querySelector('.thmb-in');
-      open(btn, inner?inner.innerHTML:'', when, '', kind);
+      open(btn, inner?inner.innerHTML:'', when, shotT, kind);
     });
   });
   /* pick-step preview */
