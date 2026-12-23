@@ -227,6 +227,9 @@ tr.wk td b{font-weight:600}
 .shotbtn.preview{display:block;width:100%;text-align:left}
 .shotbtn.off{cursor:default}
 .shotbtn .shotframe{pointer-events:auto}
+.shotbtn .thmb{line-height:normal}
+.shotbtn.preview .shotframe{width:100%;line-height:normal}
+.shotbtn.preview .shotmsg{line-height:1.4}
 .fshint{position:absolute;right:3px;bottom:3px;background:rgba(31,42,68,.82);color:#fff;border-radius:3px;font-size:11px;line-height:1;padding:3px 4px;pointer-events:none}
 .fshint.big{right:14px;bottom:10px;font-size:12.5px;padding:6px 9px;display:inline-flex;gap:5px;align-items:center}
 .fshint.big span{font-weight:500}
