@@ -2,9 +2,61 @@
 <p>Issue: <a href="https://github.com/kartboy16/content-library/issues/1313">#1313 Backup and restore tab for advisor websites, with homepage screenshots</a>.</p>
 <p>Status: <strong>Direction A chosen, and the backup and restore design was decided on Dec 7 2026.</strong> The homepage screenshots were added on Dec 23 2026 (#1313); their capture rules are marked <em>proposed</em> in the issue. <strong>Not agent-ready</strong> until Alex says so. Risk: <strong>high</strong> (it changes live advisor sites and uses the Cloudways account token), so Alex merges to main.</p>
 <p>Mocks: https://kartboy16.github.io/fc-mocks/cloudways-backup/ · <strong>A <code>a-selfserve.html</code> (chosen, Dec 7)</strong> · B <code>b-request.html</code> (not chosen, Dec 7) · C <code>c-admin.html</code> (not chosen, Dec 7). Build only from A. Scenes use <code>?s=&lt;scene&gt;</code>, and <code>&amp;phone=1</code> gives the 390 view. Requested by Alex on Nov 25 2026. It replaces the generic backup idea.</p>
+<h2>Corrections (Alex, Dec 23 2026, in #1313)</h2>
+<ol>
+<li><strong>Backups are kept for up to 4 weeks, not 2.</strong> That is how the Cloudways servers are set. This replaces the Dec 7 two-week value everywhere: list copy, counts, the done screen, deletion of screenshots. Screenshots are kept for the same 4 weeks and deleted when their backup ages out.</li>
+<li><strong>A third hosting case: a site on our servers that isn't WordPress.</strong> Its live site is an app on our Cloudways hosting, not WordPress, and not published by FC; GitHub Actions copies its files to the app over SSH. #1313 puts it in scope. See the section below.</li>
+</ol>
+<h2>Third hosting case: a site on our servers that isn't WordPress</h2>
+<p>The server's hosting check now has <strong>three results</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Detected (server-side)</th>
+<th>Method</th>
+<th>Steps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WordPress app on our Cloudways hosting</td>
+<td>Full Cloudways backup restore</td>
+<td>All steps, including the WordPress-only ones</td>
+</tr>
+<tr>
+<td>Static site published by FC</td>
+<td>Version rollback / publish snapshots per #601</td>
+<td>#601 owns this path</td>
+</tr>
+<tr>
+<td><strong>A site on our servers that isn't WordPress</strong> (a Cloudways app that isn't WordPress and isn't published by FC)</td>
+<td><strong>Cloudways restore for that app</strong> (<code>takeBackup</code> first, <code>POST /app/manage/restore</code> with <code>type=complete</code>, <code>rollback</code> for undo)</td>
+<td>Same guards (locked backup first, typed site address, 24-hour undo), <strong>without the WordPress-only steps</strong></td>
+</tr>
+</tbody>
+</table>
+<p><em>Proposed default for detection:</em> FC stores a hosting type on the site record (<code>wordpress</code>, <code>fc-static</code>, <code>cloudways-non-wp</code>), set by an admin when the site is connected, because Cloudways' app list alone doesn't tell FC whether FC publishes the site. If the type is missing, fall back to today's rule (Cloudways <code>appId</code> present, so treat as WordPress) and flag it for support.</p>
+<p><strong>WordPress-only steps, skipped for this case</strong> (from this contract):
+- Checking the WordPress connection to FC after the restore (#727 check in "After restore"). Replaced by a plain check that the site loads.
+- Re-sending the news posts FC published to WordPress after the restore point (<code>website_post_queue</code> re-send, A3). FC doesn't publish to this site.
+- The "What will change" warnings about WordPress users and passwords, and about form entries or comments saved in WordPress. Replaced by a general line about anything visitors left on the site, if it stores it.
+- The WordPress wording in the hosting strip and "What's in a backup?" (plugins, themes, WordPress users). This case says pages, images, files and data.
+- Staff-only restore types <code>web</code> / <code>database</code> stay staff-only for every case; nothing changes there.</p>
+<p>Kept for this case: locked "Back up your site first", typed site address, progress polling, failure alert to support, 24-hour undo, audit log, homepage screenshots.</p>
+<p><strong>Restore order.</strong> Alex's Dec 7 order for #601 applies: the last 10 publish snapshots first, then daily backups, <strong>but only if FC can use the snapshots that this site's GitHub deploy makes.</strong> Read-only check (Dec 23, GitHub API only; no server login, no Cloudways API call):
+- The site's live deploy workflow, before it uploads, archives the web root on the server as a <code>.tgz</code> in the deploy user's home folder and keeps the last 10. It then uploads with rsync without <code>--delete</code>.
+- Those archives are plain files made by the deploy script. They are <strong>not</strong> Cloudways application backups, so the Cloudways restore endpoint can't restore them. Using them would need server file access for FC plus an extract step, and FC has no such access recorded in the code searched (<code>content-library</code> has no reference to that backup folder).
+- So <strong>it isn't confirmed that FC can use them.</strong> <strong>Open question O3.</strong> <strong>Fallback, shown in the mock: daily Cloudways backups only.</strong></p>
+<p><strong>GitHub deploy warning.</strong> After a restore, the next GitHub deploy puts the repo's version of the files back. #1313 asks to warn staff and the advisor, or pause deploys until the repo matches. The mock shows a plain warning before the person confirms (step 2 and again on step 3), and a reminder on the done screen. Wording is <strong>proposed</strong>:</p>
+<blockquote>
+<p><strong>Before you restore: your next website update could undo it.</strong> Your website is updated by automatic deploys from GitHub, where the latest version of your site's files is kept. If you restore an older backup now, the next deploy from GitHub puts the GitHub version back, and the restore is undone. <strong>What to do:</strong> if you want the restored version to stay, ask whoever updates your website from GitHub to pause deploys, or to change the files in GitHub to match, before the next deploy. Questions? Contact support.</p>
+</blockquote>
+<p>Pausing deploys automatically isn't designed here (open question O4). Staff see the same warning.</p>
+<p><strong>Screenshots for this case (proposed default):</strong> nightly, like other sites on our Cloudways hosting, as close as practical to the scheduled backup, and right before Back up now and the locked pre-restore backup. Add one after a deploy <strong>only if</strong> FC can detect a deploy (for example a deploy notification from the workflow). Nothing shows FC gets one today, so the default is nightly only.</p>
+<p><strong>Mock scenes (A):</strong> <code>other-tab</code> (list, 28 daily backups over 4 weeks, grouped by week, thumbnails), <code>other-pick</code> (pick step with the homepage screenshot), <code>other-preview</code> (what will change + GitHub warning), <code>other-confirm</code> (confirm + warning repeated), <code>other-progress</code>, <code>other-done</code>. The mockbar buttons "Not WordPress: …" are the site-type selector. The hosting-type label appears only in those mock controls and in this contract, not in advisor copy.</p>
 <h2>New Dec 23 2026: homepage screenshots (#1313)</h2>
 <p>Alex, Dec 23: "I want a tab for Backup and Restore in FC that runs the backup restore on Cloudways API. But I also want FC to take a screenshot of the full homepage so a user can see what the site looked like on the day selected for restore."</p>
-<p>The Dec 7 decisions stand: direction A; one Restore button with the server picking the method (WordPress backup restore or static version rollback); "We host your site in Canada." is final copy; 2-week retention; files-only and database-only restores are staff-only; a failed restore alerts support; the Cloudways API v2 move comes first as its own task. Advisor copy talks only about the advisor's own site.</p>
+<p>The Dec 7 decisions stand: direction A; one Restore button with the server picking the method (WordPress backup restore or static version rollback); "We host your site in Canada." is final copy; 4-week retention; files-only and database-only restores are staff-only; a failed restore alerts support; the Cloudways API v2 move comes first as its own task. Advisor copy talks only about the advisor's own site.</p>
 <p>Changes in A:
 1. The advisor tab is named <strong>Backup and Restore</strong> (it was "Backups").
 2. The backup list shows a homepage thumbnail beside each backup that has one.
@@ -43,7 +95,7 @@
 </tr>
 <tr>
 <td><code>tab-early</code> / <code>pick-early</code></td>
-<td>First weeks after launch: "Homepage screenshots started on Nov 22, 2026, when this feature launched. Backups from before then don't have one. You can still restore them." Older rows show the dashed placeholder.</td>
+<td>First weeks after launch: "Homepage screenshots started on Nov 12, 2026, when this feature launched. Backups from before then don't have one. You can still restore them." Older rows show the dashed placeholder.</td>
 </tr>
 <tr>
 <td><code>static-tab</code></td>
@@ -73,6 +125,24 @@
 <li>Never call the screenshot a picture of the backup, and never say it shows the backup.</li>
 <li>No compliance or legal wording is added. If any is needed later (for example about storing images of advisor sites), it is a PLACEHOLDER for review.</li>
 </ul>
+<h3>Full-size view (Alex, Dec 23 2026, in #1313)</h3>
+<p>Alex: "For the homepage image capture, I should be able to click the image for a full size view."</p>
+<p><strong>Required (Alex):</strong> every homepage screenshot can be clicked to open a full-size view: each list thumbnail and the larger preview in the restore pick step, for all three site types (WordPress, static sites published by FC, and a site on our servers that isn't WordPress).</p>
+<p>The details below came from Chief of Staff as suggestions. They are built into A and are <strong>proposed defaults</strong>, not Alex's decisions:
+- <strong>What opens:</strong> an overlay showing the full-length capture at full size. The image area scrolls down through the whole homepage. The header shows the date and time in PT: "Backup {time} PT" (or "Version published {time} PT") and "Screenshot taken {time} PT". Opened from a list thumbnail, only the backup or publish time is shown, because the list row doesn't show the screenshot time separately. The existing note is repeated: "The screenshot has its own time. We take it close to each backup, but not at the same moment, so your homepage may have changed slightly in between. It shows your homepage only, not the rest of your site." (Static: the "right after each publish" note.)
+- <strong>Closing:</strong> the × button or Escape closes it and returns to the same place: the same selected backup or version, the same scroll position (page, dialog, pick list and preview frame), and keyboard focus back on the image that was clicked. Clicking the dark area outside the dialog also closes it (mock only; proposed).
+- <strong>Keyboard:</strong> each image is a real <code>&lt;button&gt;</code> with a visible focus outline. Enter or Space opens it. Focus moves to × on open, Tab and Shift+Tab stay inside the overlay, and Escape closes it.
+- <strong>Touch and phones (390):</strong> tapping opens it. On a phone the overlay opens at <strong>Full size</strong> (scale 1, the 960 px-wide capture), so the text is readable; the person pans sideways and scrolls down inside the overlay. "Fit width" shrinks it to the phone's width for an overview, and − / + zoom between 0.2× and 2×. Only the overlay's image area scrolls or pans sideways; the page behind never scrolls sideways.
+- <strong>Desktop:</strong> opens fit to width (the capture at its own size when it fits), with the same zoom controls.
+- <strong>Click safety:</strong> clicking an image only opens the view. It never selects a different backup or starts a restore. In the mock, list thumbnails aren't inside clickable rows and pick-list rows have no thumbnails; if the build puts a thumbnail inside a clickable row or link, the thumbnail's click and key press must stop there (<code>preventDefault</code> + <code>stopPropagation</code>).
+- <strong>Placeholders aren't clickable:</strong> "No screenshot", "Screenshot failed" and "Loading…" placeholders are not buttons, don't look clickable (no zoom cursor, no hint) and take no keyboard focus. The pick-step preview button is disabled, with <code>tabindex="-1"</code>, in those states, and updates when the chosen day changes.
+- <strong>Hint:</strong> list thumbnails carry a small "⤢" badge in the corner; the pick-step preview carries a "⤢ View full size" badge.
+- <strong>Accessible names:</strong> "View homepage screenshot for the backup from {date, time} PT full size" (list, backups), "View homepage screenshot for the version published {date, time} PT full size" (list, static), "View homepage screenshot taken {date, time} PT full size" (pick-step preview). The overlay is <code>role="dialog" aria-modal="true"</code>, labelled "Homepage screenshot, full size"; × is labelled "Close full-size view".</p>
+<p><strong>Copy:</strong> title "Homepage screenshot, full size"; zoom buttons "−", "Fit width", "Full size", "+"; close "×".</p>
+<p><strong>States:</strong> loading (the overlay opens with "Loading the homepage screenshot…" while the full image loads, proposed default), loaded, and load error ("We couldn't load the full-size screenshot. Close this and try again." proposed default; the restore flow is unaffected). The overlay never opens from a placeholder.</p>
+<p><strong>Access:</strong> the full-size image follows the same access rules as the thumbnails and previews: only the site's owner, support and admins; no public URL; served through the same signed-in FC route (or short-lived signed URL).</p>
+<p><strong>Stored thumbnail:</strong> yes, recommended. Each list shows up to about 28–30 rows over 4 weeks. If each row loaded the full capture (up to about 1 MB), the list could load tens of MB. Store a small version made at capture time (top of the homepage, 320 px wide, a few tens of KB; proposed default) and use it for list thumbnails. The pick-step preview can use a mid-size version or the full capture, loaded only for the selected day. The full-size overlay loads the full capture only when it opens. The record fields above already include the small thumbnail.</p>
+<p><strong>Test in the mock:</strong> real clicks, taps, Enter and Space at 1280 and 390, opening from the list and the pick step for all three site types, closing with × and Escape. Checked: selected backup unchanged, scroll positions unchanged, focus back on the clicked image, scene unchanged (no restore starts), focus stays inside on Shift+Tab, placeholders not clickable, no sideways page scroll, no console errors.</p>
 <h3>When FC takes a screenshot (proposed in #1313)</h3>
 <ul>
 <li>Once a night for each site hosted on FTT's Cloudways servers, as close as practical to the scheduled backup (<strong>proposed</strong>).</li>
@@ -113,7 +183,7 @@
 </ul>
 <h3>Deletion</h3>
 <ul>
-<li>Delete a screenshot when its backup ages out. Backups are kept for 2 weeks (Dec 7).</li>
+<li>Delete a screenshot when its backup ages out, after 4 weeks (#1313, Dec 23).</li>
 <li>Static versions: <em>proposed default</em> keep a version's screenshot as long as that version is kept. The static mock still marks version retention as an assumption, and #601 owns it.</li>
 </ul>
 <h3>Needed first / dependencies</h3>
@@ -369,7 +439,7 @@
 <td>✓</td>
 <td>✓</td>
 <td>✓</td>
-<td>Website › <strong>Backup and Restore</strong> tab (NEW; renamed from "Backups" on Dec 23): last backup, next automatic backup, kept for 2 weeks, a short "We back up your site automatically every night" line, list (8 shown, Show older, newest first), times labelled PT.</td>
+<td>Website › <strong>Backup and Restore</strong> tab (NEW; renamed from "Backups" on Dec 23). Dec 23 correction: in A the list shows all backups from the last <strong>4 weeks</strong> (30 sample backups: 28 nightly + 2 on demand), <strong>grouped by week</strong> (This week, Last week, 2 weeks ago, 3 weeks ago), so it stays easy to scan at 1280 and 390, with no "Show older". B and C keep their old short list with "Show older", only the retention text changed. Original text: last backup, next automatic backup, kept for 4 weeks, a short "We back up your site automatically every night" line, list (8 shown, Show older, newest first), times labelled PT.</td>
 </tr>
 <tr>
 <td><code>covers</code></td>
@@ -581,19 +651,28 @@
 <h2>Out of scope</h2>
 <p>Any server-level backup or restore from FC (<code>/server/manage/backup</code>, <code>/server/manage/backupSettings</code>), downloading backups, local backups (<code>local_backups</code>), off-Cloudways or SnapShooter storage, staging-app restores, offboarding backups (#165), building the static-site version store itself (it comes from site-versions / #601 publish history; this feature only reads it and calls its re-publish), anything from B or C (request queue, staff-only restore), and backing up FC-side data. For screenshots (#1313): screenshots of pages other than the homepage, and creating screenshots for dates before this ships.</p>
 <h2>Mobile (390)</h2>
-<p>The rail collapses to a top bar. The backups table becomes one column with the type and who started it under the date. Dialogs go full screen. Buttons stack and are at least 44 px tall. The typed-confirm input is full width. The staff queue keeps Site, Status and Review. In the restore pick step, the backup list and the homepage pane stack, list first; the list scrolls inside about 230 px and the homepage frame is about 360 px tall and scrolls on its own. Thumbnails shrink to 72 px wide.</p>
+<p>The 4-week list is grouped by week in both the tab and the restore picker; the picker list scrolls inside about 440 px on desktop and 220 px on phones. The rail collapses to a top bar. The backups table becomes one column with the type and who started it under the date. Dialogs go full screen. Buttons stack and are at least 44 px tall. The typed-confirm input is full width. The staff queue keeps Site, Status and Review. In the restore pick step, the backup list and the homepage pane stack, list first; the list scrolls inside about 230 px and the homepage frame is about 360 px tall and scrolls on its own. Thumbnails shrink to 72 px wide.</p>
 <h2>Assumptions (to confirm)</h2>
 <ul>
-<li><strong>A1</strong> FTT's schedule is daily at about 2:00 AM PT, kept 2 weeks, on Servers 1–4. These are mock values.</li>
+<li><strong>A1</strong> FTT's schedule is daily at about 2:00 AM PT, kept 4 weeks, on Servers 1–4. These are mock values.</li>
 <li><strong>A2</strong> The 6-hour limit on site-only backups is an FC policy, not a Cloudways one.</li>
 <li><strong>A3</strong> After a restore, FC re-sends the news posts published after the restore time, and re-checks the WordPress connection, because restoring the database can revert WP users and application passwords.</li>
 <li><strong>A4</strong> What happens to the site when a restore fails partway (it may be left half restored). Rollback to the fresh backup is the recovery path.</li>
 <li><strong>A6</strong> The FC app sends the advisor emails, and nothing is shown to the advisor's clients. No financial-content domain links appear on any client-facing page.</li>
 </ul>
-<h2>Former open questions (Dec 7: Alex says every decision on this mock is made)</h2>
+<h2>Open questions from #1313 (Dec 23) and earlier questions</h2>
+<ul>
+<li><strong>O1</strong> Matching window for screenshots: <strong>proposed default ±60 minutes</strong>.</li>
+<li><strong>O2</strong> Max screenshot height and size: <strong>proposed defaults</strong> 12,000 px, WebP quality 70, under about 1 MB.</li>
+<li><strong>O3</strong> Can FC use the deploy snapshots (the last 10 archives the GitHub deploy makes on the server) for a site on our servers that isn't WordPress? <strong>Not confirmed.</strong> Fallback: daily Cloudways backups only.</li>
+<li><strong>O4</strong> After a restore of that site, warn only, or also pause GitHub deploys until the repo matches? <strong>Proposed default:</strong> warn the advisor and staff before confirming; no automatic pause.</li>
+<li><strong>O5</strong> How is the third hosting type recorded? <strong>Proposed default:</strong> an admin-set hosting type on the site record.</li>
+<li><strong>O6</strong> Capture timing is <strong>proposed</strong> in #1313 (nightly near the scheduled backup, before FC-started backups, after each publish for FC static sites).</li>
+</ul>
+<h2>Earlier questions</h2>
 <p>The build uses what the A mock shows. Only Q1 is still a fact to check during the build, not a product decision.
 - <strong>Q1</strong> (build-time fact check) How do we list restore points by API? Ask Cloudways support whether there's a supported endpoint behind the dashboard's Restore Point dropdown, and what format <code>time</code> takes. Without one, FC can list only the backups it started plus the derived schedule times, which might not match Cloudways exactly.
-- <strong>Q2</strong> Retention: <strong>2 weeks</strong>, as the mock shows.
+- <strong>Q2</strong> Retention: <strong>up to 4 weeks</strong> (Alex, Dec 23; replaces the Dec 7 two-week value).
 - <strong>Q3</strong> B only. Not needed: in A the advisor undoes on their own within 24 hours.
 - <strong>Q4</strong> "Files only" and "Database only" stay <strong>staff-only</strong>, as A shows. The advisor's WordPress restore is always files and database.
 - <strong>Q5</strong> A failed restore alerts <strong>support</strong> ("Support has been alerted"), as the mock shows.
@@ -647,7 +726,7 @@
 </thead>
 <tbody>
 <tr>
-<td>A total (Dec 7)</td>
+<td>Old total: A (Dec 7)</td>
 <td>12.5–19 h</td>
 <td>2–3.5 h</td>
 <td>2–4 h</td>
@@ -661,23 +740,37 @@
 <td>−2–3.5 h</td>
 </tr>
 <tr>
-<td>Added: homepage screenshots (tab rename, thumbnails, full-page pane, states, capture queue on shared Chrome, matching, private access, deletion)</td>
+<td>Added: homepage screenshots (tab rename, thumbnails, full-page pane, states, capture queue on shared Chrome, matching, private access, deletion, 4-week grouped lists)</td>
 <td>7–11 h</td>
 <td>1.5–2.5 h</td>
 <td>1–2 h</td>
 <td>+9.5–15.5 h</td>
 </tr>
 <tr>
-<td><strong>A total (Dec 23)</strong></td>
-<td>18–27.5 h</td>
-<td>3.25–5.5 h</td>
-<td>2.75–5.5 h</td>
-<td><strong>24–38.5 h</strong></td>
+<td>Added: third hosting case, a site on our servers that isn't WordPress (third detection result, skip WordPress-only steps, GitHub deploy warning, daily-backup fallback list)</td>
+<td>2–3.5 h</td>
+<td>0.5–1 h</td>
+<td>0.5–1 h</td>
+<td>+3–5.5 h</td>
+</tr>
+<tr>
+<td>Added: full-size view (clickable list thumbnails and pick-step preview for all three site types, overlay with zoom and phone panning, keyboard and focus handling, stored thumbnail served for lists, private access for the full image)</td>
+<td>2–3.5 h</td>
+<td>0.5–1 h</td>
+<td>0.5–1 h</td>
+<td>+3–5.5 h</td>
+</tr>
+<tr>
+<td><strong>A total (Dec 23, with corrections and full-size view)</strong></td>
+<td>22–34.5 h</td>
+<td>4.25–7.5 h</td>
+<td>3.75–7.5 h</td>
+<td><strong>30–49.5 h</strong></td>
 </tr>
 </tbody>
 </table>
-<p>Check: low 16.5 − 2 + 9.5 = 24 h; high 26.5 − 3.5 + 15.5 = 38.5 h. By column, low 12.5 − 1.5 + 7 = 18, 2 − 0.25 + 1.5 = 3.25, 2 − 0.25 + 1 = 2.75, sum 24; high 19 − 2.5 + 11 = 27.5, 3.5 − 0.5 + 2.5 = 5.5, 4 − 0.5 + 2 = 5.5, sum 38.5.</p>
-<p><strong>How the removed amount was derived:</strong> the Dec 7 line "one Restore control with hosting detection + static version rollback path" (+3.5–6 h) had no separate static-rollback line. I split it as about 60% static rollback (the <code>static-tab</code>, <code>restore-static</code> and <code>static-done</code> scenes and calling the re-publish) and about 40% hosting detection and the shared Restore dialog (+1.5–2.5 h, which stays in #1313). So about 2–3.5 h comes out, and #1313 still wires the Restore button to #601's rollback.</p>
+<p>Check: low 16.5 − 2 + 9.5 + 3 + 3 = 30 h; high 26.5 − 3.5 + 15.5 + 5.5 + 5.5 = 49.5 h. Before the full-size view the total was 27–44 h. By column, low: build 12.5 − 1.5 + 7 + 2 + 2 = 22, tester 2 − 0.25 + 1.5 + 0.5 + 0.5 = 4.25, fix 2 − 0.25 + 1 + 0.5 + 0.5 = 3.75, sum 30; high: build 19 − 2.5 + 11 + 3.5 + 3.5 = 34.5, tester 3.5 − 0.5 + 2.5 + 1 + 1 = 7.5, fix 4 − 0.5 + 2 + 1 + 1 = 7.5, sum 49.5.</p>
+<p><strong>How the removed amount was derived:</strong> the Dec 7 line "one Restore control with hosting detection + static version rollback path" (+3.5–6 h) had no separate static-rollback line. I split it as about 60% static rollback (the <code>static-tab</code>, <code>restore-static</code> and <code>static-done</code> scenes and calling the re-publish) and about 40% hosting detection and the shared Restore dialog (+1.5–2.5 h, which stays). So about 2–3.5 h comes out.</p>
 <table>
 <thead>
 <tr>
@@ -700,4 +793,4 @@
 </tr>
 </tbody>
 </table>
-<p>These assume Q1 is answered. If FC has to build its own restore-point log, add 2–3 h. If memory testing shows screenshots need a separate worker, add about 2–4 h. The static path depends on #601's published-version store and rollback; if #601 isn't ready, the WordPress path can ship first.</p></body></html>
+<p><strong>Dependencies:</strong> #601 for static rollback (and static versions' screenshots). These assume Q1 is answered. If FC has to build its own restore-point log, add 2–3 h. If memory testing shows screenshots need a separate worker, add about 2–4 h. If O3 finds FC can use the deploy snapshots, add about 2–4 h for listing and restoring them. If #601 isn't ready, the WordPress path and the third case can ship first.</p></body></html>
