@@ -1,8 +1,104 @@
 # Cloudways backup and restore for FC-hosted advisor sites: build contract
 
-Status: **Direction A chosen, and every decision on this mock is made (Alex, Dec 7 2026).** **Not agent-ready**: Alex marks it ready, and there's no GitHub issue yet. Risk: **high** (it changes live advisor sites and uses the Cloudways account token), so Alex merges to main.
+Issue: [#1313 Backup and restore tab for advisor websites, with homepage screenshots](https://github.com/kartboy16/content-library/issues/1313).
+
+Status: **Direction A chosen, and the backup and restore design was decided on Dec 7 2026.** The homepage screenshots were added on Dec 23 2026 (#1313); their capture rules are marked *proposed* in the issue. **Not agent-ready** until Alex says so. Risk: **high** (it changes live advisor sites and uses the Cloudways account token), so Alex merges to main.
 
 Mocks: https://kartboy16.github.io/fc-mocks/cloudways-backup/ · **A `a-selfserve.html` (chosen, Dec 7)** · B `b-request.html` (not chosen, Dec 7) · C `c-admin.html` (not chosen, Dec 7). Build only from A. Scenes use `?s=<scene>`, and `&phone=1` gives the 390 view. Requested by Alex on Nov 25 2026. It replaces the generic backup idea.
+
+## New Dec 23 2026: homepage screenshots (#1313)
+Alex, Dec 23: "I want a tab for Backup and Restore in FC that runs the backup restore on Cloudways API. But I also want FC to take a screenshot of the full homepage so a user can see what the site looked like on the day selected for restore."
+
+The Dec 7 decisions stand: direction A; one Restore button with the server picking the method (WordPress backup restore or static version rollback); "We host your site in Canada." is final copy; 2-week retention; files-only and database-only restores are staff-only; a failed restore alerts support; the Cloudways API v2 move comes first as its own task. Advisor copy talks only about the advisor's own site.
+
+Changes in A:
+1. The advisor tab is named **Backup and Restore** (it was "Backups").
+2. The backup list shows a homepage thumbnail beside each backup that has one.
+3. Restore step 1 (pick) shows the chosen day's full homepage, top to bottom, in a scrollable frame, with the date and time it was taken in PT. Changing the day changes the screenshot.
+4. States: no screenshot for this backup, screenshot failed, loading, and the first weeks after launch, when older backups have none. Restore still works in every state.
+5. The screenshot's own time is shown separately from the backup time, and copy says it may not match the backup exactly.
+6. Static sites get the same thumbnail and full-page view, one per publish.
+
+### Screenshot screens and states (A scene keys)
+| Scene | What it shows |
+|---|---|
+| `tab` | Website › **Backup and Restore** tab. New **Homepage** column: a thumbnail (top of the homepage) beside each backup that has one; a dashed "–" with "No screenshot" or "!" with "Screenshot failed" otherwise. Footer note: "The homepage picture beside each backup was taken close to that backup, not at the same moment." |
+| `pick` | Restore step 1: backup list on the left, **Your homepage** pane on the right with "Backup {time} PT" and "Screenshot taken {time} PT" shown separately, the full homepage in a scrollable frame (about 380 px tall on desktop, 360 px on phones), "Scroll inside the frame to see the whole homepage, top to bottom.", and the note "The screenshot has its own time. We take it close to each backup, but not at the same moment, so your homepage may have changed slightly in between. It shows your homepage only, not the rest of your site." Picking another backup swaps the screenshot and both times. On phones the list sits above the pane, in a list about 230 px tall that scrolls. |
+| `pick-none` | "No screenshot for this backup · We couldn't match a homepage screenshot to this backup. You can still restore this backup." Next stays enabled. |
+| `pick-failed` | "We couldn't take a screenshot of your homepage for this backup. You can still restore this backup." Next stays enabled. |
+| `pick-loading` | "Loading the homepage screenshot…" with a spinner. Next stays enabled. |
+| `tab-early` / `pick-early` | First weeks after launch: "Homepage screenshots started on Nov 22, 2026, when this feature launched. Backups from before then don't have one. You can still restore them." Older rows show the dashed placeholder. |
+| `static-tab` | Static versions list with a Homepage thumbnail per publish. |
+| `restore-static` | Static restore dialog: versions on the left, the same pane on the right with "Version published {time} PT" and "Screenshot taken {time} PT", note "We take the screenshot right after each publish, so it has its own time, usually a minute or so later. It shows your homepage only, not the rest of your site." Picking another version swaps the screenshot. |
+| `static-none` / `static-failed` / `static-loading` / `static-early` | Same states for static versions ("No screenshot for this version…", "…for this version.", loading, first weeks). Restore this version stays enabled. |
+
+The sample homepages are drawn in HTML/CSS for a fictional site (Your Firm Name, Jane Advisor, example-advisor.ca). They are not captures of any real site. The mock's launch date, Nov 22 2026, is a sample.
+
+### Screenshot copy
+- Pane title: "Your homepage". Time labels: "Backup" / "Version published" and "Screenshot taken". Missing time shows "–".
+- Scroll hint: "Scroll inside the frame to see the whole homepage, top to bottom."
+- WordPress note: "The screenshot has its own time. We take it close to each backup, but not at the same moment, so your homepage may have changed slightly in between. It shows your homepage only, not the rest of your site."
+- Static note: "We take the screenshot right after each publish, so it has its own time, usually a minute or so later. It shows your homepage only, not the rest of your site."
+- None: "No screenshot for this backup" / "No screenshot for this version", with "You can still restore this backup/version."
+- Failed: "We couldn't take a screenshot of your homepage for this backup/version. You can still restore this backup/version."
+- Loading: "Loading the homepage screenshot…"
+- First weeks: "Homepage screenshots started on {launch date}, when this feature launched. Backups from before then don't have one."
+- Never call the screenshot a picture of the backup, and never say it shows the backup.
+- No compliance or legal wording is added. If any is needed later (for example about storing images of advisor sites), it is a PLACEHOLDER for review.
+
+### When FC takes a screenshot (proposed in #1313)
+- Once a night for each site hosted on FTT's Cloudways servers, as close as practical to the scheduled backup (**proposed**).
+- Right before every backup FC starts itself: Back up now, and the locked backup before a restore (**proposed**).
+- For static sites that FC publishes, right after each publish (**proposed**).
+- Nothing is created for dates before launch.
+
+### Matching a screenshot to a restore point
+- Cloudways runs the nightly backup itself, so the screenshot and the backup aren't taken at the same moment. Store and show the screenshot's own capture time, and never present it as an exact picture of the backup.
+- Match a screenshot to a restore point only within a set window. Outside it, show "No screenshot for this backup".
+- **Matching window: proposed default ±60 minutes** between the screenshot's capture time and the restore point's time. If more than one screenshot falls inside, use the closest. For Back up now and the locked pre-restore backup, FC takes the screenshot right before it starts the backup, so the match is direct.
+- Static versions: the screenshot taken right after that publish belongs to that version (match by version id, no time window).
+- Because restore-point listing is unconfirmed (Q1), nightly restore-point times may be estimates. If they are, a nightly backup whose estimated time falls outside the window shows "No screenshot for this backup" rather than a wrong one. *Proposed default:* widen nothing automatically; log the gap for support.
+
+### Record fields (proposed)
+Per screenshot: `siteId` (advisor's site record), `kind` (`nightly` / `on-demand` / `pre-restore` / `publish`), `capturedAt` (UTC; shown in PT), `restorePointTime` or `backupOperationId` or `versionId` it belongs to, `status` (`ok` / `failed` / `skipped`), `failureReason`, `width`, `height`, `truncated` (hit the max height), `bytes`, `storageKey` (private), `expiresAt` (when its backup ages out), and a small thumbnail (generated from the top of the image).
+
+### Capture rules and technical limits (from #1313, checked against `main` `1b12aa2f`)
+- FC already has headless Chrome in `server/chrome-launch.js`. It allows one Chrome at a time because of memory limits, and PDFs share it. Screenshots need a queue that goes one site at a time, spreads sites out overnight and gives way to PDFs. One failing site must not block the rest.
+- Don't reuse `enablePdfRequestFilter`. It blocks scripts and fonts, so many WordPress homepages would look broken.
+- Scroll the page first so lazy-loaded images appear. Set a maximum height and a compressed file size. *Proposed defaults:* desktop width 1280 px, max height 12,000 px (mark `truncated` if cut), WebP at quality 70, target under about 1 MB, thumbnail 320 px wide.
+- Measure memory on real homepages before switching this on for every site. If FC's container can't take it, use a separate worker.
+- Spread the page loads across each Cloudways server so the screenshots don't cause a load spike.
+- Take the URL from FC's own site record, never from the client, and refuse private or internal addresses.
+- Page load timeout: *proposed default* 45 s per site, one retry later in the night, then `failed`.
+
+### Failure rules
+- A failed screenshot never blocks or fails a backup or a restore. The advisor sees the failed state and can still restore.
+- A screenshot failure must not affect PDFs or other sites.
+- Failures are logged for support; no advisor alert. *Proposed default.*
+
+### Access
+- Only the site's owner, support and admins can see a site's screenshots. Don't use a public image URL. Serve images through an FC route (or short-lived signed URLs) that checks the signed-in user, and log-in-as sessions see what the advisor sees.
+- An advisor can't see or restore another advisor's site or screenshots (acceptance).
+
+### Deletion
+- Delete a screenshot when its backup ages out. Backups are kept for 2 weeks (Dec 7).
+- Static versions: *proposed default* keep a version's screenshot as long as that version is kept. The static mock still marks version retention as an assumption, and #601 owns it.
+
+### Needed first / dependencies
+- `imports/api/cloudwaysApi.js` still calls Cloudways API v1. Backup calls must use API v2 with an access token; `server/website-publisher/wp-connect/cloudways-v2.js` already has a v2 client to build on. This is the prerequisite task below.
+- **Cloudways restore-point listing is unconfirmed.** Confirm with Cloudways how to list a site's restore points through the API. The contract found no documented endpoint (Q1). Without one, FC can list only the backups it started and the times it expects the nightly ones, which may not match exactly. This also affects screenshot matching.
+- **#601 is a dependency for static version rollback** and for static versions' screenshots (one per publish, taken right after each publish).
+
+### Acceptance (#1313)
+- An advisor can open the tab, back up their own site, and restore it with the guards in this contract.
+- Picking a restore point shows the matching full-homepage screenshot and when it was taken, or says there isn't one.
+- An advisor can't see or restore another advisor's site or screenshots.
+- A screenshot failure doesn't affect backups, restores, PDFs or other sites.
+- Old screenshots are deleted on schedule.
+- The first live restore test runs on an FTT test site, with Alex's OK.
+
+### Email option
+Email doesn't replace this tab, because choosing a day and looking over the full homepage needs a screen. Alongside it, an optional plain email to the advisor when a restore finishes, linking back to the tab, could make sense; this contract already lists plain emails before and after a restore. No email flow is mocked.
 
 ## Decisions (Alex, Dec 7 2026, relayed by Chief of Staff)
 1. **1:54 PM PT: direction A**, advisor self-serve backup and restore. B and C are marked "Not chosen (Dec 7)" and kept for reference only.
@@ -94,11 +190,11 @@ FC publishes to WordPress over the REST API (`server/website-publisher/adapters/
 ## Screens and states (scene keys)
 | Scene | A | B | C | What it shows |
 |---|---|---|---|---|
-| `tab` | ✓ | ✓ | ✓ | Website › **Backups** tab (NEW): last backup, next automatic backup, kept for 2 weeks, a short "We back up your site automatically every night" line, list (8 shown, Show older, newest first), times labelled PT. |
+| `tab` | ✓ | ✓ | ✓ | Website › **Backup and Restore** tab (NEW; renamed from "Backups" on Dec 23): last backup, next automatic backup, kept for 2 weeks, a short "We back up your site automatically every night" line, list (8 shown, Show older, newest first), times labelled PT. |
 | `covers` | ✓ | ✓ | ✓ | "What's in a backup?" dialog with the included and not-included lists. |
 | `bk-confirm` / `bk-progress` / `bk-done` / `bk-failed` / `bk-limit` | ✓ | ✓ | — | The site-only on-demand backup: confirm, running (steps, can leave the page), saved (new row on top), failed (nothing changed, Try again), and the 6-hour limit with the next available time. |
 | `pick` → `preview` → `restore-wp` (A; the old `confirm` key still opens it) / `confirm` (B) | ✓ | ✓ | staff `s-pick`/`s-preview`/`s-confirm` | WordPress sites, 3 steps. In A, steps 1 and 3 show the hosting strip: "WordPress · hosted by us", "We checked where your site is hosted. Restore will run: **Full backup restore**", and what it restores. Then: pick a restore point (radios, PT, staff also see UTC). What will change: "Your site's pages, posts and settings go back to how they were on {date}. Changes made since then will be lost.", form entries and comments are lost, WP users roll back, and the 3 FC news posts since then will be re-sent. Then confirm: "Take a fresh backup of this site first" checked and **locked**, and the button stays disabled until the advisor types `example-advisor.ca`. |
-| `static-tab` | ✓ | | | Static site version of the Backups tab: "We host your site in Canada.", one **Restore…** button (no Back up now, because every publish saves a version), Live version / Site type / Versions we keep, and a versions table (Published PT, What changed, Published by, "Live now" chip, row link "Restore this version"). |
+| `static-tab` | ✓ | | | Static site version of the Backup and Restore tab: "We host your site in Canada.", one **Restore…** button (no Back up now, because every publish saves a version), Live version / Site type / Versions we keep, and a versions table (Published PT, What changed, Published by, "Live now" chip, row link "Restore this version"). |
 | `restore-static` | ✓ | | | The same Restore dialog for a static site: hosting strip "Static site · hosted by us", "Restore will run: **Version rollback**", pick a version (the live one is disabled), What this restores, Not affected, Cancel / **Restore this version**. No typed confirm, because the rollback deletes nothing and can be switched back. |
 | `static-done` | ✓ | | | "Your site is back to the version from {date}", live now, the replaced version is still in the list, "Put back {date} version". |
 | `requested` | | ✓ | | Advisor banner: Restore requested, Waiting for support, Cancel request. Request button disabled (one open request per site). |
@@ -117,7 +213,7 @@ FC publishes to WordPress over the REST API (`server/website-publisher/adapters/
 - Covers: "Included: your WordPress site … Not included: things kept in FC … Backing up or restoring your website doesn't change them."
 - Preview: "Your site's pages, posts and settings go back to how they were on {date}. Changes made since then will be lost."
 - Hosting strip (A, Dec 7): "We checked where your site is hosted. Restore will run:" + **Full backup restore** with label "WordPress · hosted by us", or **Version rollback** with label "Static site · hosted by us".
-- Header line on every Backups tab: "We host your site in Canada." Final copy (Dec 7). Not a placeholder.
+- Header line on every Backup and Restore tab: "We host your site in Canada." Final copy (Dec 7). Not a placeholder.
 - Static: "We save a version of your site every time you publish. Restore puts an earlier version back, and the version it replaces stays in this list." Confirm button "Restore this version". Done: "Your site is back to the version from {date}", action "Put back {date} version".
 - Buttons: "Back up now", "Restore…" (A) / "Request a restore" (B) / "Contact support to restore" (C), row action "Restore this backup" (A) / "Request a restore" (B), confirm "Restore this backup" (A) / "Request a restore" (B), "Undo restore". Staff: "Run restore".
 - Locked checkbox: "Back up your site first · Always on · So you can go back to how the site is right now if the restore isn't what you wanted."
@@ -150,13 +246,13 @@ FC publishes to WordPress over the REST API (`server/website-publisher/adapters/
 - Audit log: who, site, server, method (`backup-restore` or `version-rollback`), operation id or version id, restore time, type, and result.
 
 ## In scope
-The Backups tab (WordPress and static variants), the one Restore control with server-side hosting detection, the static-site version rollback dialog and done state, on-demand site backup, the restore wizard, staff queue and console, undo, the connected-only empty state, emails to the advisor before and after a restore (plain, no legal copy), post re-send after a restore, and the audit log.
+The Backup and Restore tab (WordPress and static variants), homepage screenshots (capture queue, storage, thumbnails, full-page view, matching, access checks, deletion), the one Restore control with server-side hosting detection, the static-site version rollback dialog and done state, on-demand site backup, the restore wizard, staff queue and console, undo, the connected-only empty state, emails to the advisor before and after a restore (plain, no legal copy), post re-send after a restore, and the audit log.
 
 ## Out of scope
-Any server-level backup or restore from FC (`/server/manage/backup`, `/server/manage/backupSettings`), downloading backups, local backups (`local_backups`), off-Cloudways or SnapShooter storage, staging-app restores, offboarding backups (#165), building the static-site version store itself (it comes from site-versions / #601 publish history; this feature only reads it and calls its re-publish), anything from B or C (request queue, staff-only restore), and backing up FC-side data.
+Any server-level backup or restore from FC (`/server/manage/backup`, `/server/manage/backupSettings`), downloading backups, local backups (`local_backups`), off-Cloudways or SnapShooter storage, staging-app restores, offboarding backups (#165), building the static-site version store itself (it comes from site-versions / #601 publish history; this feature only reads it and calls its re-publish), anything from B or C (request queue, staff-only restore), and backing up FC-side data. For screenshots (#1313): screenshots of pages other than the homepage, and creating screenshots for dates before this ships.
 
 ## Mobile (390)
-The rail collapses to a top bar. The backups table becomes one column with the type and who started it under the date. Dialogs go full screen. Buttons stack and are at least 44 px tall. The typed-confirm input is full width. The staff queue keeps Site, Status and Review.
+The rail collapses to a top bar. The backups table becomes one column with the type and who started it under the date. Dialogs go full screen. Buttons stack and are at least 44 px tall. The typed-confirm input is full width. The staff queue keeps Site, Status and Review. In the restore pick step, the backup list and the homepage pane stack, list first; the list scrolls inside about 230 px and the homepage frame is about 360 px tall and scrolls on its own. Thumbnails shrink to 72 px wide.
 
 ## Assumptions (to confirm)
 - **A1** FTT's schedule is daily at about 2:00 AM PT, kept 2 weeks, on Servers 1–4. These are mock values.
@@ -175,13 +271,31 @@ The build uses what the A mock shows. Only Q1 is still a fact to check during th
 - **Q6** The v2 and Access Token migration goes **first**, as its own task (prerequisite row below).
 
 ## Estimates (real agent hours: cloud agent build + FC Tester + fix loop)
-| Direction | Build | FC Tester | Fix loop | Total |
-|---|---|---|---|---|
-| **A. Advisor self-serve (chosen)**, WordPress path as first estimated | 10–15 h | 1.5–2.5 h | 1.5–3 h | 13–20.5 h |
-| A, added Dec 7: one Restore control with hosting detection + static version rollback path (`static-tab`, `restore-static`, `static-done`) | 2.5–4 h | 0.5–1 h | 0.5–1 h | +3.5–6 h |
-| **A total (Dec 7)** | 12.5–19 h | 2–3.5 h | 2–4 h | **16.5–26.5 h** |
-| B. Request + staff queue (not chosen) | 13–19 h | 2–3 h | 2–3.5 h | 17–25.5 h |
-| C. Admin console only (not chosen) | 8–12 h | 1.5–2 h | 1–2 h | 10.5–16 h |
-| Prerequisite: move `cloudwaysApi.js` to API v2 + Access Token | 3–5 h | 1 h | 0.5–1.5 h | **4.5–7.5 h** |
+Earlier A estimate (Dec 7):
 
-These assume Q1 is answered. If FC has to build its own restore-point log, add 2–3 h. The static path assumes the published-version store and re-publish from site-versions / #601 already exist. If they don't when this is built, the static path waits for them (not estimated here) and the WordPress path can ship first.
+| Line | Build | FC Tester | Fix loop | Total |
+|---|---|---|---|---|
+| A. Advisor self-serve (chosen), WordPress path as first estimated | 10–15 h | 1.5–2.5 h | 1.5–3 h | 13–20.5 h |
+| A, added Dec 7: one Restore control with hosting detection + static version rollback path | 2.5–4 h | 0.5–1 h | 0.5–1 h | +3.5–6 h |
+| **A total (Dec 7)** | 12.5–19 h | 2–3.5 h | 2–4 h | **16.5–26.5 h** |
+
+Dec 23 update for #1313:
+
+| Line | Build | FC Tester | Fix loop | Total |
+|---|---|---|---|---|
+| A total (Dec 7) | 12.5–19 h | 2–3.5 h | 2–4 h | 16.5–26.5 h |
+| Removed: static version rollback, now covered by #601 | −1.5–2.5 h | −0.25–0.5 h | −0.25–0.5 h | −2–3.5 h |
+| Added: homepage screenshots (tab rename, thumbnails, full-page pane, states, capture queue on shared Chrome, matching, private access, deletion) | 7–11 h | 1.5–2.5 h | 1–2 h | +9.5–15.5 h |
+| **A total (Dec 23)** | 18–27.5 h | 3.25–5.5 h | 2.75–5.5 h | **24–38.5 h** |
+
+Check: low 16.5 − 2 + 9.5 = 24 h; high 26.5 − 3.5 + 15.5 = 38.5 h. By column, low 12.5 − 1.5 + 7 = 18, 2 − 0.25 + 1.5 = 3.25, 2 − 0.25 + 1 = 2.75, sum 24; high 19 − 2.5 + 11 = 27.5, 3.5 − 0.5 + 2.5 = 5.5, 4 − 0.5 + 2 = 5.5, sum 38.5.
+
+**How the removed amount was derived:** the Dec 7 line "one Restore control with hosting detection + static version rollback path" (+3.5–6 h) had no separate static-rollback line. I split it as about 60% static rollback (the `static-tab`, `restore-static` and `static-done` scenes and calling the re-publish) and about 40% hosting detection and the shared Restore dialog (+1.5–2.5 h, which stays in #1313). So about 2–3.5 h comes out, and #1313 still wires the Restore button to #601's rollback.
+
+| Other lines | Total |
+|---|---|
+| B. Request + staff queue (not chosen) | 17–25.5 h |
+| C. Admin console only (not chosen) | 10.5–16 h |
+| Prerequisite: move `cloudwaysApi.js` to API v2 + Access Token (first, its own task) | **4.5–7.5 h** |
+
+These assume Q1 is answered. If FC has to build its own restore-point log, add 2–3 h. If memory testing shows screenshots need a separate worker, add about 2–4 h. The static path depends on #601's published-version store and rollback; if #601 isn't ready, the WordPress path can ship first.
