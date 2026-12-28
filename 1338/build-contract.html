@@ -1,0 +1,183 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1338 build contract</title>
+<style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin-top:24px}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}</style></head><body>
+<p><a href="index.html">← #1338 hub</a> · <a href="build-contract.md">Download .md</a> · <a href="https://github.com/kartboy16/content-library/issues/1338">#1338</a></p>
+<h1>Build contract: #1338 help chatbot on the ? icon</h1>
+<p>Issue: https://github.com/kartboy16/content-library/issues/1338
+Mock hub: https://kartboy16.github.io/fc-mocks/1338/</p>
+<p>Status: waiting for Alex's review, pick and answers to the open questions. Not agent-ready (Alex adds that label).</p>
+<h2>Recommended direction</h2>
+<p><strong>A. Right-side chat drawer, opened from both ? icons.</strong>
+- Help &amp; Support in the profile menu (?-in-circle icon, always present) opens the drawer.
+- The floating ? setup button keeps today's setup checklist; that panel gains an "Ask the help chat" card with setup starter questions (only when the chat is available to the viewer).
+- A: https://kartboy16.github.io/fc-mocks/1338/a-side-drawer.html?panel=chat
+- B (popover above the floating ?): https://kartboy16.github.io/fc-mocks/1338/b-bubble-popover.html?panel=chat
+- C (Help &amp; Support page with chat): https://kartboy16.github.io/fc-mocks/1338/c-help-page.html</p>
+<h2>Screens</h2>
+<ol>
+<li><strong>Entry points.</strong> Profile menu: Help &amp; Support gets the helper line "Ask how to do something" and an Experimental badge while flagged. Floating ?: unchanged look; setup panel adds the dashed "Ask how to set these up" card with <strong>Ask the help chat</strong>.</li>
+<li><strong>Chat drawer.</strong> Header "Help" + amber <strong>Experimental</strong> badge, subtitle "How-to answers for using the app", start-over and close. Role line: "Answering as admin · admin how-tos included", "Answering as advisor", or "Logged in as Jane Advisor · answers match what the advisor sees, plus admin notes only you see". Body, question box "Ask how to do something…", <strong>Send</strong>, footer "How-to help only. It can't make changes for you." and <strong>Still stuck? Email support</strong>.</li>
+<li><strong>Answer.</strong> Short title, numbered steps, <strong>Open {screen} →</strong> button that navigates to the FC screen, "Source: Help article … · {screen path}", "Was this helpful? 👍 👎", <strong>✉ Email me this answer</strong>.</li>
+<li><strong>Admin-only question</strong> ("How do I send a post to multiple advisors?", the admin-only Send to multiple advisors feature, #824):</li>
+<li>Admin: full steps (Content → Share → Send to multiple advisors → Advisors → Extras → Review → Done) with an Admin badge.</li>
+<li>Advisor: "You don't have access to this feature. It's only available to admins. If you need a post sent to several advisors, contact support and we'll help." + Still stuck? Email support. No admin steps.</li>
+<li>Admin logged in as advisor: the advisor answer, then a separate purple block <strong>ADMIN NOTE · ONLY YOU SEE THIS</strong> with the admin steps and Open Content →.</li>
+<li><strong>Off-topic decline.</strong> "I can only help with how to use the app, so I can't help with that. I can't give financial, investment, tax or legal advice. Here are some things I can help with:" + starters.</li>
+<li><strong>Email me this answer.</strong> Toast "Emailed to {address}" with <strong>View email</strong>. Sends to the signed-in user's own login email; during Log in as, to the admin's own address (proposed).</li>
+<li><strong>Still stuck? Email support.</strong> Form: Your question (prefilled), Anything to add? (optional), Chat included with your message (read-only transcript + role), Reply to (read-only). <strong>Send to support</strong> → "Sent to support. We'll reply to {address}." with Back to chat.</li>
+<li><strong>Flag off / advisor while experimental.</strong> Help &amp; Support opens today's email-only page; floating ? keeps today's setup panel; no chat.</li>
+</ol>
+<h2>States</h2>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Behaviour / copy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First open / empty</td>
+<td>"Hi {first name}, what would you like to do?" + "Ask me how to do something in the app. I can explain the steps and point you to the right screen. I can't make changes for you." + 3–4 starter questions (role-filtered; setup starters from the setup panel).</td>
+</tr>
+<tr>
+<td>Typing / loading</td>
+<td>User bubble + animated dots, "Looking that up…"</td>
+</tr>
+<tr>
+<td>Answer (success)</td>
+<td>Steps, Open button, sources, feedback, Email me this answer.</td>
+</tr>
+<tr>
+<td>No access</td>
+<td>Advisor asks about an admin-only feature: no-access message, no admin steps.</td>
+</tr>
+<tr>
+<td>Admin note</td>
+<td>Log in as only; separate block under the advisor answer.</td>
+</tr>
+<tr>
+<td>Off-topic</td>
+<td>Polite decline + starters.</td>
+</tr>
+<tr>
+<td>Error</td>
+<td>"Sorry, I couldn't get an answer just now." + <strong>Try again</strong>.</td>
+</tr>
+<tr>
+<td>Rate-limited</td>
+<td>"You've asked a lot of questions in a short time. Please wait a few minutes and try again, or email support." Input disabled until the window resets.</td>
+</tr>
+<tr>
+<td>Unavailable</td>
+<td>"The help chat isn't available right now. You can still email support." + Email support.</td>
+</tr>
+<tr>
+<td>Feedback</td>
+<td>👍 "Thanks for the feedback." 👎 "Thanks. We'll review this answer."</td>
+</tr>
+<tr>
+<td>Email sent</td>
+<td>Toast "Emailed to {address}". Email failure: "Couldn't send the email. Try again."</td>
+</tr>
+<tr>
+<td>Support sent</td>
+<td>"Sent to support. We'll reply to {address}."</td>
+</tr>
+</tbody>
+</table>
+<h2>Copy</h2>
+<p>All copy above is proposed for Alex. No compliance copy is involved. If any disclaimer is needed later (for example about AI answers), mark it PLACEHOLDER until Alex supplies it.</p>
+<h2>Data and server</h2>
+<ul>
+<li><strong>Knowledge base:</strong> curated, versioned help articles in the repo (for example private/help-kb/), each with roles (advisor, admin or both) and the FC screen it describes. Updated in the same PR as the feature it describes.</li>
+<li><strong>Role decided on the server</strong> for every question from this.userId plus a validated impersonation token (getValidImpersonationSession). Client role or admin flags are ignored. Expired, revoked or forged tokens count as advisor.</li>
+<li><strong>Role filter before retrieval reaches the model:</strong> admin-only articles never enter an advisor's prompt. A test proves this, including jailbreak-style questions.</li>
+<li><strong>Log in as:</strong> answer built for the advisor; admin notes returned as a separate field, rendered in the admin-note block, only when the session's supportUserId is an admin.</li>
+<li><strong>Model:</strong> Grok / xAI API; key in server settings only. Explains only, never acts, never reads advisor data.</li>
+<li><strong>Rate limit</strong> per user plus a global cap, enforced on the server.</li>
+<li><strong>Logging:</strong> question, answer, role context, sources, feedback, declined/unanswered flag. No advisor client data. Admin list of unanswered, declined and thumbs-down questions, capped and paged.</li>
+<li><strong>Experimental flag (#1337):</strong> chat UI hidden and server methods refuse unless the flag is on for the caller, until it graduates. During Log in as, follows Alex's #1337 decision (shown when the admin's own toggle is on).</li>
+<li><strong>Email me this answer:</strong> server re-checks that the answer belongs to the caller; recipient is the caller's login email (admin's own email during Log in as). No live send without Alex's OK.</li>
+<li><strong>Email support:</strong> sends question, transcript and role context to the support address the Help page uses.</li>
+</ul>
+<h2>White-label note (email)</h2>
+<p>The issue says the chat lives inside the app, so white-label rules don't apply. The standing white-label rule also allows FC branding in system emails to advisors. The mock still shows the advisor's "Email me this answer" email white-labelled (Your Firm Name sender and header, links on the advisor's own domain, no FC branding or links), because it is cheap and safe. Admin answer emails can use app branding. Conflict to confirm with Alex: branded vs white-label advisor answer email. Default: white-label.</p>
+<h2>In scope</h2>
+<p>Entry points, drawer UI and states, knowledge base and role-filtered retrieval, xAI provider, role detection incl. Log in as, admin notes, rate limit, logging and admin review list, thumbs feedback, Email me this answer, support handoff, experimental flag gating, tests in the issue, FC Tester pass on staging.</p>
+<h2>Out of scope</h2>
+<p>Taking actions for the user, reading advisor data, financial/investment/tax/legal advice, fixing the /help route in Preferences and CreateContent (separate small fix), changing the setup checklist itself, live email tests without Alex's OK.</p>
+<h2>Desktop vs mobile</h2>
+<ul>
+<li>Desktop: drawer 420 px on the right (setup sheet is 400 px), screen behind dimmed; profile menu anchored to the rail Profile avatar.</li>
+<li>Phone (390 px checked): drawer full screen; header buttons at least 36–44 px; starters full width; composer stays at the bottom; C stacks topics above the chat.</li>
+</ul>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>A</th>
+<th>B</th>
+<th>C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UI panel</td>
+<td>1.5–2.25 h</td>
+<td>1.25–2 h</td>
+<td>1.75–2.5 h</td>
+</tr>
+<tr>
+<td>Role-aware backend + knowledge base</td>
+<td>2.5–3.5 h</td>
+<td>2.5–3.5 h</td>
+<td>2.5–3.5 h</td>
+</tr>
+<tr>
+<td>Email me this answer</td>
+<td>0.5–0.75 h</td>
+<td>0.5–0.75 h</td>
+<td>0.5–0.75 h</td>
+</tr>
+<tr>
+<td>Support handoff</td>
+<td>0.5–0.75 h</td>
+<td>0.5–0.75 h</td>
+<td>0.5–0.75 h</td>
+</tr>
+<tr>
+<td>Log in as admin notes</td>
+<td>0.5–0.75 h</td>
+<td>0.5–0.75 h</td>
+<td>0.5–0.75 h</td>
+</tr>
+<tr>
+<td>FC Tester + fix loop</td>
+<td>1.75–2.5 h</td>
+<td>1.75–2.5 h</td>
+<td>1.75–2.5 h</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>7.25–10.5 h</strong></td>
+<td>7–10.25 h</td>
+<td>7.5–10.75 h</td>
+</tr>
+</tbody>
+</table>
+<p>Depends on #1337. Staging first; Alex merges to main.</p>
+<h2>Email option (standing rule)</h2>
+<p>Yes, alongside the chat: "Email me this answer" and "Still stuck? Email support" are part of the mock. Email does not replace the chat.</p>
+<h2>Open questions (proposed defaults)</h2>
+<ol>
+<li>Which ? : <strong>both</strong> (menu opens drawer; floating ? setup panel links to chat).</li>
+<li>Log in as admin notes: <strong>show, clearly marked</strong>.</li>
+<li>Starter questions: <strong>yes</strong>.</li>
+<li>Support role: <strong>advisor-level answers</strong>.</li>
+<li>Log in as "Email me this answer": <strong>to the admin's own address</strong>.</li>
+<li>Advisor answer email branding: <strong>white-label</strong>.</li>
+<li>Model, key, cost caps, article authors: Alex.</li>
+</ol>
+</body></html>
