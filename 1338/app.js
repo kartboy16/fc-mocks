@@ -93,6 +93,19 @@ var STARTERS_SETUP = ["How do I connect a WordPress site?", "How do I connect my
 function starters(setup){
   var list = setup ? STARTERS_SETUP : STARTERS_ADV.slice();
   var r = answerRole();
+  if (opt === "a") {
+    // Proposed defaults: four role-filtered starters.
+    var a;
+    if (setup) a = STARTERS_SETUP.concat(["How do I add my logo and branding?"]);
+    else if (r === "admin") a = ["How do I connect a WordPress site?", "How do I schedule a social post?", "How do I send a post to multiple advisors?", "How do I approve new users?"];
+    else a = STARTERS_ADV.concat(["How do I add my logo and branding?"]);
+    var out = '<div class="starters"><span class="lbl">'+(setup?'Setup questions':'Try asking')+'</span>';
+    a.forEach(function(st){
+      var adm = st.indexOf("multiple advisors") >= 0;
+      out += '<button type="button" class="starter'+(adm?' adm':'')+'" data-ask="'+(adm?'admin':'wp')+'">'+esc(st)+(adm?' <span class="xb">Admin</span>':'')+'</button>';
+    });
+    return out + '</div>';
+  }
   var h = '<div class="starters"><span class="lbl">'+(setup?'Setup questions':'Try asking')+'</span>';
   list.forEach(function(s){ h += '<button type="button" class="starter" data-ask="wp">'+esc(s)+'</button>'; });
   if (r === "admin") h += '<button type="button" class="starter adm" data-ask="admin">How do I send a post to multiple advisors? <span class="xb">Admin</span></button>';
@@ -151,6 +164,10 @@ function chatBody(setup){
     h += '<div class="bub me">How do I connect a WordPress site?</div><div class="bub bot"><div class="msg err" style="margin:0">Sorry, I couldn’t get an answer just now. <button type="button" class="btn sm" data-retry>Try again</button></div></div>';
   } else if (S.view === "limit") {
     h += '<div class="bub me">How do I schedule a social post?</div><div class="bub bot"><div class="msg warn" style="margin:0"><b>You’ve asked a lot of questions in a short time.</b> Please wait a few minutes and try again, or email support.</div><button type="button" class="golink" data-support>Still stuck? Email support</button></div>';
+  } else if (S.view === "daily") {
+    h += '<div class="bub me">How do I connect a WordPress site?</div><div class="bub bot"><div class="msg warn" style="margin:0"><b>You’ve reached today’s limit of help chat questions.</b> You can ask again tomorrow.</div><button type="button" class="golink" data-support>Still stuck? Email support</button></div>';
+  } else if (S.view === "monthly") {
+    h += '<div class="bub bot"><div class="msg warn" style="margin:0"><b>The help chat has reached its limit for this month, so it’s paused for now.</b> Our team can still help.</div><button type="button" class="golink" data-support>Still stuck? Email support</button></div>';
   } else if (S.view === "down") {
     h += '<div class="bub bot"><div class="msg warn" style="margin:0"><b>The help chat isn’t available right now.</b> You can still email support.</div><button type="button" class="golink" data-support>Email support</button></div>';
   }
@@ -170,7 +187,7 @@ function chatShell(kind, setup){
   h += '<div class="ch"><div><h2>Help <span class="xb">Experimental</span></h2><div class="sub">How-to answers for using the app</div></div><span class="sp"></span><button type="button" title="Start over" data-restart aria-label="Start over">↺</button>'+(kind==="inline"?'':'<button type="button" data-close aria-label="Close help">✕</button>')+'</div>';
   h += roleLine();
   h += '<div class="cb">' + chatBody(setup) + '</div>';
-  var dis = (S.view === "limit" || S.view === "down");
+  var dis = (S.view === "limit" || S.view === "down" || S.view === "daily" || S.view === "monthly");
   h += '<div class="cf"><form data-form><input type="text" placeholder="Ask how to do something…" aria-label="Your question"'+(dis?' disabled':'')+'><button type="submit" class="send"'+(dis?' disabled':'')+'>Send</button></form><div class="foot"><span>How-to help only. It can’t make changes for you.</span><button type="button" data-support>Still stuck? Email support</button></div></div>';
   if (S.toast) h += '<div class="toast2" role="status"><span>'+esc(S.toast)+'</span>'+(S.toast.indexOf("Emailed")===0?'<button type="button" data-mail="answer">View email</button>':'')+'</div>';
   h += '</section>';
@@ -215,22 +232,21 @@ function setupPanel(){
 }
 
 function emailPreview(kind){
-  var advisorFacing = !(S.who === "admin");
   var h = '<div style="padding:14px 18px"><p><button type="button" class="btn sm" data-mailback>← Back to the chat</button> <span class="muted small">Preview of the email. Nothing is sent from this mock.</span></p></div><div class="mailwrap"><div class="mail">';
   if (kind === "answer") {
-    h += '<div class="mh"><div><b>From:</b> '+(advisorFacing ? 'Your Firm Name &lt;no-reply@example.com&gt;' : 'App notifications &lt;no-reply@example.com&gt;')+'</div><div><b>To:</b> '+(lia() && S.who==="admin" ? 'pat.admin@example.com' : userEmail())+'</div><div><b>Subject:</b> Your help answer: '+(S.view==="admin"?'Send a post to multiple advisors':'Connect a WordPress site')+'</div></div>';
-    h += '<div class="mb">'+(advisorFacing ? '<div class="brand">Your Firm Name</div>' : '');
+    h += '<div class="mh"><div><b>From:</b> '+'FinancialContent (existing FC system sender)'+'</div><div><b>To:</b> '+(lia() && S.who==="admin" ? 'pat.admin@example.com' : userEmail())+'</div><div><b>Subject:</b> Your help answer: '+(S.view==="admin"?'Send a post to multiple advisors':'Connect a WordPress site')+'</div></div>';
+    h += '<div class="fcbrand"><span class="fclogo">FC</span> FinancialContent</div><div class="mb">';
     h += '<p>Hi '+(lia() && S.who==="admin" ? 'Pat' : esc(userName().split(" ")[0]))+',</p><p>Here is the answer you asked for in Help.</p>';
     if (S.view === "admin") {
-      if (answerRole() === "admin") h += '<p><b>Send a post to multiple advisors</b></p>' + adminSteps() + '<p><a href="#">Open Content</a></p>';
+      if (answerRole() === "admin") h += '<p><b>Send a post to multiple advisors</b></p>' + adminSteps() + '<p><a href="#" data-nav>Open Content →</a> (financialcontent.ca)</p>';
       else {
         h += '<p><b>Send to multiple advisors</b></p><p>You don’t have access to this feature. It’s only available to admins. If you need a post sent to several advisors, contact support and we’ll help.</p>';
         if (answerRole() === "lia") h += '<div class="anote"><span class="tag">ADMIN NOTE · ONLY YOU SEE THIS</span>' + adminSteps() + '</div>';
       }
     } else {
-      h += '<p><b>Connect a WordPress site</b></p><ol><li>Open <b>Website</b> and go to the <b>Settings</b> tab.</li><li>Open <b>WordPress setup</b> and choose your hosting.</li><li>Enter your Website URL, WordPress username and password.</li><li>Select <b>Test connection</b>.</li></ol><p><a href="#">Open Website settings</a> (yourfirm.example)</p>';
+      h += '<p><b>Connect a WordPress site</b></p><ol><li>Open <b>Website</b> and go to the <b>Settings</b> tab.</li><li>Open <b>WordPress setup</b> and choose your hosting.</li><li>Enter your Website URL, WordPress username and password.</li><li>Select <b>Test connection</b>.</li></ol><p><a href="#" data-nav>Open Website settings →</a> (financialcontent.ca)</p>';
     }
-    h += '<p class="muted small">Source: Help articles</p></div><div class="mf">'+(advisorFacing ? 'Your Firm Name · 123 Example St, Vancouver, BC' : 'Sent because you chose “Email me this answer” in Help.')+'</div>';
+    h += '<p class="muted small">Source: Help articles</p></div><div class="mf">'+'FinancialContent · Sent because you chose “Email me this answer” in Help. This email was sent only to you.'+'</div>';
   } else {
     h += '<div class="mh"><div><b>From:</b> App notifications &lt;no-reply@example.com&gt;</div><div><b>To:</b> Support</div><div><b>Subject:</b> Help chat: '+(S.view==="admin"?'How do I send a post to multiple advisors?':'How do I connect a WordPress site?')+'</div></div>';
     h += '<div class="mb"><p><b>From:</b> '+userName()+' &lt;'+userEmail()+'&gt; · <b>Role:</b> '+(answerRole()==="admin"?"admin":answerRole()==="lia"?"admin logged in as advisor":"advisor")+'</p><p><b>Question:</b> '+(S.view==="admin"?'How do I send a post to multiple advisors?':'How do I connect a WordPress site?')+'</p><p><b>Added:</b> (none)</p><p><b>Chat:</b></p><pre style="white-space:pre-wrap;background:#f5f7fa;padding:8px;border-radius:4px;font-size:12.5px">You: …\nHelp: …</pre><p class="muted small">Internal email to support; may include admin notes.</p></div>';
@@ -263,7 +279,7 @@ function bar(){
   h += '<span class="grp"><span class="lbl">Profile menu</span>'+b("menu","1","Open",S.menu)+b("menu","0","Closed",!S.menu)+'</span>';
   var p = S.panel;
   h += '<span class="grp"><span class="lbl">Panel</span>'+b("panel", opt==="c"?"chat":"closed","Closed", p==="closed" || (opt==="c" && p==="chat" && false))+b("panel","chat", opt==="c"?"Chat":"Chat open", p==="chat" && !S.mail)+(opt!=="c"?b("panel","setup","Setup ? panel", p==="setup"):'')+b("panel","support","Support form", p==="support")+b("panel","sent","Support sent", p==="sent")+'</span>';
-  h += '<span class="grp"><span class="lbl">Chat</span>'+b("view","empty","First open",S.view==="empty")+b("view","loading","Typing",S.view==="loading")+b("view","wp","WordPress answer",S.view==="wp")+b("view","admin","Admin-only question",S.view==="admin")+b("view","offtopic","Off-topic",S.view==="offtopic")+b("view","error","Error",S.view==="error")+b("view","limit","Rate-limited",S.view==="limit")+b("view","down","Unavailable",S.view==="down")+'</span>';
+  h += '<span class="grp"><span class="lbl">Chat</span>'+b("view","empty","First open",S.view==="empty")+b("view","loading","Typing",S.view==="loading")+b("view","wp","WordPress answer",S.view==="wp")+b("view","admin","Admin-only question",S.view==="admin")+b("view","offtopic","Off-topic",S.view==="offtopic")+b("view","error","Error",S.view==="error")+b("view","limit","Rate-limited",S.view==="limit")+(opt==="a"?b("view","daily","Daily limit",S.view==="daily")+b("view","monthly","Monthly cap",S.view==="monthly"):'')+b("view","down","Unavailable",S.view==="down")+'</span>';
   h += '<span class="grp"><span class="lbl">Email preview</span>'+b("mail","answer","Answer email",S.mail==="answer")+b("mail","support","Support email",S.mail==="support")+'</span>';
   h += '<span class="sp"></span><span class="grp">'+b("phone","0","Desktop",!S.phone)+b("phone","1","390 phone",S.phone)+'</span>';
   return h;

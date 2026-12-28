@@ -2,30 +2,77 @@
 <style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin-top:24px}
 table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}</style></head><body>
 <p><a href="index.html">← #1338 hub</a> · <a href="build-contract.md">Download .md</a> · <a href="https://github.com/kartboy16/content-library/issues/1338">#1338</a></p>
-<h1>Build contract: #1338 help chatbot on the ? icon</h1>
+<h1>Build contract: #1338 help chatbot on the ? icon (final, A only)</h1>
 <p>Issue: https://github.com/kartboy16/content-library/issues/1338
-Mock hub: https://kartboy16.github.io/fc-mocks/1338/</p>
-<p>Status: waiting for Alex's review, pick and answers to the open questions. Not agent-ready (Alex adds that label).</p>
-<h2>Recommended direction</h2>
-<p><strong>A. Right-side chat drawer, opened from both ? icons.</strong>
-- Help &amp; Support in the profile menu (?-in-circle icon, always present) opens the drawer.
-- The floating ? setup button keeps today's setup checklist; that panel gains an "Ask the help chat" card with setup starter questions (only when the chat is available to the viewer).
-- A: https://kartboy16.github.io/fc-mocks/1338/a-side-drawer.html?panel=chat
-- B (popover above the floating ?): https://kartboy16.github.io/fc-mocks/1338/b-bubble-popover.html?panel=chat
-- C (Help &amp; Support page with chat): https://kartboy16.github.io/fc-mocks/1338/c-help-page.html</p>
+Decision: https://github.com/kartboy16/content-library/issues/1338#issuecomment-8168096066
+Mock hub: https://kartboy16.github.io/fc-mocks/1338/
+Chosen mock, A: https://kartboy16.github.io/fc-mocks/1338/a-side-drawer.html?panel=chat</p>
+<p>Status: direction A chosen by Alex on Dec 28, 2026. This contract waits only for Alex to OK the proposed defaults below. Not agent-ready (Alex adds that label).</p>
+<h2>Decisions (Alex, Dec 28)</h2>
+<ol>
+<li><strong>Design A: right-side chat drawer.</strong></li>
+<li><strong>Help articles:</strong> bots draft them from the code, and Alex reviews them before they go live.</li>
+<li><strong>"Email me this answer" stays</strong>, sent as a normal FinancialContent (FC) system email, not white-labeled. It goes to the advisor themselves, never to their clients. This replaces the earlier white-label default for this email. "Still stuck? Email support" also stays.</li>
+</ol>
+<h2>Proposed defaults for Alex to OK</h2>
+<p>All items in this section are <strong>proposals</strong>, not decisions.</p>
+<p><strong>a. Grok model and xAI key (proposed).</strong> Use <code>grok-4.20-0309-non-reasoning</code>, a non-reasoning model xAI describes as high-performance with industry-leading speed. It is among the lowest-priced text models in the <a href="https://docs.x.ai/docs/models">xAI models docs</a> checked Dec 28, 2026: US$1.25 per 1M input tokens and US$2.50 per 1M output tokens (under 200k prompt tokens). The server reads the model from a setting (for example <code>helpChat.model</code>) so it can be swapped without a code change. Disable web search and other paid tools; the chat answers from approved help articles only.
+Key source: use a new, dedicated xAI API key for each environment. Store it as a server-only private Meteor/Galaxy setting, for example <code>Meteor.settings.XAI_API_KEY</code> at the top level of settings, <strong>never</strong> under <code>Meteor.settings.public</code>. It is never sent to the client, published, or written to logs. Staging and production use separate keys. If the key is missing, show the unavailable state.</p>
+<p><strong>b. Cost cap (proposed numbers, not decided).</strong>
+- <strong>Proposal: 30 questions per user per day</strong>, resetting at midnight Pacific time. A short burst limit (proposal: 5 questions per minute) also applies.
+- <strong>Proposal: US$50 per month</strong> total xAI spend for the help chat in production, resetting on the first day of each calendar month (Pacific time). Staging has its own lower cap (proposal: US$5 per month).
+- All limits are read from server settings and count all model calls, including admin-note calls and retries.
+- When a cap is hit, show a friendly message with <strong>Still stuck? Email support</strong> (copy below). Support email remains available.</p>
+<p><strong>c. Admin notes during Log in as (proposed).</strong> Show advisor-level answers plus a separate purple block labelled <strong>ADMIN NOTE · ONLY YOU SEE THIS</strong> when relevant. Admin notes follow the real admin through <code>supportUserId</code>, the same way #1337 resolves the experimental flag. Only a valid impersonation session whose <code>supportUserId</code> is currently an admin gets admin notes.</p>
+<p><strong>d. Starter questions (proposed).</strong> Four per role, returned by the server and filtered by role. Only show a starter if its help article is approved and live.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Four starters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Advisor</td>
+<td>1. How do I connect a WordPress site? 2. How do I schedule a social post? 3. How do I send an email campaign? 4. How do I add my logo and branding?</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>1. How do I connect a WordPress site? 2. How do I schedule a social post? 3. How do I send a post to multiple advisors? 4. How do I approve new users?</td>
+</tr>
+<tr>
+<td>Admin in Log in as</td>
+<td>Same four as Advisor.</td>
+</tr>
+<tr>
+<td>Support</td>
+<td>Same four as Advisor.</td>
+</tr>
+<tr>
+<td>Opened from the floating setup ?</td>
+<td>1. How do I connect a WordPress site? 2. How do I connect my social accounts? 3. How do I set up email sending? 4. How do I add my logo and branding? (all roles)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>e. Which ? opens the panel (proposed).</strong> Both, as in A. <strong>Help &amp; Support</strong> in the profile menu opens the drawer. The floating setup-help <strong>?</strong> button keeps its setup checklist and adds an <strong>Ask the help chat</strong> card with setup questions.</p>
+<p><strong>f. Support role (proposed).</strong> Support users get advisor-level answers, not admin answers, both in their own account and when logged in as an advisor. No admin notes.
+Alternative: give support the same access as admins (full admin answers, and admin notes during Log in as), or admin notes only during Log in as while keeping their own account at advisor level. This makes support easier but exposes admin-only instructions to support users.</p>
+<p><strong>g. Experimental badge (proposed).</strong> The chat and its amber <strong>Experimental</strong> badge sit behind the #1337 flag. In an admin's own account, the chat shows only when that admin's toggle is on. During Log in as, it follows the real admin (<code>supportUserId</code>) toggle. Advisors don't see it until the feature graduates; after graduation, remove the Experimental badge.</p>
+<p><strong>h. Email recipient during Log in as (proposed).</strong> Send "Email me this answer" to the real admin's own address, including any admin note, so admin notes never reach the advisor's inbox.</p>
 <h2>Screens</h2>
 <ol>
-<li><strong>Entry points.</strong> Profile menu: Help &amp; Support gets the helper line "Ask how to do something" and an Experimental badge while flagged. Floating ?: unchanged look; setup panel adds the dashed "Ask how to set these up" card with <strong>Ask the help chat</strong>.</li>
-<li><strong>Chat drawer.</strong> Header "Help" + amber <strong>Experimental</strong> badge, subtitle "How-to answers for using the app", start-over and close. Role line: "Answering as admin · admin how-tos included", "Answering as advisor", or "Logged in as Jane Advisor · answers match what the advisor sees, plus admin notes only you see". Body, question box "Ask how to do something…", <strong>Send</strong>, footer "How-to help only. It can't make changes for you." and <strong>Still stuck? Email support</strong>.</li>
-<li><strong>Answer.</strong> Short title, numbered steps, <strong>Open {screen} →</strong> button that navigates to the FC screen, "Source: Help article … · {screen path}", "Was this helpful? 👍 👎", <strong>✉ Email me this answer</strong>.</li>
-<li><strong>Admin-only question</strong> ("How do I send a post to multiple advisors?", the admin-only Send to multiple advisors feature, #824):</li>
+<li><strong>Entry points.</strong> Profile menu: Help &amp; Support gets the helper line "Ask how to do something" and an amber Experimental badge while flagged. Floating ?: unchanged look and visibility; its setup panel adds the dashed "Ask how to set these up" card with <strong>Ask the help chat</strong>, only when the chat is available.</li>
+<li><strong>Chat drawer.</strong> Header "Help" + amber <strong>Experimental</strong> badge, subtitle "How-to answers for using the app", start-over and close buttons. Role line, conversation, question box "Ask how to do something…", <strong>Send</strong>, footer "How-to help only. It can't make changes for you." and <strong>Still stuck? Email support</strong>. Close with ✕, Esc or by clicking outside; return focus to the control that opened it.</li>
+<li><strong>Answer.</strong> Short title, numbered steps, <strong>Open {screen} →</strong> button, "Source: Help article … · {screen path}", "Was this helpful? 👍 👎", <strong>✉ Email me this answer</strong>. Buttons open only allow-listed FC screens; the user's normal permissions still apply.</li>
+<li><strong>Admin-only question</strong> ("How do I send a post to multiple advisors?", Send to multiple advisors, #824):</li>
 <li>Admin: full steps (Content → Share → Send to multiple advisors → Advisors → Extras → Review → Done) with an Admin badge.</li>
 <li>Advisor: "You don't have access to this feature. It's only available to admins. If you need a post sent to several advisors, contact support and we'll help." + Still stuck? Email support. No admin steps.</li>
-<li>Admin logged in as advisor: the advisor answer, then a separate purple block <strong>ADMIN NOTE · ONLY YOU SEE THIS</strong> with the admin steps and Open Content →.</li>
-<li><strong>Off-topic decline.</strong> "I can only help with how to use the app, so I can't help with that. I can't give financial, investment, tax or legal advice. Here are some things I can help with:" + starters.</li>
-<li><strong>Email me this answer.</strong> Toast "Emailed to {address}" with <strong>View email</strong>. Sends to the signed-in user's own login email; during Log in as, to the admin's own address (proposed).</li>
-<li><strong>Still stuck? Email support.</strong> Form: Your question (prefilled), Anything to add? (optional), Chat included with your message (read-only transcript + role), Reply to (read-only). <strong>Send to support</strong> → "Sent to support. We'll reply to {address}." with Back to chat.</li>
-<li><strong>Flag off / advisor while experimental.</strong> Help &amp; Support opens today's email-only page; floating ? keeps today's setup panel; no chat.</li>
+<li>Admin logged in as advisor: the advisor answer, then <strong>ADMIN NOTE · ONLY YOU SEE THIS</strong> with the admin steps and Open Content →.</li>
+<li><strong>Email me this answer.</strong> Toast "Emailed to {address}" with <strong>View email</strong> (the preview is mock-only). See Email answer below.</li>
+<li><strong>Still stuck? Email support.</strong> Form: Your question (prefilled), Anything to add? (optional), Chat included with your message (read-only transcript + role), Reply to (read-only). <strong>Send to support</strong> → "Sent to support. We'll reply to {address}." with Back to chat. Sends to the support address the Help &amp; Support page already uses. Keep admin notes out of anything shown or sent to the advisor.</li>
+<li><strong>Flag off / advisor while experimental.</strong> Help &amp; Support opens today's email-only page (<code>/content-library/help</code>); floating ? keeps today's setup panel; no chat.</li>
+<li><strong>Admin review of logged questions.</strong> Admins can see unanswered, declined and thumbs-down questions in a capped, paged list.</li>
 </ol>
 <h2>States</h2>
 <table>
@@ -37,147 +84,250 @@ Mock hub: https://kartboy16.github.io/fc-mocks/1338/</p>
 </thead>
 <tbody>
 <tr>
-<td>First open / empty</td>
-<td>"Hi {first name}, what would you like to do?" + "Ask me how to do something in the app. I can explain the steps and point you to the right screen. I can't make changes for you." + 3–4 starter questions (role-filtered; setup starters from the setup panel).</td>
+<td>Empty / first open</td>
+<td>"Hi {first name}, what would you like to do?" + "Ask me how to do something in the app. I can explain the steps and point you to the right screen. I can't make changes for you." + 4 starter questions. Empty submissions do nothing. If no approved articles exist, show "The help chat isn't available right now." and Still stuck? Email support.</td>
 </tr>
 <tr>
-<td>Typing / loading</td>
-<td>User bubble + animated dots, "Looking that up…"</td>
+<td>Loading</td>
+<td>User bubble + animated dots, "Looking that up…". Disable Send while waiting.</td>
 </tr>
 <tr>
-<td>Answer (success)</td>
-<td>Steps, Open button, sources, feedback, Email me this answer.</td>
+<td>Success</td>
+<td>Title, steps, Open button, approved source, feedback, Email me this answer.</td>
 </tr>
 <tr>
 <td>No access</td>
-<td>Advisor asks about an admin-only feature: no-access message, no admin steps.</td>
+<td>Advisor or support asks about an admin-only feature: no-access message, no admin steps.</td>
 </tr>
 <tr>
 <td>Admin note</td>
-<td>Log in as only; separate block under the advisor answer.</td>
+<td>Valid admin Log in as only; separate marked block under the advisor answer.</td>
 </tr>
 <tr>
 <td>Off-topic</td>
-<td>Polite decline + starters.</td>
+<td>"I can only help with how to use the app, so I can't help with that. I can't give financial, investment, tax or legal advice. Here are some things I can help with:" + starters.</td>
+</tr>
+<tr>
+<td>No matching article</td>
+<td>"I don't have a help article for that yet." + <strong>Still stuck? Email support</strong>. Log as unanswered.</td>
 </tr>
 <tr>
 <td>Error</td>
-<td>"Sorry, I couldn't get an answer just now." + <strong>Try again</strong>.</td>
+<td>"Sorry, I couldn't get an answer just now." + <strong>Try again</strong> and Still stuck? Email support. Keep the conversation.</td>
 </tr>
 <tr>
-<td>Rate-limited</td>
-<td>"You've asked a lot of questions in a short time. Please wait a few minutes and try again, or email support." Input disabled until the window resets.</td>
+<td>Rate-limited (burst or xAI 429)</td>
+<td>"You've asked a lot of questions in a short time. Please wait a few minutes and try again, or email support." + <strong>Still stuck? Email support</strong>. Input disabled until the window resets.</td>
+</tr>
+<tr>
+<td>Daily limit hit</td>
+<td>"You've reached today's limit of help chat questions. You can ask again tomorrow." + <strong>Still stuck? Email support</strong>.</td>
+</tr>
+<tr>
+<td>Monthly spend cap hit</td>
+<td>"The help chat has reached its limit for this month, so it's paused for now. Our team can still help." + <strong>Still stuck? Email support</strong>.</td>
 </tr>
 <tr>
 <td>Unavailable</td>
-<td>"The help chat isn't available right now. You can still email support." + Email support.</td>
+<td>"The help chat isn't available right now. You can still email support." + Still stuck? Email support.</td>
 </tr>
 <tr>
 <td>Feedback</td>
 <td>👍 "Thanks for the feedback." 👎 "Thanks. We'll review this answer."</td>
 </tr>
 <tr>
-<td>Email sent</td>
-<td>Toast "Emailed to {address}". Email failure: "Couldn't send the email. Try again."</td>
+<td>Email</td>
+<td>Sending: disable the button to prevent duplicates. Sent: toast "Emailed to {address}". Failure: "Couldn't send the email. Try again."</td>
 </tr>
 <tr>
 <td>Support sent</td>
-<td>"Sent to support. We'll reply to {address}."</td>
+<td>"Sent to support. We'll reply to {address}." Failure: "Couldn't send to support. Try again." and keep the form contents.</td>
 </tr>
 </tbody>
 </table>
 <h2>Copy</h2>
-<p>All copy above is proposed for Alex. No compliance copy is involved. If any disclaimer is needed later (for example about AI answers), mark it PLACEHOLDER until Alex supplies it.</p>
+<ul>
+<li>Use "Website" and "news page" in help articles, never other names for those screens.</li>
+<li>Generic names only: "Jane Advisor", "Your Firm Name", example.com.</li>
+<li>All newly added copy is proposed. Any compliance or AI disclaimer copy is <strong>PLACEHOLDER</strong> until Alex supplies it; none is written here.</li>
+</ul>
+<h2>Role logic</h2>
+<p>The server decides the role for every request (starters, questions, feedback, answer email, support email) from <code>this.userId</code> plus a validated impersonation token (<code>getValidImpersonationSession</code>). Client role, flag or admin values are ignored.</p>
+<table>
+<thead>
+<tr>
+<th>Who</th>
+<th>Answer</th>
+<th>Admin notes</th>
+<th>Experimental access</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Advisor</td>
+<td>Advisor-approved articles only. Admin-only feature: no access, contact support.</td>
+<td>Never</td>
+<td>Only after graduation</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>Full answers, including admin-only features.</td>
+<td>Not needed</td>
+<td>Only when their own #1337 toggle is on, until graduation</td>
+</tr>
+<tr>
+<td>Admin in Log in as</td>
+<td>What the advisor sees.</td>
+<td>Separate marked block, only if the validated session's <code>supportUserId</code> is an admin and that admin's flag allows it (or the feature graduated)</td>
+<td>When the real admin's toggle is on</td>
+</tr>
+<tr>
+<td>Support</td>
+<td>Advisor-level answers (proposed).</td>
+<td>Never (proposed), including when support is logged in as an advisor</td>
+<td>Only after graduation (proposed)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Acting as:</strong> the admin is still signed in as themselves, so they get admin answers according to their own toggle.</li>
+<li>Expired, revoked or forged impersonation tokens are treated as a regular advisor session: no admin notes, and no experimental access unless graduated. Before graduation this means the server refuses.</li>
+<li>Filter by role <strong>on the server before retrieval reaches the model</strong>. Admin-only articles never enter an advisor's or support user's prompt. For Log in as, generate the advisor answer from advisor content and the admin note from a separate server-side call.</li>
+<li>Store conversation history on the server, tied to the effective user and the real user. Re-check the role before reusing history, returning answers or sending email. After the admin returns to their account or the session ends, admin notes must not appear to the advisor.</li>
+<li>To show a specific no-access message without exposing admin content, use a small approved list of admin-only feature names, or return the generic no-access/off-topic response. Never send the admin article itself.</li>
+</ul>
+<h2>Help article workflow</h2>
+<ol>
+<li><strong>Draft.</strong> Bots read the code and draft versioned Markdown help articles, for example under <code>private/help-kb/</code>. Each article records title, roles (advisor, admin or both), FC screen and route, source files or commit, and status.</li>
+<li><strong>Review.</strong> Bots open a pull request. Alex reviews each draft and requests changes or approves it. Record the approval against that version.</li>
+<li><strong>Publish.</strong> Only articles Alex has approved go live. The chat never retrieves drafts, rejected articles or unapproved changes.</li>
+<li><strong>Update.</strong> When a feature changes, bots draft an update to its article and Alex reviews it before the update goes live. The previous approved version can remain live only if it is still accurate; otherwise remove it until approved. Unanswered, declined and thumbs-down questions feed the next round of drafts.</li>
+<li>Use generic names, correct UI terms ("Website", "news page"), and no secrets or client data. Mark any compliance copy <strong>PLACEHOLDER</strong>.</li>
+<li>Review happens in GitHub; no new article-editing admin UI is needed.</li>
+</ol>
+<h2>Email answer</h2>
+<p><strong>Offered alongside the chat</strong>, not instead of it. Decided by Alex: a normal FC system email, with FC branding, <strong>not white-labeled</strong>.</p>
+<ul>
+<li>Reuse the existing FC system email template and sender. Header shows <strong>FinancialContent</strong>. Subject: "Your help answer: {title}".</li>
+<li>Body: greeting, the answer and its numbered steps, an <strong>Open {screen}</strong> link into the FC app, and the help article source. Footer: "Sent because you chose “Email me this answer” in Help." Send HTML and plain text.</li>
+<li>Recipient: the signed-in user's own login email. The advisor emails themselves, <strong>never their clients</strong>. No recipient field, no CC or BCC.</li>
+<li>The server re-checks that the answer belongs to the caller and that the caller may still see its content, and rate-limits repeat sends. Don't accept arbitrary email content or recipients from the browser.</li>
+<li>During Log in as, proposed: send to the real admin's own address (see proposed default h).</li>
+<li>This decision applies only to this system email and does not change client-facing posts, share links, news pages or emails to advisors' clients, which remain white-labeled.</li>
+<li>No live send without Alex's OK. Test with a mocked mail sender.</li>
+</ul>
 <h2>Data and server</h2>
 <ul>
-<li><strong>Knowledge base:</strong> curated, versioned help articles in the repo (for example private/help-kb/), each with roles (advisor, admin or both) and the FC screen it describes. Updated in the same PR as the feature it describes.</li>
-<li><strong>Role decided on the server</strong> for every question from this.userId plus a validated impersonation token (getValidImpersonationSession). Client role or admin flags are ignored. Expired, revoked or forged tokens count as advisor.</li>
-<li><strong>Role filter before retrieval reaches the model:</strong> admin-only articles never enter an advisor's prompt. A test proves this, including jailbreak-style questions.</li>
-<li><strong>Log in as:</strong> answer built for the advisor; admin notes returned as a separate field, rendered in the admin-note block, only when the session's supportUserId is an admin.</li>
-<li><strong>Model:</strong> Grok / xAI API; key in server settings only. Explains only, never acts, never reads advisor data.</li>
-<li><strong>Rate limit</strong> per user plus a global cap, enforced on the server.</li>
-<li><strong>Logging:</strong> question, answer, role context, sources, feedback, declined/unanswered flag. No advisor client data. Admin list of unanswered, declined and thumbs-down questions, capped and paged.</li>
-<li><strong>Experimental flag (#1337):</strong> chat UI hidden and server methods refuse unless the flag is on for the caller, until it graduates. During Log in as, follows Alex's #1337 decision (shown when the admin's own toggle is on).</li>
-<li><strong>Email me this answer:</strong> server re-checks that the answer belongs to the caller; recipient is the caller's login email (admin's own email during Log in as). No live send without Alex's OK.</li>
-<li><strong>Email support:</strong> sends question, transcript and role context to the support address the Help page uses.</li>
+<li>Add an xAI provider (the current <code>server/ai-service.js</code> supports OpenAI, Anthropic and Google only).</li>
+<li>The chat explains only. It never sends, publishes, connects or changes settings, and never reads advisor data (contacts, campaigns, posts). Give the model no action tools.</li>
+<li>Decline off-topic questions, financial/investment/tax/legal advice, general chat, other products, and requests for another advisor's data.</li>
+<li>Enforce limits on the server atomically, including concurrent requests. Reserve an upper estimate of each call's cost before calling xAI and settle it from returned usage; stop before the cap would be exceeded. Limit question length, conversation history and output tokens.</li>
+<li>During Log in as, count daily usage against the real user (<code>supportUserId</code>), so switching advisors doesn't reset the limit and doesn't use up the advisor's allowance.</li>
+<li>Log question, answer, role context, sources, model, token usage, cost, feedback, and declined/unanswered flags. No advisor client data and no API keys.</li>
+<li>Experimental flag (#1337): chat UI is hidden and server methods refuse unless the flag allows the caller, until it graduates. If the chat is ready before #1337, keep it behind its own off-by-default server check.</li>
 </ul>
-<h2>White-label note (email)</h2>
-<p>The issue says the chat lives inside the app, so white-label rules don't apply. The standing white-label rule also allows FC branding in system emails to advisors. The mock still shows the advisor's "Email me this answer" email white-labelled (Your Firm Name sender and header, links on the advisor's own domain, no FC branding or links), because it is cheap and safe. Admin answer emails can use app branding. Conflict to confirm with Alex: branded vs white-label advisor answer email. Default: white-label.</p>
 <h2>In scope</h2>
-<p>Entry points, drawer UI and states, knowledge base and role-filtered retrieval, xAI provider, role detection incl. Log in as, admin notes, rate limit, logging and admin review list, thumbs feedback, Email me this answer, support handoff, experimental flag gating, tests in the issue, FC Tester pass on staging.</p>
+<p>Design A only: both entry points, right-side drawer and all states, desktop and mobile; knowledge base with approval gating; role-filtered retrieval; xAI provider and settings; role detection including Log in as; admin notes; daily limits and monthly spend cap; logging and admin review list; thumbs feedback; Email me this answer as a normal FC email; support handoff; experimental flag gating; tests; FC Tester pass on staging. Article drafting and review are estimated separately.</p>
 <h2>Out of scope</h2>
-<p>Taking actions for the user, reading advisor data, financial/investment/tax/legal advice, fixing the /help route in Preferences and CreateContent (separate small fix), changing the setup checklist itself, live email tests without Alex's OK.</p>
+<ul>
+<li>Directions B (floating bubble popover) and C (chat on the Help &amp; Support page).</li>
+<li>A custom white-label version of the answer email, and sending answers to advisors' clients.</li>
+<li>An article-editing or approval screen inside the app.</li>
+<li>Taking actions for the user, reading advisor data, web search, financial/investment/tax/legal advice.</li>
+<li>Fixing the <code>/help</code> route in Preferences and CreateContent (separate small fix), changing the setup checklist itself, live email tests without Alex's OK.</li>
+</ul>
 <h2>Desktop vs mobile</h2>
 <ul>
-<li>Desktop: drawer 420 px on the right (setup sheet is 400 px), screen behind dimmed; profile menu anchored to the rail Profile avatar.</li>
-<li>Phone (390 px checked): drawer full screen; header buttons at least 36–44 px; starters full width; composer stays at the bottom; C stacks topics above the chat.</li>
+<li><strong>Desktop:</strong> drawer 420 px on the right (setup sheet is 400 px), screen behind dimmed; profile menu anchored to the rail Profile avatar. Keyboard: Tab stays in the open drawer, Esc closes it.</li>
+<li><strong>Phone (390 px):</strong> drawer is full screen; header buttons at least 44 px; starter questions full width; composer stays at the bottom and remains usable when the on-screen keyboard opens; long email links wrap.</li>
+</ul>
+<h2>Tests</h2>
+<ul>
+<li>Role detection: advisor, admin, admin in Log in as, support, Acting as; client-supplied role ignored; expired, revoked or forged token.</li>
+<li>Admin-only articles never reach an advisor's or support user's prompt, response, email or history, including attempts to bypass the rules.</li>
+<li>Admin notes appear only for a valid admin <code>supportUserId</code>.</li>
+<li>Flag off: chat hidden and server refuses. Flag on: admin sees it. Log in as: follows the real admin's toggle. Advisor before graduation: hidden.</li>
+<li>Unapproved articles and unapproved edits are never retrieved.</li>
+<li>Off-topic refusal; model has no actions or advisor data.</li>
+<li>Per-minute, daily and monthly caps, including concurrent requests; settings change takes effect.</li>
+<li>API key absent from client bundles, publications, responses and logs.</li>
+<li>Email uses the FC system template, goes only to the correct recipient, and admin notes never go to the advisor. Mocked mail only.</li>
+<li>Desktop and 390 px phone layouts and keyboard use.</li>
 </ul>
 <h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
 <table>
 <thead>
 <tr>
 <th>Part</th>
-<th>A</th>
-<th>B</th>
-<th>C</th>
+<th style="text-align: right;">Earlier A</th>
+<th style="text-align: right;">Final A</th>
+<th>Change</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>UI panel</td>
-<td>1.5–2.25 h</td>
-<td>1.25–2 h</td>
-<td>1.75–2.5 h</td>
+<td>UI panel (entry points, chat, states, mobile)</td>
+<td style="text-align: right;">1.5–2.25 h</td>
+<td style="text-align: right;">1.5–2.25 h</td>
+<td>None</td>
 </tr>
 <tr>
-<td>Role-aware backend + knowledge base</td>
-<td>2.5–3.5 h</td>
-<td>2.5–3.5 h</td>
-<td>2.5–3.5 h</td>
+<td>Role-aware answer backend + help knowledge base</td>
+<td style="text-align: right;">2.5–3.5 h</td>
+<td style="text-align: right;">2.5–3.5 h</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Configurable model and keys, article approval gating, daily and monthly spend caps</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">0.5–0.75 h</td>
+<td>Added for these decisions and proposed defaults</td>
 </tr>
 <tr>
 <td>Email me this answer</td>
-<td>0.5–0.75 h</td>
-<td>0.5–0.75 h</td>
-<td>0.5–0.75 h</td>
+<td style="text-align: right;">0.5–0.75 h</td>
+<td style="text-align: right;">0.25–0.5 h</td>
+<td>Reduced by reusing the normal FC system email</td>
 </tr>
 <tr>
-<td>Support handoff</td>
-<td>0.5–0.75 h</td>
-<td>0.5–0.75 h</td>
-<td>0.5–0.75 h</td>
+<td>Still stuck? Email support</td>
+<td style="text-align: right;">0.5–0.75 h</td>
+<td style="text-align: right;">0.5–0.75 h</td>
+<td>None</td>
 </tr>
 <tr>
 <td>Log in as admin notes</td>
-<td>0.5–0.75 h</td>
-<td>0.5–0.75 h</td>
-<td>0.5–0.75 h</td>
+<td style="text-align: right;">0.5–0.75 h</td>
+<td style="text-align: right;">0.5–0.75 h</td>
+<td>None</td>
 </tr>
 <tr>
 <td>FC Tester + fix loop</td>
-<td>1.75–2.5 h</td>
-<td>1.75–2.5 h</td>
-<td>1.75–2.5 h</td>
+<td style="text-align: right;">1.75–2.5 h</td>
+<td style="text-align: right;">2–2.75 h</td>
+<td>Adds cap, approval and email checks</td>
 </tr>
 <tr>
-<td><strong>Total</strong></td>
-<td><strong>7.25–10.5 h</strong></td>
-<td>7–10.25 h</td>
-<td>7.5–10.75 h</td>
+<td><strong>Build total</strong></td>
+<td style="text-align: right;"><strong>7.25–10.5 h</strong></td>
+<td style="text-align: right;"><strong>7.75–11.25 h</strong></td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Help article drafting and review (separate)</strong></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;"><strong>1–1.5 h</strong></td>
+<td>Initial set of about 10–12 articles: bots draft from code, apply Alex's review changes, FC Tester checks steps. Alex's own review time is not included.</td>
+</tr>
+<tr>
+<td><strong>Total including articles</strong></td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"><strong>8.75–12.75 h</strong></td>
+<td></td>
 </tr>
 </tbody>
 </table>
 <p>Depends on #1337. Staging first; Alex merges to main.</p>
 <h2>Email option (standing rule)</h2>
-<p>Yes, alongside the chat: "Email me this answer" and "Still stuck? Email support" are part of the mock. Email does not replace the chat.</p>
-<h2>Open questions (proposed defaults)</h2>
-<ol>
-<li>Which ? : <strong>both</strong> (menu opens drawer; floating ? setup panel links to chat).</li>
-<li>Log in as admin notes: <strong>show, clearly marked</strong>.</li>
-<li>Starter questions: <strong>yes</strong>.</li>
-<li>Support role: <strong>advisor-level answers</strong>.</li>
-<li>Log in as "Email me this answer": <strong>to the admin's own address</strong>.</li>
-<li>Advisor answer email branding: <strong>white-label</strong>.</li>
-<li>Model, key, cost caps, article authors: Alex.</li>
-</ol>
+<p>Yes. <strong>The email answer is offered alongside the chat:</strong> each answer has <strong>Email me this answer</strong>, and <strong>Still stuck? Email support</strong> is always available in the drawer. Email does not replace the chat.</p>
 </body></html>

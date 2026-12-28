@@ -18,27 +18,27 @@ code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px;overflo
 <p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1338">#1338</a> · <a href="build-contract.html">Build contract</a> · <a href="build-contract.md">.md</a></p>
 <h1>#1338: help chatbot on the ? icon, role-aware how-to answers</h1>
 <p><b>The ask (Alex, Dec 28):</b> a chatbot behind the <b>?</b> icon that only answers how-to questions about the app (for example how to connect a WordPress site, or how to send a post to several advisors). Answers depend on role: an advisor asking about an admin-only feature is told they don’t have access and to contact support; an admin gets the full explanation; an admin logged in as an advisor sees what the advisor sees plus clearly marked admin notes.</p>
-<p class="r"><b>Recommendation: A, a right-side chat drawer, opened from both ? icons.</b> <b>Help &amp; Support</b> in the profile menu (the ?-in-circle icon, always there) opens the drawer from any screen. The floating <b>?</b> setup button keeps its setup checklist, and that panel gets an <b>Ask the help chat</b> card with setup questions, so setup help isn’t lost. The drawer matches the existing setup-help sheet (right side, 400–420 px, full screen on phones) and leaves the screen behind visible, so the “Open …” button in an answer makes sense. B (popover above the floating ?) is lighter but the floating ? only exists while a channel is disconnected, so it can’t be the only entry. C (chat on the Help &amp; Support page) gives the most room but takes the user away from the screen they need help with.</p>
-<div class="mail"><b>Email option:</b> yes, alongside the chat, not instead. The mock includes <b>Email me this answer</b> (sends the answer to the signed-in user’s own address, with a confirmation toast and an email preview) and <b>Still stuck? Email support</b> (prefilled form with the question and chat transcript, then a “Sent to support” confirmation). Any live send needs Alex’s OK first.</div>
+<p class="r"><b>Chosen (Alex, Dec 28): A, a right-side chat drawer.</b> <b>Help &amp; Support</b> in the profile menu opens the drawer, and the floating <b>?</b> setup panel offers <b>Ask the help chat</b> (both entry points are a proposed default). The drawer matches the existing setup-help sheet and leaves the screen behind visible.<br><b>Help articles:</b> bots draft them from the code, and Alex reviews them before they go live.<br><b>Email me this answer:</b> stays, sent as a normal FinancialContent system email to the user themselves, not white-labeled.</p>
+<div class="mail"><b>Email option:</b> the email answer is offered alongside the chat, not instead. The mock includes <b>Email me this answer</b> (sends the answer to the signed-in user’s own address, with a confirmation toast and an email preview) and <b>Still stuck? Email support</b> (prefilled form with the question and chat transcript, then a “Sent to support” confirmation). Any live send needs Alex’s OK first.</div>
 <div class="note"><b>How to use the mocks.</b> The dark bar switches <b>Signed in as</b> Admin / Advisor, <b>Session</b> Own account / Log in as advisor / Acting as advisor, the <b>Experimental flag</b> On / Off, and <b>Graduated</b> (preview of the advisor chat after launch). <b>Panel</b> opens the chat, the setup ? panel, the support form and its sent state. <b>Chat</b> picks First open, Typing, WordPress answer, Admin-only question, Off-topic, Error, Rate-limited and Unavailable. <b>Email preview</b> shows the answer email and the support email. You can also click the profile menu’s Help &amp; Support, the floating ?, starter questions, thumbs, Email me this answer and Still stuck? Email support, or type a question (try “multiple advisors” or “stock”). <b>390 phone</b> shows mobile. Sample names are generic; the support address is shown as support@example.com.</div>
 
 <div class="opt rec"><div class="im"><a href="a-side-drawer.html?panel=chat"><img src="thumbs/a.png" alt="Option A: side drawer, first open"></a><a href="a-side-drawer.html?panel=chat&view=admin&session=lia"><img src="thumbs/a2.png" alt="Option A: Log in as with admin note"></a></div><div class="tx">
-<h3><a href="a-side-drawer.html?panel=chat">A. Side chat drawer from both ? icons</a> <span class="pill" style="color:#2e7d32;border-color:#a5d6a7;background:#e8f5e9">Recommended</span></h3>
-<p>Header <b>Help</b> with a small amber <b>Experimental</b> badge, a role line (“Answering as admin”), greeting and starter questions, typing indicator, answers with numbered steps, an <b>Open … →</b> button to the FC screen, a sources line, thumbs up/down and <b>Email me this answer</b>. Footer: question box and <b>Still stuck? Email support</b>.</p>
-<div class="links"><a href="a-side-drawer.html?menu=1">profile menu entry</a> · <a href="a-side-drawer.html?panel=chat">first open</a> · <a href="a-side-drawer.html?panel=chat&view=loading">typing</a> · <a href="a-side-drawer.html?panel=chat&view=wp">WordPress answer</a> · <a href="a-side-drawer.html?panel=setup">floating ? setup panel</a> · <a href="a-side-drawer.html?panel=chat&view=admin">admin-only question: admin</a> · <a href="a-side-drawer.html?panel=chat&view=admin&who=advisor&grad=1">advisor: no access</a> · <a href="a-side-drawer.html?panel=chat&view=admin&session=lia">Log in as: admin note</a> · <a href="a-side-drawer.html?panel=chat&view=offtopic">off-topic</a> · <a href="a-side-drawer.html?panel=chat&view=error">error</a> · <a href="a-side-drawer.html?panel=chat&view=limit">rate-limited</a> · <a href="a-side-drawer.html?panel=chat&view=down">unavailable</a> · <a href="a-side-drawer.html?panel=support&view=wp">support form</a> · <a href="a-side-drawer.html?panel=sent">support sent</a> · <a href="a-side-drawer.html?mail=answer&view=wp&who=advisor&grad=1">advisor answer email</a> · <a href="a-side-drawer.html?mail=answer&view=admin&session=lia">Log in as answer email</a> · <a href="a-side-drawer.html?mail=support&view=wp">support email</a> · <a href="a-side-drawer.html?flag=off&menu=1">flag off</a> · <a href="a-side-drawer.html?who=advisor&menu=1">advisor, experimental</a> · <a href="a-side-drawer.html?panel=chat&phone=1">phone</a> · <a href="a-side-drawer.html?panel=chat&view=admin&session=lia&phone=1">phone, admin note</a></div>
-<p class="sub">Estimate: <b>7.25–10.5 h</b></p></div></div>
+<h3><a href="a-side-drawer.html?panel=chat">A. Side chat drawer from both ? icons</a> <span class="pill" style="color:#2e7d32;border-color:#a5d6a7;background:#e8f5e9">Chosen (Alex, Dec 28)</span></h3>
+<p><a href="build-contract.html"><b>Final build contract</b></a></p><p>Header <b>Help</b> with a small amber <b>Experimental</b> badge, a role line (“Answering as admin”), greeting and starter questions, typing indicator, answers with numbered steps, an <b>Open … →</b> button to the FC screen, a sources line, thumbs up/down and <b>Email me this answer</b>. Footer: question box and <b>Still stuck? Email support</b>.</p>
+<div class="links"><a href="a-side-drawer.html?menu=1">profile menu entry</a> · <a href="a-side-drawer.html?panel=chat">first open</a> · <a href="a-side-drawer.html?panel=chat&view=loading">typing</a> · <a href="a-side-drawer.html?panel=chat&view=wp">WordPress answer</a> · <a href="a-side-drawer.html?panel=setup">floating ? setup panel</a> · <a href="a-side-drawer.html?panel=chat&view=admin">admin-only question: admin</a> · <a href="a-side-drawer.html?panel=chat&view=admin&who=advisor&grad=1">advisor: no access</a> · <a href="a-side-drawer.html?panel=chat&view=admin&session=lia">Log in as: admin note</a> · <a href="a-side-drawer.html?panel=chat&view=offtopic">off-topic</a> · <a href="a-side-drawer.html?panel=chat&view=error">error</a> · <a href="a-side-drawer.html?panel=chat&view=limit">rate-limited</a> · <a href="a-side-drawer.html?panel=chat&view=daily">daily limit</a> · <a href="a-side-drawer.html?panel=chat&view=monthly">monthly cap</a> · <a href="a-side-drawer.html?panel=chat&view=down">unavailable</a> · <a href="a-side-drawer.html?panel=support&view=wp">support form</a> · <a href="a-side-drawer.html?panel=sent">support sent</a> · <a href="a-side-drawer.html?mail=answer&view=wp&who=advisor&grad=1">advisor answer email (normal FC email)</a> · <a href="a-side-drawer.html?mail=answer&view=admin&session=lia">Log in as answer email</a> · <a href="a-side-drawer.html?mail=support&view=wp">support email</a> · <a href="a-side-drawer.html?flag=off&menu=1">flag off</a> · <a href="a-side-drawer.html?who=advisor&menu=1">advisor, experimental</a> · <a href="a-side-drawer.html?panel=chat&phone=1">phone</a> · <a href="a-side-drawer.html?panel=chat&view=admin&session=lia&phone=1">phone, admin note</a></div>
+<p class="sub">Final estimate: <b>7.75–11.25 h</b> build, plus <b>1–1.5 h</b> for article drafting and review = <b>8.75–12.75 h</b> total.</p></div></div>
 
 <div class="opt"><div class="im"><a href="b-bubble-popover.html?panel=chat"><img src="thumbs/b.png" alt="Option B: popover above the floating button"></a></div><div class="tx">
-<h3><a href="b-bubble-popover.html?panel=chat">B. Floating bubble popover</a></h3>
+<h3><a href="b-bubble-popover.html?panel=chat">B. Floating bubble popover</a> <span class="pill" style="color:#5b6b80;border-color:#cfd8e3;background:#f3f6f9">Not chosen</span></h3>
 <p>The chat opens as a popover above the bottom-right ? button, which stays visible and turns into ✕. Compact and familiar, but the floating ? only appears while Social, Email or WordPress is not connected, and it is hidden on admin-only screens. So Help &amp; Support in the profile menu would still need to open it, and the setup checklist would need another way in.</p>
 <div class="links"><a href="b-bubble-popover.html?panel=chat">first open</a> · <a href="b-bubble-popover.html?panel=chat&view=wp">answer</a> · <a href="b-bubble-popover.html?panel=chat&view=admin&session=lia">Log in as</a> · <a href="b-bubble-popover.html?panel=chat&phone=1&view=wp">phone</a></div>
-<p class="sub">Estimate: <b>7–10.25 h</b></p></div></div>
+<p class="sub">Earlier estimate: <b>7–10.25 h</b></p></div></div>
 
 <div class="opt"><div class="im"><a href="c-help-page.html"><img src="thumbs/c.png" alt="Option C: Help and Support page with chat"></a></div><div class="tx">
-<h3><a href="c-help-page.html">C. Help &amp; Support page with chat</a></h3>
+<h3><a href="c-help-page.html">C. Help &amp; Support page with chat</a> <span class="pill" style="color:#5b6b80;border-color:#cfd8e3;background:#f3f6f9">Not chosen</span></h3>
 <p>Help &amp; Support opens <code>/content-library/help</code>, rebuilt with how-to topics and a contact card on the left and the chat on the right. Most room for topics, but it navigates away from the screen the user is asking about, and on phones the topics stack above the chat.</p>
 <div class="links"><a href="c-help-page.html">page</a> · <a href="c-help-page.html?view=wp">answer</a> · <a href="c-help-page.html?view=admin&session=lia">Log in as</a> · <a href="c-help-page.html?flag=off">flag off (today’s page)</a> · <a href="c-help-page.html?phone=1">phone</a></div>
-<p class="sub">Estimate: <b>7.5–10.75 h</b></p></div></div>
+<p class="sub">Earlier estimate: <b>7.5–10.75 h</b></p></div></div>
 
 <h2>Role answers for the admin-only question</h2>
 <p>Question: <b>“How do I send a post to multiple advisors?”</b> In code this is <b>Send to multiple advisors</b> (#824): Content tab → Share → <i>Send to multiple advisors</i>, admin only, with steps Advisors → Extras → Review → Done.</p>
@@ -56,25 +56,90 @@ code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px;overflo
 </ul>
 
 <h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
-<table><tr><th>Part</th><th>A</th><th>B</th><th>C</th></tr>
-<tr><td>UI panel (entry points, chat, states, mobile)</td><td>1.5–2.25 h</td><td>1.25–2 h</td><td>1.75–2.5 h</td></tr>
-<tr><td>Role-aware answer backend + help knowledge base (xAI provider, role filter, rate limit, logging, admin review list)</td><td>2.5–3.5 h</td><td>2.5–3.5 h</td><td>2.5–3.5 h</td></tr>
-<tr><td>Email me this answer</td><td>0.5–0.75 h</td><td>0.5–0.75 h</td><td>0.5–0.75 h</td></tr>
-<tr><td>Still stuck? Email support</td><td>0.5–0.75 h</td><td>0.5–0.75 h</td><td>0.5–0.75 h</td></tr>
-<tr><td>Log in as admin notes</td><td>0.5–0.75 h</td><td>0.5–0.75 h</td><td>0.5–0.75 h</td></tr>
-<tr><td>FC Tester + fix loop</td><td>1.75–2.5 h</td><td>1.75–2.5 h</td><td>1.75–2.5 h</td></tr>
-<tr><td><b>Total</b></td><td><b>7.25–10.5 h</b></td><td>7–10.25 h</td><td>7.5–10.75 h</td></tr></table>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Earlier A</th>
+<th>Final A</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UI panel (entry points, chat, states, mobile)</td>
+<td>1.5–2.25 h</td>
+<td>1.5–2.25 h</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Role-aware answer backend + help knowledge base</td>
+<td>2.5–3.5 h</td>
+<td>2.5–3.5 h</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Configurable model and keys, article approval gating, daily and monthly spend caps</td>
+<td>—</td>
+<td>0.5–0.75 h</td>
+<td>Added for these decisions and proposed defaults</td>
+</tr>
+<tr>
+<td>Email me this answer</td>
+<td>0.5–0.75 h</td>
+<td>0.25–0.5 h</td>
+<td>Reduced by reusing the normal FC system email</td>
+</tr>
+<tr>
+<td>Still stuck? Email support</td>
+<td>0.5–0.75 h</td>
+<td>0.5–0.75 h</td>
+<td>None</td>
+</tr>
+<tr>
+<td>Log in as admin notes</td>
+<td>0.5–0.75 h</td>
+<td>0.5–0.75 h</td>
+<td>None</td>
+</tr>
+<tr>
+<td>FC Tester + fix loop</td>
+<td>1.75–2.5 h</td>
+<td>2–2.75 h</td>
+<td>Adds cap, approval and email checks</td>
+</tr>
+<tr>
+<td><strong>Build total</strong></td>
+<td><strong>7.25–10.5 h</strong></td>
+<td><strong>7.75–11.25 h</strong></td>
+<td></td>
+</tr>
+<tr>
+<td><strong>Help article drafting and review (separate)</strong></td>
+<td>—</td>
+<td><strong>1–1.5 h</strong></td>
+<td>Initial set of about 10–12 articles: bots draft from code, apply Alex's review changes, FC Tester checks steps. Alex's own review time is not included.</td>
+</tr>
+<tr>
+<td><strong>Total including articles</strong></td>
+<td></td>
+<td><strong>8.75–12.75 h</strong></td>
+<td></td>
+</tr>
+</tbody>
+</table>
 <p class="sub">Depends on #1337 (experimental flag). Calls an outside AI API and can send email, so risk labelling as usual. Not agent-ready; that label is Alex’s call.</p>
 
-<h2>Open questions and proposed defaults</h2>
+<h2>Proposed defaults for Alex to OK</h2>
 <ol>
-<li>Which ? opens the chat? <b>Default: both.</b> Help &amp; Support opens the drawer; the floating ? keeps its setup panel and adds “Ask the help chat”.</li>
-<li>Log in as: show admin notes? <b>Default: yes, in a separate block marked “Admin note · only you see this”.</b></li>
-<li>Starter questions? <b>Default: yes</b>, 3–4 role-filtered starters; setup starters when opened from the setup panel.</li>
-<li>Support role: <b>Default: advisor-level answers</b> unless Alex says support should get admin answers.</li>
-<li>Email me this answer during Log in as: the signed-in address is the advisor’s. <b>Default: send to the admin’s own address</b> and include the admin note, so admin notes never land in the advisor’s inbox.</li>
-<li>Advisor answer emails: <b>Default: white-label</b> (firm name, links on the advisor’s own domain, no FC branding), even though the issue says the in-app rule doesn’t apply. See the contract.</li>
-<li>Grok model, xAI key, cost caps, and who writes the help articles: Alex to decide.</li>
+<li><b>Grok model and key:</b> <code>grok-4.20-0309-non-reasoning</code>, read from server settings so it can be swapped. Separate staging and production xAI keys in server-only private settings (<code>XAI_API_KEY</code>).</li>
+<li><b>Cost cap (proposal):</b> 30 questions per user per day and US$50 per month; when hit, point to <b>Still stuck? Email support</b>.</li>
+<li><b>Admin notes:</b> show during Log in as, marked “ADMIN NOTE · ONLY YOU SEE THIS”, following the real admin through <code>supportUserId</code>.</li>
+<li><b>Starters:</b> four per role, filtered by role; listed in the contract.</li>
+<li><b>Which ?:</b> both Help &amp; Support in the profile menu and the floating setup-help ? button.</li>
+<li><b>Support role:</b> advisor-level answers, not admin answers.</li>
+<li><b>Experimental badge:</b> behind the #1337 flag.</li>
+<li><b>Email during Log in as:</b> send to the real admin’s own address.</li>
 </ol>
-<p><a href="build-contract.html">Build contract</a> (screens, states, copy, data, scope).</p>
+<p><a href="build-contract.html">Final build contract for A</a> (screens, states, copy, roles, article workflow, email, data, scope).</p>
 </body></html>
