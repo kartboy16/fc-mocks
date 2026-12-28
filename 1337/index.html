@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1337: admin "Show experimental features" toggle</title>
+<style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}
+a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.mail{background:#e8f0fe;border:1px solid #b6c9f5;border-radius:8px;padding:8px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+.opt{display:flex;gap:16px;margin:16px 0;padding:12px;border:1px solid #dbe5f1;border-radius:10px;flex-wrap:wrap}.opt.rec{border-color:#a5d6a7;background:#fbfefb}
+.opt .im{width:340px;max-width:100%;align-self:flex-start}.opt .im img{width:100%;border:1px solid #dbe5f1;border-radius:6px;display:block;margin-bottom:6px}.opt .tx{flex:1;min-width:260px}
+.opt h3{margin:0 0 4px;font-size:17px}.links{font-size:13.5px;line-height:1.9}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:0 8px;border:1px solid}
+code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}
+</style></head><body>
+<p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1337">#1337</a> · <a href="build-contract.html">Build contract</a> · <a href="build-contract.md">.md</a></p>
+<h1>#1337: admin-only “Show experimental features” toggle</h1>
+<p><b>The ask (Alex, Dec 28):</b> unfinished features ship hidden on staging behind per-feature flags, and admins get a <b>“Show experimental features”</b> toggle in the admin menu, saved per admin and off by default. Advisors never see the toggle or a flagged feature. This replaces previewing on playground.</p>
+<p class="r"><b>Recommendation: A, the toggle as the last row of the ADMIN section in the profile menu.</b> In the app, the “admin menu” is the ADMIN section of the profile menu (opened from the Profile avatar at the bottom of the left rail on desktop, or the avatar at the top right on phones). A switch row there is one click from anywhere, needs no new page or route, and matches “a toggle in the admin menu” literally. Flagged features then appear where they belong, each with a small amber <b>Experimental</b> badge. B puts the same toggle on a new admin page, which adds a click and a route for a single switch. The optional read-only flags list (C) can be added to A later if admins want to see what is registered.</p>
+<div class="mail"><b>Email option:</b> no, neither instead nor alongside. This is an internal admin display setting that takes effect immediately on screen; an email would add nothing. (If the later per-advisor pilot rollout happens, telling a pilot advisor by email that a feature is ready could make sense then.)</div>
+<div class="note"><b>How to use the mocks.</b> Each page has a dark bar. <b>Signed in as</b> switches Admin / Advisor. <b>Session</b> switches Own account, <b>Log in as advisor</b> (the red support banner) and <b>Acting as advisor</b>. During Log in as, <b>During Log in as</b> switches the two behaviours: <b>Hide (recommended)</b> or <b>Show with badge</b>. <b>Toggle</b> sets the saved setting; you can also click the switch in the menu or on the page, which saves live. <b>Profile menu</b> opens or closes the menu. <b>Saving</b> shows Slow and Fails (error + Try again). <b>Flags list</b> shows Empty, Loading and Error. <b>390 phone</b> shows mobile. The line under each screen says who is looking and what they can see. The ADMIN list in the mock is shortened; the real menu has more items. Sample names are generic.</div>
+
+<div class="opt rec"><div class="im"><a href="a-profile-menu.html?menu=1"><img src="thumbs/a.png" alt="Option A: toggle in the profile menu ADMIN section"></a><a href="a-profile-menu.html?on=1"><img src="thumbs/a2.png" alt="Option A: experimental feature with badge, toggle on"></a></div><div class="tx">
+<h3><a href="a-profile-menu.html?menu=1">A. Toggle in the profile menu ADMIN section</a> <span class="pill" style="color:#2e7d32;border-color:#a5d6a7;background:#e8f5e9">Recommended</span></h3>
+<p>Last row under ADMIN: <b>Show experimental features</b>, helper text “Only you see these. Off by default.”, and a switch. Flipping it saves right away and shows a short “Experimental features are on for you.” message with Undo. With it on, flagged features appear in place (for example <b>AI headline suggestions</b> on Social Media) with an <b>Experimental</b> badge, and a flagged Calendar entry gets a small amber dot. With it off, or for an advisor, nothing experimental shows and advisors never see the row.</p>
+<div class="links"><a href="a-profile-menu.html?menu=1">menu, toggle off</a> · <a href="a-profile-menu.html?menu=1&on=1">menu, toggle on</a> · <a href="a-profile-menu.html?on=1">feature with badge</a> · <a href="a-profile-menu.html">toggle off, same screen</a> · <a href="a-profile-menu.html?who=advisor&on=1&menu=1">advisor view</a> · <a href="a-profile-menu.html?session=lia&on=1">Log in as: hidden</a> · <a href="a-profile-menu.html?session=lia&on=1&lia=show">Log in as: shown with badge</a> · <a href="a-profile-menu.html?session=acting&on=1">acting as</a> · <a href="a-profile-menu.html?menu=1&save=err&state=error">save fails</a> · <a href="a-profile-menu.html?menu=1&save=slow">slow save</a> · <a href="a-profile-menu.html?menu=1&phone=1">phone menu</a> · <a href="a-profile-menu.html?on=1&phone=1">phone, badge</a></div>
+<p class="sub">Estimate: <b>2.75–4 h</b></p></div></div>
+
+<div class="opt"><div class="im"><a href="b-admin-page.html"><img src="thumbs/b.png" alt="Option B: Experimental features admin page"></a><a href="b-admin-page.html?menu=1"><img src="thumbs/b2.png" alt="Option B: Experimental features item in the ADMIN menu"></a></div><div class="tx">
+<h3><a href="b-admin-page.html">B. “Experimental features” admin page</a></h3>
+<p>The ADMIN section gets an <b>Experimental features</b> item (with a small “On” tag when the toggle is on) that opens a new admin-only page: the <b>Show experimental features</b> switch at the top, then the per-feature flags list. Good if admins want one place to see what is experimental, but it is a new route and one more click for a single switch.</p>
+<div class="links"><a href="b-admin-page.html">page, toggle off</a> · <a href="b-admin-page.html?on=1">page, toggle on</a> · <a href="b-admin-page.html?menu=1">menu item</a> · <a href="b-admin-page.html?screen=social&on=1">Social Media with badge</a> · <a href="b-admin-page.html?who=advisor">advisor (redirected)</a> · <a href="b-admin-page.html?session=lia&on=1">Log in as: hidden</a> · <a href="b-admin-page.html?session=lia&on=1&lia=show&screen=social">Log in as: shown</a> · <a href="b-admin-page.html?save=err&state=error">save fails</a> · <a href="b-admin-page.html?list=empty">empty list</a> · <a href="b-admin-page.html?list=loading">loading</a> · <a href="b-admin-page.html?list=error">list error</a> · <a href="b-admin-page.html?phone=1">phone</a></div>
+<p class="sub">Estimate: <b>3.5–5 h</b></p></div></div>
+
+<div class="opt"><div class="im"><a href="flags.html"><img src="thumbs/c.png" alt="Optional read-only flags list"></a><a href="flags.html?phone=1"><img src="thumbs/c2.png" alt="Flags list on phone"></a></div><div class="tx">
+<h3><a href="flags.html">C. Optional: read-only per-feature flags list</a></h3>
+<p>An admin-only list reached from an <b>Experimental features</b> item in the ADMIN section: feature name, short description, key, where it appears, status (<b>Off</b> / <b>Experimental</b> / <b>On for all</b>) and who sees it now. It does not replace the toggle; it sits alongside A. Statuses live in the code registry, so changing one is a code change. Sample features: AI headline suggestions, New calendar view, Website page drafts, Email send preview.</p>
+<div class="links"><a href="flags.html">list</a> · <a href="flags.html?on=1">toggle on</a> · <a href="flags.html?list=empty">empty</a> · <a href="flags.html?list=loading">loading</a> · <a href="flags.html?list=error">error</a> · <a href="flags.html?who=advisor">advisor (redirected)</a> · <a href="flags.html?phone=1">phone</a></div>
+<p class="sub">Estimate: <b>+0.5–0.75 h</b> on top of A (about 3.25–4.75 h together)</p></div></div>
+
+<h2>“Log in as” question (for Alex)</h2>
+<p>When an admin uses <b>Log in as</b> an advisor, should experimental features stay hidden?</p>
+<table><tr><th>Behaviour</th><th>What the admin sees</th><th>Mock</th></tr>
+<tr><td><b>Hidden (recommended)</b></td><td>The session is signed in as the advisor, so the screen matches exactly what Jane Advisor sees: no experimental features, no ADMIN section.</td><td><a href="a-profile-menu.html?session=lia&on=1">A, Log in as, hidden</a></td></tr>
+<tr><td>Shown with badge</td><td>The admin’s own toggle carries into the session, and experimental features appear with the badge. Useful for checking a feature against an advisor’s data, but the admin is no longer seeing exactly what the advisor sees, and the server must trust the support session to find the admin.</td><td><a href="a-profile-menu.html?session=lia&on=1&lia=show">A, Log in as, shown</a></td></tr></table>
+<p class="sub"><b>Default: hidden.</b> “Log in as” signs the browser in as the advisor (login token swap), so the signed-in user is not an admin; hiding keeps the support view true to the advisor and keeps the server rule simple (calling user must be an admin with the toggle on). “Acting as” is different: the admin stays signed in to their own account, so the toggle works as usual (proposed default).</p>
+
+<h2>What I found in staging (read-only)</h2>
+<ul>
+<li>The admin menu is the <b>ADMIN</b> section of the profile menu in <code>ContentLibrary.jsx</code>, shown only when <code>isAdmin</code> (from <code>userRolesIncludeAdmin</code> in <code>imports/utils/userRoles.js</code>, plus <code>userRoles.isAdmin</code>). Items run from View Analytics to Create New Post; a SUPPORT section exists for the support role.</li>
+<li>Desktop opens that menu from the Profile avatar at the bottom of the 90 px left rail; phones open it from the avatar at the top right of the mobile bar.</li>
+<li><b>Log in as this user</b> (View User List) swaps the login token, so the signed-in user becomes the advisor; the red banner reads “{support} is signed in as {advisor} for support.” with <b>Return to my account</b>. The support session records the admin as <code>supportUserId</code>. <b>Acting as</b> (<code>contentLibrary_actingAsAdvisorId</code>) keeps the admin signed in.</li>
+<li>No feature-flag mechanism exists yet (no flag registry or per-user experimental setting), so #1337 adds one.</li>
+</ul>
+
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table><tr><th>Option</th><th>Server + registry</th><th>UI</th><th>FC Tester + fix loop</th><th>Total</th></tr>
+<tr><td><b>A</b></td><td>1–1.5 h</td><td>0.75–1.25 h</td><td>1–1.25 h</td><td><b>2.75–4 h</b></td></tr>
+<tr><td>B</td><td>1–1.5 h</td><td>1.25–2 h</td><td>1.25–1.5 h</td><td>3.5–5 h</td></tr>
+<tr><td>C list, added to A</td><td>+0.1 h</td><td>+0.25–0.5 h</td><td>+0.15 h</td><td>+0.5–0.75 h</td></tr></table>
+<p class="sub">Includes the shared flag registry, per-admin setting, server checks and tests. Showing features during Log in as would add about 0.5–0.75 h (server must resolve the support session’s admin). risk:high once on main, because hidden code reaches production; flags must be off by default before release. Not agent-ready; that label is Alex’s call.</p>
+
+<h2>Proposed defaults</h2>
+<ol>
+<li>Toggle placement: last row of the ADMIN section in the profile menu (A).</li>
+<li>Saved per admin as a boolean, missing = off. Server accepts changes only from admins, for their own account.</li>
+<li>Badge: small amber “Experimental” pill next to the feature title; flagged rail entries get a small amber dot.</li>
+<li>Log in as: experimental features stay <b>hidden</b>.</li>
+<li>Acting as: same as the admin’s own account (toggle applies).</li>
+<li>Support role: no toggle and no experimental features (admin-only).</li>
+<li>Flags list (C): optional, read-only, not in the first build unless Alex wants it.</li>
+<li>Turning the toggle off hides features immediately; nothing is deleted.</li>
+</ol>
+<p><a href="build-contract.html">Build contract</a> (screens, states, data, scope).</p>
+</body></html>
