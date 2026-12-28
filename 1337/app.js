@@ -15,7 +15,7 @@ var S = {
   who: q.get("who") || "admin",          // admin | advisor
   session: q.get("session") || "self",   // self | lia (Log in as) | acting
   toggle: q.get("on") === "1",
-  lia: q.get("lia") === "show" ? "show" : "hide",
+  lia: q.get("lia") === "hide" ? "hide" : "show", // Alex, Dec 28: show during Log in as
   menu: q.get("menu") === "1",
   screen: q.get("screen") || (opt === "b" ? "exp" : "social"),
   save: q.get("save") || "ok",           // ok | err | slow
@@ -43,7 +43,7 @@ function syncUrl(){
   if (S.who !== "admin") u.set("who", S.who);
   if (S.session !== "self") u.set("session", S.session);
   if (S.toggle) u.set("on","1");
-  if (S.lia !== "hide") u.set("lia", S.lia);
+  if (S.lia === "hide") u.set("lia", "hide");
   if (S.menu) u.set("menu","1");
   var def = opt === "b" ? "exp" : "social";
   if (S.screen !== def) u.set("screen", S.screen);
@@ -201,7 +201,7 @@ function bar(){
   var h = '<a href="index.html">← #1337 hub</a><span class="gap"></span>';
   h += '<span class="grp"><span class="lbl">Signed in as</span>'+b("who","admin","Admin",S.who==="admin")+b("who","advisor","Advisor",S.who==="advisor")+'</span>';
   h += '<span class="grp"><span class="lbl">Session</span>'+b("session","self","Own account",S.session==="self")+b("session","lia","Log in as advisor",S.session==="lia")+b("session","acting","Acting as advisor",S.session==="acting")+'</span>';
-  if (S.session === "lia") h += '<span class="grp"><span class="lbl">During Log in as</span>'+b("lia","hide","Hide (recommended)",S.lia==="hide")+b("lia","show","Show with badge",S.lia==="show")+'</span>';
+  if (S.session === "lia") h += '<span class="grp"><span class="lbl">During Log in as</span>'+b("lia","show","Show with badge (Alex’s decision)",S.lia==="show")+b("lia","hide","Hide (not chosen)",S.lia==="hide")+'</span>';
   h += '<span class="grp"><span class="lbl">Toggle</span>'+b("on","0","Off",!S.toggle)+b("on","1","On",S.toggle)+'</span>';
   h += '<span class="grp"><span class="lbl">Profile menu</span>'+b("menu","1","Open",S.menu)+b("menu","0","Closed",!S.menu)+'</span>';
   if (opt === "b") h += '<span class="grp"><span class="lbl">Screen</span>'+b("screen","exp","Experimental features page",S.screen==="exp")+b("screen","social","Social Media",S.screen==="social")+'</span>';
@@ -237,9 +237,9 @@ function notes(){
   h += 'Experimental features on screen: <b>'+(xv?'shown, each with an Experimental badge':'none')+'</b>. ';
   h += 'ADMIN section in the profile menu: <b>'+(isAdminViewer()?'shown':'not shown')+'</b>.</p>';
   if (S.session === "lia") {
-    h += S.lia === "hide"
-      ? '<p class="rec"><b>Recommended:</b> during “Log in as”, the session is the advisor’s account, so the screen matches what Jane Advisor sees. Nothing experimental appears, even if this admin has the toggle on.</p>'
-      : '<p class="msg warn" style="display:inline-block"><b>Alternative:</b> the admin’s own toggle carries into the “Log in as” session, so experimental features appear with the badge. The advisor would never see them, but the admin is no longer looking at exactly what the advisor sees.</p>';
+    h += S.lia === "show"
+      ? '<p class="rec"><b>Decision (Alex, Dec 28): show with badge.</b> During “Log in as”, experimental features follow the real admin’s own toggle'+(S.toggle?' (on here), so they appear with the Experimental badge.':' (off here), so nothing experimental appears.')+' The flag comes from the admin behind the session, never from the advisor. Jane Advisor never sees experimental features.</p>'
+      : '<p class="msg warn" style="display:inline-block"><b>Not chosen:</b> hiding experimental features during “Log in as”. Shown only for comparison.</p>';
   }
   if (S.session === "acting") h += '<p>“Acting as” keeps the admin signed in to their own account, so the toggle works as usual. Proposed default: same as the admin’s own account.</p>';
   return h;
