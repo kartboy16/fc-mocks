@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>#1344 Experimental Google Ads v1 · interactive mock</title>
+<link rel="stylesheet" href="fc1344.css"></head>
+<body>
+<div class="mockbar" id="mockbar"></div>
+<div class="stagewrap"><div id="stage"></div></div>
+<div class="notes">
+<h3>How to try this mock</h3>
+<p>Use the dark bar at the top to switch <b>View as</b>: Admin with experimental on, Log in as with the admin's toggle on, Admin with experimental off, and Advisor. The last two hide the Ads tab. Use the tabs inside Ads to move between Campaigns, Ready for Google, Create campaign, Launch &amp; export, Live search terms and Email options. On <b>Ready for Google</b>, set each check to Ready, Action needed or Blocked to see the launch step lock and unlock. Nothing here connects to Google, Meteor or any live service. Your changes stay in this browser until you click <b>Reset mock</b>.</p>
+<div class="rec"><b>Log in as rule (#1337, Alex, Dec 28):</b> experimental features follow the real admin's own toggle during Log in as. Advisors signed in normally never see the Ads tab.</div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<dialog id="rejdlg"><div class="dlg"><h2>Reject campaign</h2><p class="small muted">A reason is required. The advisor sees it and can edit and resubmit.</p><label class="f" for="rejreason">Reason for rejection</label><textarea class="t" id="rejreason" rows="3"></textarea><div id="rejerr"></div><div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn" data-rejcancel>Cancel</button><button type="button" class="btn danger" data-rejconfirm>Reject campaign</button></div></div></dialog>
+<script src="app.js"></script>
+</body></html>

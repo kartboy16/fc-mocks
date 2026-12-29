@@ -1,0 +1,192 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1344 build contract</title>
+<style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin-top:24px}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}</style></head><body>
+<p><a href="index.html">← #1344 hub</a> · <a href="wizard.html">Interactive mock</a> · <a href="build-contract.md">Download .md</a> · <a href="https://github.com/kartboy16/content-library/issues/1344">#1344</a></p>
+<h1>Build contract: #1344 Experimental Ads tab v1 (Google Search), refreshed from #161 Direction B</h1>
+<p>Issue: <a href="https://github.com/kartboy16/content-library/issues/1344">https://github.com/kartboy16/content-library/issues/1344</a>
+Parent plan: <a href="https://github.com/kartboy16/content-library/issues/161">https://github.com/kartboy16/content-library/issues/161</a> (Direction B, Guided Wizard-First, chosen by Alex)
+Depends on: <a href="https://github.com/kartboy16/content-library/issues/1337">https://github.com/kartboy16/content-library/issues/1337</a> (Experimental features flag, design A chosen)
+Mock hub: <a href="https://kartboy16.github.io/fc-mocks/1344/">https://kartboy16.github.io/fc-mocks/1344/</a>
+Interactive mock: <a href="https://kartboy16.github.io/fc-mocks/1344/wizard.html">https://kartboy16.github.io/fc-mocks/1344/wizard.html</a>
+Client-facing landing preview (white-label): <a href="https://kartboy16.github.io/fc-mocks/1344/landing.html">https://kartboy16.github.io/fc-mocks/1344/landing.html</a></p>
+<p>Status: mocks ready for Alex's review. Nothing here is decided until Alex picks. Not agent-ready (Alex adds that label). Build starts only after #1337 is built and on staging.</p>
+<h2>Problem in one sentence</h2>
+<p>Give admins (and admins during Log in as) an experimental Ads tab where a Canadian advisor's Google Search campaign can be built from a template, checked, approved by compliance, and handed to FTT or exported for Google Ads Editor, without waiting for the Google Ads API.</p>
+<h2>Locked decisions this builds on</h2>
+<p>From #161 (Alex, Sep 17, 2026): hybrid managed model; advisor self-serve and admin "Acting for"; FC-hosted landing page / form only in v1 (the advisor's white-label Website page); Canada only; Leads goal; approve-before-spend required; leads to Contacts; CASL consent on forms; media spend shown separately from any fee.
+From #1337 (Alex, Dec 28, 2026): design A toggle; experimental features show during Log in as when the real admin's own toggle is on; advisors never see experimental features.</p>
+<h2>Scope (experimental v1)</h2>
+<ol>
+<li><strong>Ads tab behind the #1337 flag.</strong> New left-rail item <strong>Ads</strong> with an amber dot and the amber <strong>Experimental</strong> badge (same badge component as #1337). Shown only when the experimental-visibility helper from #1337 returns true: an admin whose own "Show experimental features" toggle is on, or a valid Log in as session whose real admin (<code>supportUserId</code>) has the toggle on. Advisors signed in normally never see it. Server methods for Ads check the same rule.</li>
+<li><strong>Ready for Google pre-flight checklist.</strong> Three checks, each Ready / Action needed / Blocked:
+   - Canadian Google Financial Services verification (G2), status recorded by an admin in v1.
+   - Landing page + CASL: advisor's white-label Website landing page published and FTT Mail form live with the CASL consent checkbox on.
+   - Mandatory compliance approval, derived from the campaign's approval status.</li>
+<li><strong>Guided wizard (Direction B, refined for Google Search), 6 steps.</strong></li>
+<li>Template &amp; goal: Retirement Planning, RRSP / TFSA, Estate &amp; Tax, Fee-Only Planner. A template pre-fills keywords, negative keywords, headlines, descriptions, display path and landing page. Goal fixed to Leads; channel fixed to Google Search.</li>
+<li>Canada geo: address + radius (km), city / metro, or postal FSA (chips, add/remove, validated as letter-digit-letter).</li>
+<li>Keywords &amp; negative keywords: Phrase and Exact bundles per template with on/off checkboxes and custom additions; pre-loaded negative list with add/remove and restore defaults.</li>
+<li>Responsive search ad builder: 3–15 headlines (max 30 characters), 2–4 descriptions (max 90), 2 display paths (max 15), live counters that turn red over the limit, add/remove rows, duplicate-headline check; <strong>AI write assist</strong>; live <strong>Mobile / Desktop</strong> Google Search preview; <strong>[COMPLIANCE PLACEHOLDER]</strong> rail.</li>
+<li>Budget &amp; landing: preset CAD tiers Starter / Growth / Aggressive with media spend, FTT fee, estimated clicks, leads and CPL (illustrative); daily cap, lifetime cap, start and end dates; landing page picker, FTT Mail form picker, automatic UTM tags, Contacts lead routing for real CPL.</li>
+<li>Review, compliance approval and launch: summary, Approve / Reject (reason required), audit trail, and the v1 launch actions.</li>
+<li><strong>Experimental v1 launch path (no Google Ads API).</strong> <strong>Send to FTT to launch</strong> creates a handoff record for FTT with the full campaign package. <strong>Export Google Ads Editor CSV</strong> downloads a CSV built from the campaign. Both stay disabled until the checklist is Ready and the campaign is Approved.</li>
+<li><strong>Live search terms &amp; exclusions.</strong> Table of search terms for a live campaign; Exclude adds the term as an exact negative and queues it for FTT.</li>
+<li><strong>Email options alongside the tab:</strong> compliance approval email, instant new-lead alert, weekly performance digest.</li>
+</ol>
+<h2>Out of scope (slice 2 or later)</h2>
+<p>Live Google Ads API (launch, status, performance or search-term sync); Google Ads API MCC access; automated wallet or card billing and Stripe; Meta / Facebook and LinkedIn ads; automated G2 submission or status lookup; sending traffic to an advisor's external website; BYOA; US targeting; advisor-facing rollout of the Ads tab to all advisors (the flag stays admin-only until Alex decides otherwise); firm rollups.</p>
+<h2>Screens and states</h2>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>States</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Left rail</td>
+<td>Ads with amber dot + Experimental badge when visible; no Ads item when hidden. Direct URL to Ads when hidden redirects to Content (proposed).</td>
+</tr>
+<tr>
+<td>Campaigns (Ads home)</td>
+<td>Empty ("No campaigns yet." + Create campaign), loading skeleton, load error with Try again, list with status pills Draft / Pending compliance / Approved / Rejected / Live and launch state (Sent to FTT / CSV exported).</td>
+</tr>
+<tr>
+<td>Ready for Google</td>
+<td>Each check Ready / Action needed / Blocked with guidance; overall "Not ready to launch" / "Almost ready" / "Ready for Google".</td>
+</tr>
+<tr>
+<td>Wizard steps 1–5</td>
+<td>Validation errors inline: missing address, no city, invalid or missing FSA, no keyword on, headline/description/path over limit, fewer than 3 headlines or 2 descriptions, duplicate headlines, bad dates or caps. Next is blocked until fixed.</td>
+</tr>
+<tr>
+<td>Step 4 preview</td>
+<td>Mobile and Desktop; updates as you type.</td>
+</tr>
+<tr>
+<td>Step 6</td>
+<td>Draft (Submit for compliance approval), Pending compliance (reviewer Approve / Reject), Rejected (reason shown, Edit &amp; resubmit), Approved. Launch blocked lists every unmet item.</td>
+</tr>
+<tr>
+<td>Launch &amp; export</td>
+<td>Blocked, Ready to launch, Sent to FTT (confirmation with handoff id), CSV exported (download + preview).</td>
+</tr>
+<tr>
+<td>Live search terms</td>
+<td>No exclusions yet, exclusions queued, sent to FTT.</td>
+</tr>
+<tr>
+<td>Approval review page (from email)</td>
+<td>Pending (Approve / Reject with reason), already decided, not pending. Opening the page never approves.</td>
+</tr>
+</tbody>
+</table>
+<h2>Copy</h2>
+<ul>
+<li>Rail item: <strong>Ads</strong>, badge <strong>Experimental</strong>.</li>
+<li>Page titles: <strong>Ads</strong>, <strong>Ready for Google</strong>, <strong>Create campaign</strong>, <strong>Launch &amp; export</strong>, <strong>Live · search terms</strong>, <strong>Email options alongside the tab</strong>.</li>
+<li>Experimental note: "Experimental v1: visible only to admins with “Show experimental features” on, including during Log in as. Campaigns are launched by FTT from a handoff or a Google Ads Editor CSV. Live Google Ads API and wallet billing come in slice 2."</li>
+<li>Checklist labels: <strong>Canadian Google Financial Services Verification (G2)</strong>, <strong>Landing page + CASL ready</strong>, <strong>Mandatory compliance approval</strong>. Status pills: <strong>Ready</strong>, <strong>Action needed</strong>, <strong>Blocked</strong>.</li>
+<li>Launch buttons: <strong>Send to FTT to launch</strong>, <strong>Export Google Ads Editor CSV</strong>. Blocked message starts "Launch blocked:" and lists unmet items.</li>
+<li>Reject dialog: <strong>Reject campaign</strong>, "A reason is required to reject."</li>
+<li>Budget labels: <strong>Media spend (paid to Google)</strong>, <strong>FTT fee</strong>, <strong>Est. clicks / month</strong>, <strong>Est. leads / month</strong>, <strong>Est. CPL</strong>, with "Estimates are illustrative examples, not forecasts or guarantees."</li>
+<li>Compliance copy is never drafted here. Every compliance block reads <strong>[COMPLIANCE PLACEHOLDER]</strong>: the step 4 guidance rail, the approval statement on step 6, the approval email footer, the review-page checklist, and the landing page CASL checkbox and footer.</li>
+<li>Wording: "Website" and "news page" throughout. Currency is CAD.</li>
+</ul>
+<h2>Data and behaviour notes</h2>
+<ul>
+<li>Campaign draft stores template, goal, geo, keywords with match type, negatives, RSA assets, paths, tier, caps, dates, landing page, form, status, rejection reason and audit entries.</li>
+<li>Editing an Approved or Pending campaign returns it to Draft and clears any launch state; it needs a new approval.</li>
+<li>UTMs: <code>utm_source=google&amp;utm_medium=cpc&amp;utm_campaign=&lt;template-slug&gt;&amp;utm_term={keyword}</code> appended to the advisor's landing page URL.</li>
+<li>Leads from the form go to Contacts with source <code>google_ads</code>, campaign tag and CASL consent timestamp. Real CPL = media spend ÷ tagged leads.</li>
+<li>CSV columns (Google Ads Editor style): Campaign, Campaign Type, Budget (daily), Campaign Status, Ad Group, Keyword, Criterion Type, Ad type, Headline 1–15, Description 1–4, Path 1, Path 2, Final URL, Location, Status. Campaigns export as Paused.</li>
+<li>AI write assist runs server-side only; suggestions must respect the 30/90 limits and never skip compliance approval.</li>
+<li>Lists are capped, paged and projected (standing rule).</li>
+</ul>
+<h2>Dependency on #1337</h2>
+<p>Uses the #1337 flag registry entry for the Ads tab, the per-admin toggle, the Experimental badge and the visibility helper including the Log in as rule (flag follows the real admin through <code>supportUserId</code>). If #1337 is not on staging, this build waits.</p>
+<h2>Email options alongside the tab (standing rule, Dec 12)</h2>
+<p>Yes, alongside, not instead. Advisors work by email, so three emails support the tab:
+1. <strong>Compliance approval email</strong> to the reviewer when a campaign is submitted. The link opens a review page where the reviewer confirms Approve or Reject with a reason (existing scanner-safe approval pattern).
+2. <strong>Instant new-lead alert</strong> to the advisor when a Google Ads form lead arrives, with campaign and keyword UTM attribution and a link to Contacts.
+3. <strong>Weekly performance digest</strong> to the advisor: CAD media spend, clicks, leads, real CPL, top search terms, and a link to exclude irrelevant terms.</p>
+<p>All three are FC system emails to advisors, reviewers or FTT, so normal FC email branding applies. The client-facing landing page and its form confirmation are white-label: only the advisor's firm branding, no FC branding or links.</p>
+<h2>Desktop vs mobile</h2>
+<ul>
+<li>Desktop: left rail, wizard step rail on the left, ad editor and live preview side by side.</li>
+<li>Phone (390 px checked in the mock): rail becomes the top bar with an Ads shortcut; wizard steps become a horizontal scrolling strip; editor, preview, template cards and tiers stack; tables become stacked rows; buttons at least 44 px tall. Advisors mostly review on phones, so approval and launch states must read clearly there.</li>
+</ul>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Agent time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ads tab, route and server guards behind the #1337 flag (incl. Log in as)</td>
+<td>0.5–0.75 h</td>
+</tr>
+<tr>
+<td>Ready for Google checklist</td>
+<td>0.75–1 h</td>
+</tr>
+<tr>
+<td>Wizard shell, templates, campaign drafts, autosave</td>
+<td>1.25–1.75 h</td>
+</tr>
+<tr>
+<td>Canada geo (radius, city, FSA)</td>
+<td>0.75–1 h</td>
+</tr>
+<tr>
+<td>Keywords, negative keywords, live search terms &amp; exclusions</td>
+<td>1.25–1.75 h</td>
+</tr>
+<tr>
+<td>RSA builder, limits, AI write assist, live mobile/desktop preview</td>
+<td>2–2.75 h</td>
+</tr>
+<tr>
+<td>Budget tiers, caps, dates, landing/form pickers, UTMs, Contacts routing</td>
+<td>1.25–1.75 h</td>
+</tr>
+<tr>
+<td>Compliance approval, reject reason, audit trail, edit clears approval</td>
+<td>1–1.5 h</td>
+</tr>
+<tr>
+<td>Send to FTT handoff + Google Ads Editor CSV export</td>
+<td>1–1.5 h</td>
+</tr>
+<tr>
+<td>Three emails (approval, lead alert, weekly digest)</td>
+<td>1.5–2 h</td>
+</tr>
+<tr>
+<td>FC Tester + fix loop</td>
+<td>2.5–3.5 h</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>13.75–19.25 h</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Assumes #1337 is already built. Staging first; Alex merges to main.</p>
+<h2>Proposed defaults for Alex to OK</h2>
+<p>All items below are proposals, not decisions.
+1. <strong>Launch path:</strong> offer both <strong>Send to FTT to launch</strong> and <strong>Export Google Ads Editor CSV</strong> in v1.
+2. <strong>Budget tiers:</strong> Starter $500 CAD, Growth $1,200 CAD, Aggressive $2,500 CAD per month media spend; FTT fee $0 CAD during experimental v1, shown as its own line. Daily cap defaults to monthly ÷ 30.4.
+3. <strong>Default negative keywords:</strong> free, jobs, salary, course, DIY, reddit, login, plus template extras (for example calculator, wikipedia; cra, contribution limit; will template; commission).
+4. <strong>AI write assist:</strong> reuse the server-side xAI configuration proposed for #1338 (model from server settings, key only in private server settings), with suggestions kept within Google's limits and always subject to compliance approval.
+5. <strong>Handoff recipient:</strong> "Send to FTT to launch" creates a handoff record in an admin list and emails the FTT team inbox.
+6. <strong>Email defaults:</strong> approval email always sent to the reviewer; new-lead alerts on by default; weekly digest on by default, Monday morning. Each can be turned off in notification settings.
+7. <strong>Search terms in v1:</strong> FTT enters or uploads search terms and applies queued exclusions in Google Ads by hand; automatic sync is slice 2.
+8. <strong>Who approves:</strong> an admin or compliance reviewer approves, in the app or from the approval email. An advisor cannot approve their own campaign.
+9. <strong>G2 status:</strong> an admin records the G2 status by hand in v1.
+10. <strong>Hidden direct link:</strong> opening the Ads URL when the flag is hidden redirects to Content.</p>
+</body></html>

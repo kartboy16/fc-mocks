@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book a discovery call · Your Firm Name</title>
+<style>
+body{margin:0;font:16px/1.5 Roboto,Inter,system-ui,sans-serif;color:#243142;background:#f5f7fa}
+.top{background:#1f3b57;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+.top b{font-size:18px}.top span{font-size:13px;opacity:.85}
+.wrap{max-width:620px;margin:28px auto;padding:0 16px}
+.card{background:#fff;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.1);padding:24px}
+h1{font-size:26px;margin:0 0 6px;color:#1f3b57}
+label{display:block;font-size:13px;margin:12px 0 4px;color:#4a5568}
+input[type=text],input[type=email],input[type=tel]{width:100%;box-sizing:border-box;border:1px solid #cfd8e3;border-radius:4px;padding:10px;font:inherit}
+.casl{margin:14px 0;background:#fffdf5;border:1px solid #f3d27a;border-radius:4px;padding:10px;font-size:13.5px;display:flex;gap:8px}
+button{background:#1f3b57;color:#fff;border:0;border-radius:4px;padding:12px 18px;font:inherit;font-weight:600;width:100%;cursor:pointer}
+.ph{color:#7a5200;font-weight:700}
+.foot{font-size:12px;color:#5b6572;margin-top:16px;border-top:1px solid #eee;padding-top:10px}
+.utm{font-size:12px;color:#5b6572;margin:10px 0}
+.note{max-width:620px;margin:0 auto 30px;padding:0 16px;font-size:13px;color:#5b6572}
+.back{background:#1f2a44;color:#fff;padding:8px 14px;font-size:13px}.back a{color:#cfe3ff}
+.err{color:#b71c1c;font-size:13px}
+.ty{display:none}.ty.show{display:block}
+</style></head><body>
+<div class="back">Mock preview of the client-facing landing page · <a href="wizard.html?view=wizard&step=5">Back to the #1344 wizard</a></div>
+<div class="top"><b>Your Firm Name</b><span>Jane Advisor</span></div>
+<div class="wrap"><div class="card">
+<div id="formside">
+<h1 id="hl">Plan your retirement income with confidence</h1>
+<p>Book a discovery call with Jane Advisor.</p>
+<p class="utm">Arrived from: <code id="utm"></code></p>
+<form id="f" novalidate>
+<label for="n">Full name</label><input type="text" id="n" autocomplete="name">
+<label for="e">Email</label><input type="email" id="e" autocomplete="email">
+<label for="p">Phone</label><input type="tel" id="p" autocomplete="tel" placeholder="604-555-0100">
+<div class="casl"><input type="checkbox" id="c" style="margin-top:3px"><label for="c" style="margin:0"><span class="ph">[COMPLIANCE PLACEHOLDER]</span> CASL consent checkbox text, to be supplied by compliance.</label></div>
+<div class="err" id="er"></div>
+<button type="submit">Request my call</button>
+</form>
+<div class="foot"><span class="ph">[COMPLIANCE PLACEHOLDER]</span> Footer disclosure, to be supplied by compliance. Jane Advisor · Your Firm Name · 123 Example St, Vancouver, BC</div>
+</div>
+<div class="ty" id="ty"><h1>Thank you</h1><p>We received your request. Jane Advisor will be in touch shortly.</p><div class="foot">Your Firm Name · Confirmation shown to the client. White-label: no platform branding or links.</div></div>
+</div></div>
+<p class="note">Client-facing page on the advisor's own Website. It shows only the advisor's firm branding.</p>
+<script>
+var T={retirement:"Plan your retirement income with confidence",rrsp:"Make your RRSP and TFSA work together",estate:"Estate and tax planning for your family",fee:"Fee-only financial planning, built around you"};
+var S={retirement:"retirement-planning",rrsp:"rrsp-tfsa",estate:"estate-tax",fee:"fee-only-planner"};
+var q=new URLSearchParams(location.search), t=q.get("tpl")||"retirement"; if(!T[t]) t="retirement";
+document.getElementById("hl").textContent=T[t];
+document.getElementById("utm").textContent="utm_source=google · utm_medium=cpc · utm_campaign="+(q.get("utm_campaign")||S[t]);
+document.getElementById("f").addEventListener("submit",function(e){e.preventDefault();
+ var er=document.getElementById("er"); er.textContent="";
+ if(!document.getElementById("n").value.trim()||document.getElementById("e").value.indexOf("@")<1){er.textContent="Enter your name and a valid email.";return;}
+ if(!document.getElementById("c").checked){er.textContent="Please tick the consent checkbox to continue.";return;}
+ document.getElementById("formside").style.display="none"; document.getElementById("ty").classList.add("show");});
+</script>
+</body></html>
