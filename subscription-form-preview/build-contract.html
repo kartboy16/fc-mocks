@@ -1,0 +1,138 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build contract: Subscription form live preview</title>
+<style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin-top:24px}table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}</style></head><body>
+<p><a href="index.html">Hub</a> · <a href="a-side-by-side.html">A</a> · <a href="b-inline-below.html">B</a> · <a href="c-preview-drawer.html">C</a> · <a href="build-contract.md">Markdown</a></p>
+<h1>Build contract: Subscription form live preview (recommended: A, side-by-side)</h1>
+<p>Mock hub: <a href="https://kartboy16.github.io/fc-mocks/subscription-form-preview/">https://kartboy16.github.io/fc-mocks/subscription-form-preview/</a></p>
+<p>Recommended mock, A: <a href="https://kartboy16.github.io/fc-mocks/subscription-form-preview/a-side-by-side.html">https://kartboy16.github.io/fc-mocks/subscription-form-preview/a-side-by-side.html</a></p>
+<p>Status: mocks for review. No GitHub issue exists for this request yet, so the mocks use the folder <code>subscription-form-preview</code>. Waiting for Alex to pick a direction and OK the defaults. Not agent-ready (Alex adds that label).</p>
+<h2>The ask</h2>
+<p>Alex: &quot;For the Subscription form, can you provide a preview of the form depending on the option selected? Mock it.&quot;</p>
+<h2>Problem in one sentence</h2>
+<p>In Create / Edit Subscription Form, advisors change the look and wording of their sign-up form without seeing what visitors will see until they save, copy the embed code or open the hosted link.</p>
+<h2>What exists today (read from <code>kartboy16/content-library</code> main, a24d2a2)</h2>
+<ul>
+<li>Screen: Email Campaigns → <b>Subscription Forms</b> (<code>imports/ui/EmailCampaigns/SESForms.jsx</code>), dialog <b>Create Subscription Form</b> / <b>Edit Subscription Form</b> (MUI Dialog, <code>maxWidth=&quot;md&quot;</code>, full screen on phones under 600px).</li>
+<li><b>Step 1 · How will you use this form?</b> three radio cards from <code>imports/api/helpers/ses_form_usage.js</code>:</li>
+<ul><li><b>Embed on my website</b> (Paste our code), default</li></ul>
+<ul><li><b>Share a sign-up page</b> (We host the page)</li></ul>
+<ul><li><b>Connect my own form</b> (Your site sends sign-ups), rendered by <code>imports/ui/EmailCampaigns/SESFormApiSection.jsx</code></li></ul>
+<li><b>Step 2 · Basics:</b> Form Name, Target List (required), Attach tag, Create tag.</li>
+<li><b>Embed, Step 3 · Look and code:</b> Embed style (Styled (uses the colours below) / Unstyled (plain HTML, your site styles it)), Button Text, Button Color, Theme Preset (Light / Dark / Minimal).</li>
+<li><b>Sign-up page, Step 3 · Your sign-up page:</b> Button Text, Button Color, Theme Preset, logo upload (with a small logo &quot;Preview&quot;), Page Heading, Page Blurb, Page Background Color, Redirect on success, Custom form hostname.</li>
+<li><b>Consent, interests and notifications</b> (embed and sign-up page): Consent wording, Interest values → tags, notification emails, Success Message, switches for double opt-in, reCAPTCHA, Cloudflare Turnstile, fail open, and (edit only) Form active.</li>
+<li><b>Connect my own form:</b> Your form&#x27;s URL, Form name, Target list, Attach tag (optional), Allowed websites, Notify me at, Success message, More options (Consent wording, Form is on), Developer details (spam-trap field name, Turnstile, fail open, sample HTML). No look settings; double opt-in is always on.</li>
+<li>The only preview today is the small uploaded-logo thumbnail. Fields are fixed for new forms: Email (required), First Name, Last Name.</li>
+<li>Visitor rendering: <code>server/api/ses-form-markup.js</code> (<code>buildFormEmbedFragment</code>, <code>buildUnstyledFormEmbedFragment</code>, <code>buildHostedFormPage</code>, <code>buildHostedFormNotFoundPage</code>) and <code>server/api/ses-form-hosted.js</code> (<code>GET /f/:formId</code>). Confirmation page: <code>server/api/ses-confirm.js</code>. Confirmation email: <code>buildDoubleOptInEmailHtml</code> in <code>imports/api/helpers/ses_public_subscribe.js</code>.</li>
+</ul>
+<h2>Directions</h2>
+<table>
+<tr><th></th><th>Direction</th><th>Summary</th><th>Agent time</th></tr>
+<tr><td><b>A (recommended)</b></td><td>Side-by-side live preview</td><td>Dialog widens; settings on the left, sticky preview on the right that updates as you edit. Phones get Settings / Preview tabs.</td><td><b>4.25–6 h</b></td></tr>
+<tr><td>B</td><td>Preview below the settings</td><td>Same dialog width; preview sits inline after Step 3 (after Developer details for own form). Keeps today&#x27;s dialog, but you scroll to see it.</td><td>3.5–5 h</td></tr>
+<tr><td>C</td><td>Preview drawer</td><td><b>Preview</b> button in the dialog actions slides a preview panel in from the right. Settings stay full width until you ask for the preview.</td><td>4.25–6 h</td></tr>
+</table>
+<h2>Screens (A)</h2>
+<ol>
+<li><b>Subscription Forms list</b>: unchanged. Create Form and Edit open the dialog.</li>
+<li><b>Create / Edit Subscription Form, desktop</b>: dialog up to about 1240px wide. Left column: today&#x27;s settings in today&#x27;s order. Right column: <b>Preview</b> panel, sticky while the left column scrolls.</li>
+<li><b>Preview panel</b>: title <b>Preview</b>, &quot;Updates as you edit&quot;, <b>Desktop / Mobile</b> switch, state chips (<b>Form</b>, <b>After subscribing</b>, <b>Error</b>, and when double opt-in applies <b>Confirmation email</b>, <b>Confirmed page</b>), a browser frame with the page address, and short notes under the frame.</li>
+<li><b>Phone (under 600px)</b>: dialog is full screen as today, with <b>Settings</b> and <b>Preview</b> tabs under the title. The preview opens in Mobile size.</li>
+</ol>
+<h2>Option → preview mapping</h2>
+<table>
+<tr><th>Setting (real label)</th><th>Applies to</th><th>Preview result</th></tr>
+<tr><td>How will you use this form? → Embed on my website</td><td>embed</td><td>Form inside a sample advisor Website page (yourfirmname.example.com), in a sidebar slot.</td></tr>
+<tr><td>→ Share a sign-up page</td><td>hosted</td><td>Full sign-up page: page background, logo, heading, blurb, form centred (max 440px), as <code>buildHostedFormPage</code>.</td></tr>
+<tr><td>→ Connect my own form</td><td>api</td><td>Dashed &quot;Example only · your Website styles this form&quot; card on a sample Website page. Only Consent wording and Success message come from the dialog. Note explains the look is the advisor&#x27;s own.</td></tr>
+<tr><td>Embed style → Styled</td><td>embed</td><td>Styled form using Theme Preset and Button Color.</td></tr>
+<tr><td>Embed style → Unstyled</td><td>embed</td><td>Plain HTML, browser-default inputs and button, no colours (Button Text still used). Note says the Website&#x27;s own styles decide the final look.</td></tr>
+<tr><td>Button Text</td><td>embed, hosted</td><td>Submit button label (default &quot;Subscribe&quot;).</td></tr>
+<tr><td>Button Color</td><td>embed styled, hosted</td><td>Submit button background.</td></tr>
+<tr><td>Theme Preset → Light / Dark / Minimal</td><td>embed styled, hosted</td><td>Form background, text, borders and inputs from <code>PRESET_THEMES</code>. Minimal is transparent with light borders.</td></tr>
+<tr><td>Logo</td><td>hosted</td><td>Logo above the heading (max 200×80).</td></tr>
+<tr><td>Page Heading</td><td>hosted</td><td>Heading; falls back to Form Name, then &quot;Subscribe&quot;.</td></tr>
+<tr><td>Page Blurb</td><td>hosted</td><td>Text under the heading; hidden when empty.</td></tr>
+<tr><td>Page Background Color</td><td>hosted</td><td>Page background behind the form.</td></tr>
+<tr><td>Redirect on success</td><td>hosted</td><td>After subscribing, note: visitor is redirected after 1.5 seconds to that address.</td></tr>
+<tr><td>Custom form hostname</td><td>hosted</td><td>Address bar of the preview frame. Empty: &quot;Sign-up page link (shown after saving)&quot; plus a note.</td></tr>
+<tr><td>Consent wording</td><td>all</td><td>Consent checkbox text, with <code>{firmName}</code> filled with the advisor&#x27;s firm name (existing rule).</td></tr>
+<tr><td>Interest values → tags</td><td>embed, hosted</td><td>Adds an &quot;Interest&quot; dropdown (&quot;Select an interest&quot;) when at least one row has a value and a tag, matching what is saved.</td></tr>
+<tr><td>Success Message</td><td>all</td><td>Message shown in <b>After subscribing</b> (default &quot;Thank you for subscribing!&quot;).</td></tr>
+<tr><td>Require double opt-in</td><td>embed, hosted</td><td>Adds the Confirmation email and Confirmed page chips; note after subscribing says the visitor must confirm by email. Always on for own form.</td></tr>
+<tr><td>Enable reCAPTCHA bot protection</td><td>embed, hosted</td><td>Small note under the form (reCAPTCHA is invisible).</td></tr>
+<tr><td>Enable Cloudflare Turnstile / Cloudflare Turnstile bot check</td><td>embed, hosted, api</td><td>Bot-check widget placeholder above the button.</td></tr>
+<tr><td>Form active / Form is on (edit only)</td><td>all</td><td>Off: sign-up page shows &quot;Form not available&quot; / &quot;This subscription form is inactive or does not exist.&quot;; embed and own form show &quot;This form is not currently active&quot; on submit.</td></tr>
+<tr><td>Target List, Attach tag, notification emails, Allowed websites, fail open, spam-trap field</td><td>all</td><td>Not visible to visitors; no preview change. Target List still blocks saving when empty.</td></tr>
+</table>
+<h2>States</h2>
+<ul>
+<li><b>New form (unsaved):</b> preview from the default values; own form shows &quot;Save the form to get its URL.&quot;</li>
+<li><b>Form:</b> normal visitor view.</li>
+<li><b>After subscribing:</b> success message under the button, form reset, as the real embed script does.</li>
+<li><b>Error:</b> existing visitor messages, shown by trying the preview: &quot;Email is required&quot;, &quot;Invalid email address&quot;, &quot;You must agree to the terms to subscribe&quot;. The Error chip shows the consent message.</li>
+<li><b>Confirmation email:</b> existing double opt-in email (&quot;Confirm Your Subscription&quot;), with generic sender and address.</li>
+<li><b>Confirmed page:</b> existing &quot;Subscription Confirmed!&quot; page.</li>
+<li><b>Inactive (edit, form off):</b> see mapping.</li>
+<li><b>No target list:</b> existing save error at the top of the dialog and under Target List; preview unaffected.</li>
+<li><b>Loading:</b> none needed; the preview is drawn from the dialog&#x27;s own values, with no server call.</li>
+</ul>
+<h2>Copy</h2>
+<ul>
+<li>New UI copy: <b>Preview</b>, &quot;Updates as you edit&quot;, <b>Desktop</b>, <b>Mobile</b>, <b>Form</b>, <b>After subscribing</b>, <b>Error</b>, <b>Confirmation email</b>, <b>Confirmed page</b>, <b>Settings</b> / <b>Preview</b> tabs (phone), <b>Preview</b> / <b>Hide preview</b> (C only), &quot;Try it: fill in the preview and press its button to see what a visitor sees.&quot;</li>
+<li>Existing app copy reused as-is: visitor errors, success default, &quot;Form not available&quot;, &quot;This subscription form is inactive or does not exist.&quot;, &quot;This form is not currently active&quot;, confirmation email and confirmed page.</li>
+<li>Compliance: the consent wording is the advisor&#x27;s existing CASL consent line (default &quot;I agree to receive emails from {firmName}. You can unsubscribe at any time.&quot;). The preview shows it exactly as saved. No new compliance or legal text is introduced.</li>
+</ul>
+<h2>Behaviour notes</h2>
+<ul>
+<li>The preview is drawn in the browser from the dialog&#x27;s current (unsaved) values. It never submits to the server and never creates contacts.</li>
+<li>Best fidelity: render the preview with the same markup the server produces. Proposal: a method or endpoint that returns the embed/hosted HTML for draft settings (reusing <code>ses-form-markup.js</code>), shown in a sandboxed iframe, so the preview cannot drift from the real form. A client-side copy of the markup is acceptable only if kept in one shared module.</li>
+<li>White-label: the preview shows only the advisor&#x27;s branding and domain. No FC branding or links.</li>
+</ul>
+<h2>In scope</h2>
+<ul>
+<li>Preview in Create and Edit Subscription Form for all three usage types.</li>
+<li>Live updates for every visible setting listed in the mapping.</li>
+<li>Desktop / Mobile switch, state chips, phone tabs (A).</li>
+</ul>
+<h2>Out of scope</h2>
+<ul>
+<li>Editing form fields (fields stay fixed).</li>
+<li>Changing the visitor-facing form design or copy.</li>
+<li>Sending test emails or test sign-ups.</li>
+<li>Preview thumbnails in the forms list.</li>
+</ul>
+<h2>Desktop vs mobile</h2>
+<ul>
+<li>Desktop: A shows settings and preview side by side; B stacks the preview inline; C overlays a 500px drawer.</li>
+<li>Tablet (600–980px): A and C stack or overlay the preview under the settings.</li>
+<li>Phone: full-screen dialog; A uses Settings / Preview tabs; B scrolls to the inline preview; C opens the drawer full width.</li>
+</ul>
+<h2>Tests (FC Tester)</h2>
+<ul>
+<li>Each usage type shows the right preview; switching type updates it.</li>
+<li>Every mapped setting changes the preview without saving.</li>
+<li>Try the preview: missing email, bad email, unticked consent, success.</li>
+<li>Double opt-in on/off toggles the confirmation chips.</li>
+<li>Inactive form in Edit.</li>
+<li>Phone width: tabs / scrolling work, no horizontal overflow.</li>
+<li>Preview contains no FC branding or links.</li>
+</ul>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table>
+<tr><th>Direction</th><th>Build</th><th>FC Tester + fixes</th><th>Total</th></tr>
+<tr><td>A side-by-side</td><td>3–4.25 h</td><td>1.25–1.75 h</td><td><b>4.25–6 h</b></td></tr>
+<tr><td>B inline below</td><td>2.5–3.5 h</td><td>1–1.5 h</td><td><b>3.5–5 h</b></td></tr>
+<tr><td>C preview drawer</td><td>3–4.25 h</td><td>1.25–1.75 h</td><td><b>4.25–6 h</b></td></tr>
+</table>
+<h2>Email option (standing rule, Dec 12)</h2>
+<p>An email option does not make sense instead of the preview: the point is seeing the form while editing. Alongside, it adds little, because advisors can already open the sign-up page link or their Website. Not proposed.</p>
+<h2>Proposed defaults for Alex to OK</h2>
+<ol>
+<li>Direction <b>A</b>, side-by-side.</li>
+<li>Preview follows unsaved changes live (no &quot;refresh&quot; button).</li>
+<li>Preview is drawn from the same server markup as the real form, in a sandboxed iframe.</li>
+<li>Desktop / Mobile switch and the state chips are included.</li>
+<li>Own form (API): show an &quot;Example only&quot; form, since the advisor&#x27;s Website controls the look.</li>
+<li>Phone: Settings / Preview tabs.</li>
+</ol>
+</body></html>

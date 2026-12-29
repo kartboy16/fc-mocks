@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subscription form live preview: mock options</title>
+<style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:1040px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}
+a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.mail{background:#e8f0fe;border:1px solid #b6c9f5;border-radius:8px;padding:8px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0}
+.card{border:1px solid #dbe5f1;border-radius:10px;padding:10px;display:block;color:inherit;text-decoration:none}
+.card.rec{border:2px solid #2e7d32}
+.card img{width:100%;border:1px solid #dbe5f1;border-radius:6px;display:block;margin-bottom:6px}
+.card b{display:block}
+.tag{display:inline-block;background:#e8f5e9;color:#2e7d32;border-radius:10px;font-size:11px;font-weight:700;padding:1px 7px}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
+.cta{display:inline-block;background:#1976d2;color:#fff;border-radius:6px;padding:9px 16px;text-decoration:none;font-weight:600;margin:4px 6px 4px 0}
+.cta.sec{background:#fff;color:#1976d2;border:1px solid #1976d2}
+@media (max-width:760px){.cards{grid-template-columns:1fr}}
+</style></head><body>
+<p><a href="../">All mocks</a></p>
+<h1>Subscription form: preview of the form for the option selected</h1>
+<p><b>The ask:</b> "For the Subscription form, can you provide a preview of the form depending on the option selected? Mock it."</p>
+<p><b>Problem in one sentence:</b> in Create / Edit Subscription Form, advisors change the look and wording of their sign-up form without seeing what visitors will see until they save and copy the embed code or open the sign-up page link.</p>
+<p><a class="cta" href="a-side-by-side.html">Open recommended A</a><a class="cta sec" href="build-contract.html">Build contract</a></p>
+
+<div class="mail"><b>Email option (standing rule):</b> no. An email can't replace seeing the form while you edit it, and alongside it adds little, because advisors can already open the sign-up page link or check their Website.</div>
+
+<h2>Today</h2>
+<p>Email Campaigns → Subscription Forms → Create / Edit Subscription Form. Step 1 asks <b>How will you use this form?</b>: <b>Embed on my website</b>, <b>Share a sign-up page</b> or <b>Connect my own form</b>. Then come the basics, the look settings for that type (Embed style, Button Text, Button Color, Theme Preset; for the sign-up page also logo, Page Heading, Page Blurb, Page Background Color, Redirect on success, Custom form hostname), and consent, interests, notifications, Success Message and the bot-check and double opt-in switches. The only preview today is the small thumbnail of an uploaded logo.</p>
+
+<h2>Directions</h2>
+<div class="cards">
+<a class="card rec" href="a-side-by-side.html"><img src="thumbs/a.png" alt="A: settings left, live preview right"><b>A · Side-by-side live preview <span class="tag">Recommended</span></b><span class="sub">Wider dialog: settings on the left, a sticky preview on the right that updates as you edit. Phones get Settings / Preview tabs. 4.25–6 h agent time.</span></a>
+<a class="card" href="b-inline-below.html"><img src="thumbs/b.png" alt="B: preview inline below the look settings"><b>B · Preview below the settings</b><span class="sub">Same dialog width as today; the preview sits inline after the look settings (Step 3). Simple, but you scroll to see it and it scrolls away. 3.5–5 h.</span></a>
+<a class="card" href="c-preview-drawer.html"><img src="thumbs/c.png" alt="C: preview drawer opened from a Preview button"><b>C · Preview drawer</b><span class="sub">A Preview button in the dialog actions slides the preview in from the right. Settings keep full width until asked. 4.25–6 h.</span></a>
+</div>
+<p class="r"><b>Recommended: A.</b> The preview stays visible while you change any option, which is exactly the ask, and it needs no extra click.</p>
+
+<h2>What the preview does in every direction</h2>
+<ul>
+<li>Follows the usage type: embed inside a sample advisor Website page, the full sign-up page, or an "Example only" own form (your Website controls that look).</li>
+<li>Updates live for Embed style (Styled / Unstyled), Button Text, Button Color, Theme Preset (Light / Dark / Minimal), logo, Page Heading, Page Blurb, Page Background Color, Custom form hostname, Redirect on success, Consent wording, Interest values, Success Message, double opt-in, reCAPTCHA and Turnstile.</li>
+<li><b>Desktop / Mobile</b> switch, and state chips: <b>Form</b>, <b>After subscribing</b>, <b>Error</b>, <b>Confirmation email</b> and <b>Confirmed page</b> (when double opt-in applies).</li>
+<li>Try it: fill in the preview form and press its button to see the real visitor messages.</li>
+<li>Edit states from the dark bar: New form, Edit embed, Edit sign-up page, Edit own form (off), No target list.</li>
+<li>White-label: only Your Firm Name branding and yourfirmname.example.com addresses.</li>
+</ul>
+<p><a href="a-side-by-side.html?scenario=hosted&state=success">A with the sign-up page after subscribing</a> · <a href="a-side-by-side.html?scenario=api">A with own form (off)</a> · <a href="a-side-by-side.html?style=unstyled">A unstyled embed</a></p>
+
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table><thead><tr><th>Direction</th><th>Build</th><th>FC Tester + fixes</th><th>Total</th></tr></thead><tbody>
+<tr><td><b>A side-by-side</b></td><td>3–4.25 h</td><td>1.25–1.75 h</td><td><b>4.25–6 h</b></td></tr>
+<tr><td>B inline below</td><td>2.5–3.5 h</td><td>1–1.5 h</td><td>3.5–5 h</td></tr>
+<tr><td>C preview drawer</td><td>3–4.25 h</td><td>1.25–1.75 h</td><td>4.25–6 h</td></tr>
+</tbody></table>
+
+<h2>Proposed defaults for Alex to OK</h2>
+<div class="note">These are proposals, not decisions.</div>
+<ol>
+<li>Direction A, side-by-side.</li>
+<li>The preview follows unsaved changes live, with no refresh button.</li>
+<li>The preview is drawn from the same server markup as the real form, in a sandboxed iframe, so it can't drift.</li>
+<li>Include the Desktop / Mobile switch and the state chips.</li>
+<li>Connect my own form: show an "Example only" form, since the advisor's Website controls the look.</li>
+<li>Phone: Settings / Preview tabs.</li>
+</ol>
+<p class="sub">No GitHub issue exists for this request yet, so nothing was posted to GitHub. Not marked agent-ready. Sample names are generic (Jane Advisor, Your Firm Name, yourfirmname.example.com).</p>
+</body></html>
