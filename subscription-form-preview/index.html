@@ -18,12 +18,14 @@ code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
 .cta{display:inline-block;background:#1976d2;color:#fff;border-radius:6px;padding:9px 16px;text-decoration:none;font-weight:600;margin:4px 6px 4px 0}
 .cta.sec{background:#fff;color:#1976d2;border:1px solid #1976d2}
 @media (max-width:760px){.cards{grid-template-columns:1fr}}
+.tag.nc{background:#eceff1;color:#546e7a}
 </style></head><body>
-<p><a href="../">All mocks</a></p>
+<p><a href="../">All mocks</a> · GitHub issue <a href="https://github.com/kartboy16/content-library/issues/1355">#1355</a> · <a href="build-contract.html">Build contract</a></p>
 <h1>Subscription form: preview of the form for the option selected</h1>
 <p><b>The ask:</b> "For the Subscription form, can you provide a preview of the form depending on the option selected? Mock it."</p>
 <p><b>Problem in one sentence:</b> in Create / Edit Subscription Form, advisors change the look and wording of their sign-up form without seeing what visitors will see until they save and copy the embed code or open the sign-up page link.</p>
-<p><a class="cta" href="a-side-by-side.html">Open recommended A</a><a class="cta sec" href="build-contract.html">Build contract</a></p>
+<p class="r"><b>Chosen (Alex, Dec 29):</b> A, side-by-side live preview. B and C were not chosen and stay here for reference. Tracking: <a href="https://github.com/kartboy16/content-library/issues/1355">#1355</a>.</p>
+<p><a class="cta" href="a-side-by-side.html">Open chosen A</a><a class="cta sec" href="build-contract.html">Build contract</a></p>
 
 <div class="mail"><b>Email option (standing rule):</b> no. An email can't replace seeing the form while you edit it, and alongside it adds little, because advisors can already open the sign-up page link or check their Website.</div>
 
@@ -32,11 +34,11 @@ code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
 
 <h2>Directions</h2>
 <div class="cards">
-<a class="card rec" href="a-side-by-side.html"><img src="thumbs/a.png" alt="A: settings left, live preview right"><b>A · Side-by-side live preview <span class="tag">Recommended</span></b><span class="sub">Wider dialog: settings on the left, a sticky preview on the right that updates as you edit. Phones get Settings / Preview tabs. 4.25–6 h agent time.</span></a>
-<a class="card" href="b-inline-below.html"><img src="thumbs/b.png" alt="B: preview inline below the look settings"><b>B · Preview below the settings</b><span class="sub">Same dialog width as today; the preview sits inline after the look settings (Step 3). Simple, but you scroll to see it and it scrolls away. 3.5–5 h.</span></a>
-<a class="card" href="c-preview-drawer.html"><img src="thumbs/c.png" alt="C: preview drawer opened from a Preview button"><b>C · Preview drawer</b><span class="sub">A Preview button in the dialog actions slides the preview in from the right. Settings keep full width until asked. 4.25–6 h.</span></a>
+<a class="card rec" href="a-side-by-side.html"><img src="thumbs/a.png" alt="A: settings left, live preview right"><b>A · Side-by-side live preview <span class="tag">Chosen (Alex, Dec 29)</span></b><span class="sub">Wider dialog: settings on the left, a sticky preview on the right that updates as you edit. Phones get Settings / Preview tabs. 4.25–6 h agent time.</span></a>
+<a class="card" href="b-inline-below.html"><img src="thumbs/b.png" alt="B: preview inline below the look settings"><b>B · Preview below the settings <span class="tag nc">Not chosen</span></b><span class="sub">Same dialog width as today; the preview sits inline after the look settings (Step 3). Simple, but you scroll to see it and it scrolls away. 3.5–5 h.</span></a>
+<a class="card" href="c-preview-drawer.html"><img src="thumbs/c.png" alt="C: preview drawer opened from a Preview button"><b>C · Preview drawer <span class="tag nc">Not chosen</span></b><span class="sub">A Preview button in the dialog actions slides the preview in from the right. Settings keep full width until asked. 4.25–6 h.</span></a>
 </div>
-<p class="r"><b>Recommended: A.</b> The preview stays visible while you change any option, which is exactly the ask, and it needs no extra click.</p>
+<p class="r"><b>Chosen (Alex, Dec 29): A.</b> The preview stays visible while you change any option, which is exactly the ask, and it needs no extra click.</p>
 
 <h2>What the preview does in every direction</h2>
 <ul>
@@ -51,20 +53,19 @@ code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
 
 <h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
 <table><thead><tr><th>Direction</th><th>Build</th><th>FC Tester + fixes</th><th>Total</th></tr></thead><tbody>
-<tr><td><b>A side-by-side</b></td><td>3–4.25 h</td><td>1.25–1.75 h</td><td><b>4.25–6 h</b></td></tr>
-<tr><td>B inline below</td><td>2.5–3.5 h</td><td>1–1.5 h</td><td>3.5–5 h</td></tr>
-<tr><td>C preview drawer</td><td>3–4.25 h</td><td>1.25–1.75 h</td><td>4.25–6 h</td></tr>
+<tr><td><b>A side-by-side (chosen)</b></td><td>3–4.25 h</td><td>1.25–1.75 h</td><td><b>4.25–6 h</b></td></tr>
+<tr><td>B inline below (not chosen)</td><td>2.5–3.5 h</td><td>1–1.5 h</td><td>3.5–5 h</td></tr>
+<tr><td>C preview drawer (not chosen)</td><td>3–4.25 h</td><td>1.25–1.75 h</td><td>4.25–6 h</td></tr>
 </tbody></table>
 
-<h2>Proposed defaults for Alex to OK</h2>
-<div class="note">These are proposals, not decisions.</div>
+<h2>Remaining defaults (not decided by Alex)</h2>
+<div class="note">Alex chose Direction A. These remaining details are proposals, not decisions.</div>
 <ol>
-<li>Direction A, side-by-side.</li>
 <li>The preview follows unsaved changes live, with no refresh button.</li>
 <li>The preview is drawn from the same server markup as the real form, in a sandboxed iframe, so it can't drift.</li>
 <li>Include the Desktop / Mobile switch and the state chips.</li>
 <li>Connect my own form: show an "Example only" form, since the advisor's Website controls the look.</li>
 <li>Phone: Settings / Preview tabs.</li>
 </ol>
-<p class="sub">No GitHub issue exists for this request yet, so nothing was posted to GitHub. Not marked agent-ready. Sample names are generic (Jane Advisor, Your Firm Name, yourfirmname.example.com).</p>
+<p class="sub">GitHub issue: <a href="https://github.com/kartboy16/content-library/issues/1355">#1355</a>. Not marked agent-ready. Sample names are generic (Jane Advisor, Your Firm Name, yourfirmname.example.com).</p>
 </body></html>

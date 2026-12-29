@@ -1,9 +1,14 @@
-# Build contract: Subscription form live preview (recommended: A, side-by-side)
+# Build contract: #1355 Subscription form live preview (final, A only)
 
+Issue: https://github.com/kartboy16/content-library/issues/1355
 Mock hub: https://kartboy16.github.io/fc-mocks/subscription-form-preview/
-Recommended mock, A: https://kartboy16.github.io/fc-mocks/subscription-form-preview/a-side-by-side.html
+Chosen mock, A: https://kartboy16.github.io/fc-mocks/subscription-form-preview/a-side-by-side.html
 
-Status: mocks for review. No GitHub issue exists for this request yet, so the mocks use the folder `subscription-form-preview`. Waiting for Alex to pick a direction and OK the defaults. Not agent-ready (Alex adds that label).
+Status: Alex chose Direction A (side-by-side live preview) on Dec 29, 2026. Not agent-ready (Alex adds that label).
+
+## Decision
+- **Direction A:** widen the Create / Edit Subscription Form dialog. Settings stay on the left, and a sticky live preview on the right updates as the advisor edits. Phones get Settings / Preview tabs.
+- B (preview below the settings) and C (preview drawer) were not chosen. Their mocks remain for reference only.
 
 ## The ask
 Alex: "For the Subscription form, can you provide a preview of the form depending on the option selected? Mock it."
@@ -24,13 +29,6 @@ In Create / Edit Subscription Form, advisors change the look and wording of thei
 - **Connect my own form:** Your form's URL, Form name, Target list, Attach tag (optional), Allowed websites, Notify me at, Success message, More options (Consent wording, Form is on), Developer details (spam-trap field name, Turnstile, fail open, sample HTML). No look settings; double opt-in is always on.
 - The only preview today is the small uploaded-logo thumbnail. Fields are fixed for new forms: Email (required), First Name, Last Name.
 - Visitor rendering: `server/api/ses-form-markup.js` (`buildFormEmbedFragment`, `buildUnstyledFormEmbedFragment`, `buildHostedFormPage`, `buildHostedFormNotFoundPage`) and `server/api/ses-form-hosted.js` (`GET /f/:formId`). Confirmation page: `server/api/ses-confirm.js`. Confirmation email: `buildDoubleOptInEmailHtml` in `imports/api/helpers/ses_public_subscribe.js`.
-
-## Directions
-| | Direction | Summary | Agent time |
-|---|---|---|---|
-| **A (recommended)** | Side-by-side live preview | Dialog widens; settings on the left, sticky preview on the right that updates as you edit. Phones get Settings / Preview tabs. | **4.25–6 h** |
-| B | Preview below the settings | Same dialog width; preview sits inline after Step 3 (after Developer details for own form). Keeps today's dialog, but you scroll to see it. | 3.5–5 h |
-| C | Preview drawer | **Preview** button in the dialog actions slides a preview panel in from the right. Settings stay full width until you ask for the preview. | 4.25–6 h |
 
 ## Screens (A)
 1. **Subscription Forms list**: unchanged. Create Form and Edit open the dialog.
@@ -73,10 +71,10 @@ In Create / Edit Subscription Form, advisors change the look and wording of thei
 - **Confirmed page:** existing "Subscription Confirmed!" page.
 - **Inactive (edit, form off):** see mapping.
 - **No target list:** existing save error at the top of the dialog and under Target List; preview unaffected.
-- **Loading:** none needed; the preview is drawn from the dialog's own values, with no server call.
+- **Loading:** if the preview markup comes from the server, keep the previous preview visible while updated markup loads, with a short loading placeholder when there is no preview yet. If rendering fails, show a short error with a retry action; the advisor can still edit and save.
 
 ## Copy
-- New UI copy: **Preview**, "Updates as you edit", **Desktop**, **Mobile**, **Form**, **After subscribing**, **Error**, **Confirmation email**, **Confirmed page**, **Settings** / **Preview** tabs (phone), **Preview** / **Hide preview** (C only), "Try it: fill in the preview and press its button to see what a visitor sees."
+- New UI copy: **Preview**, "Updates as you edit", **Desktop**, **Mobile**, **Form**, **After subscribing**, **Error**, **Confirmation email**, **Confirmed page**, **Settings** / **Preview** tabs (phone), "Try it: fill in the preview and press its button to see what a visitor sees."
 - Existing app copy reused as-is: visitor errors, success default, "Form not available", "This subscription form is inactive or does not exist.", "This form is not currently active", confirmation email and confirmed page.
 - Compliance: the consent wording is the advisor's existing CASL consent line (default "I agree to receive emails from {firmName}. You can unsubscribe at any time."). The preview shows it exactly as saved. No new compliance or legal text is introduced.
 
@@ -85,21 +83,27 @@ In Create / Edit Subscription Form, advisors change the look and wording of thei
 - Best fidelity: render the preview with the same markup the server produces. Proposal: a method or endpoint that returns the embed/hosted HTML for draft settings (reusing `ses-form-markup.js`), shown in a sandboxed iframe, so the preview cannot drift from the real form. A client-side copy of the markup is acceptable only if kept in one shared module.
 - White-label: the preview shows only the advisor's branding and domain. No FC branding or links.
 
+- Implementation: add the preview to the existing dialog in `imports/ui/EmailCampaigns/SESForms.jsx`, including the own-form type rendered by `imports/ui/EmailCampaigns/SESFormApiSection.jsx`.
+- Use generic names only in mocks, sample copy and test fixtures ("Your Firm Name", "Jane Advisor", "yourfirmname.example.com"). Use "Website" and "news page" wording.
+- Staging only: deploy and test on staging. No production deploy.
+
 ## In scope
 - Preview in Create and Edit Subscription Form for all three usage types.
 - Live updates for every visible setting listed in the mapping.
-- Desktop / Mobile switch, state chips, phone tabs (A).
+- Desktop / Mobile switch, state chips, phone tabs.
 
 ## Out of scope
+- Directions B and C (not chosen).
+- Production deployment.
 - Editing form fields (fields stay fixed).
 - Changing the visitor-facing form design or copy.
 - Sending test emails or test sign-ups.
 - Preview thumbnails in the forms list.
 
 ## Desktop vs mobile
-- Desktop: A shows settings and preview side by side; B stacks the preview inline; C overlays a 500px drawer.
-- Tablet (600–980px): A and C stack or overlay the preview under the settings.
-- Phone: full-screen dialog; A uses Settings / Preview tabs; B scrolls to the inline preview; C opens the drawer full width.
+- Desktop: settings and preview side by side.
+- Tablet (600–980px): preview stacks under the settings.
+- Phone (under 600px): full-screen dialog with Settings / Preview tabs.
 
 ## Tests (FC Tester)
 - Each usage type shows the right preview; switching type updates it.
@@ -113,17 +117,16 @@ In Create / Edit Subscription Form, advisors change the look and wording of thei
 ## Estimate (real agent time: cloud build + FC Tester + fix loop)
 | Direction | Build | FC Tester + fixes | Total |
 |---|---|---|---|
-| A side-by-side | 3–4.25 h | 1.25–1.75 h | **4.25–6 h** |
-| B inline below | 2.5–3.5 h | 1–1.5 h | **3.5–5 h** |
-| C preview drawer | 3–4.25 h | 1.25–1.75 h | **4.25–6 h** |
+| **A side-by-side (final)** | 3–4.25 h | 1.25–1.75 h | **4.25–6 h** |
+
+Staging only; no production deploy.
 
 ## Email option (standing rule, Dec 12)
 An email option does not make sense instead of the preview: the point is seeing the form while editing. Alongside, it adds little, because advisors can already open the sign-up page link or their Website. Not proposed.
 
-## Proposed defaults for Alex to OK
-1. Direction **A**, side-by-side.
-2. Preview follows unsaved changes live (no "refresh" button).
-3. Preview is drawn from the same server markup as the real form, in a sandboxed iframe.
-4. Desktop / Mobile switch and the state chips are included.
-5. Own form (API): show an "Example only" form, since the advisor's Website controls the look.
-6. Phone: Settings / Preview tabs.
+## Remaining defaults (not decided by Alex)
+1. Preview follows unsaved changes live (no "refresh" button).
+2. Preview is drawn from the same server markup as the real form, in a sandboxed iframe.
+3. Desktop / Mobile switch and the state chips are included.
+4. Own form (API): show an "Example only" form, since the advisor's Website controls the look.
+5. Phone: Settings / Preview tabs.
