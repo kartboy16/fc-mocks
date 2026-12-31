@@ -18,39 +18,44 @@ code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
 .cta.sec{background:#fff;color:#1976d2;border:1px solid #1976d2}
 @media (max-width:760px){.cards{grid-template-columns:1fr}}
 .tag.nc{background:#eceff1;color:#546e7a}
-</style></head><body>
+.tag.nc{background:#eceff1;color:#546e7a}</style></head><body>
 <p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1368">#1368</a> · <a href="../subscription-form-preview/">#1355 live preview</a></p>
 <h1>#1368: optional redirect for embedded subscription forms</h1>
 <p><b>Problem in one sentence:</b> an advisor wants visitors who sign up through an embedded form to go to another page or a PDF, but today only the hosted sign-up page redirects after signup.</p>
-<p><a class="cta" href="a-inline-toggle.html">Open recommended A</a><a class="cta sec" href="build-contract.html">Build contract (proposal)</a></p>
+<p class="r"><b>Chosen (Alex, Dec 30):</b> A, toggle under embed settings. B and C were not chosen and remain here for reference.</p>
+<p><a class="cta" href="a-inline-toggle.html">Open chosen A</a><a class="cta sec" href="build-contract.html">Final build contract</a></p>
 <div class="mail"><b>Email option (standing rule):</b> no. Email can't replace this setting, because a redirect happens on the advisor's Website right after a visitor signs up.</div>
 <h2>Today</h2>
 <p><b>Redirect on success</b> appears only under <b>Step 3 · Your sign-up page</b>, for <b>Share a sign-up page</b>. Forms set to <b>Embed on my website</b> show a thank-you message and keep the visitor on the same page.</p>
 <h2>Directions</h2>
 <div class="cards">
-<a class="card rec" href="a-inline-toggle.html"><img src="thumbs/a.png" alt="A: toggle under embed settings"><b>A · Toggle under embed settings <span class="tag">Recommended</span></b><span class="sub">The toggle sits under the embed look settings and reveals the shared URL inline. Hosted sign-up pages keep their current field. 2.5–3.75 h.</span></a>
-<a class="card" href="b-shared-after-signup.html"><img src="thumbs/b.png" alt="B: shared After signup section"><b>B · Shared After signup section</b><span class="sub">One section at the top holds the toggle and URL for all three uses. Consistent, but it pushes the first step down. 2.75–4 h.</span></a>
-<a class="card" href="c-confirmation-choice.html"><img src="thumbs/c.png" alt="C: confirmation choice next to success message"><b>C · Confirmation choice</b><span class="sub">Two choices under Success Message: Show thank-you message or Redirect to a page. Clear, but further down the dialog. 2.75–4 h.</span></a>
+<a class="card rec" href="a-inline-toggle.html"><img src="thumbs/a.png" alt="A: toggle under embed settings"><b>A · Toggle under embed settings <span class="tag">Chosen (Alex, Dec 30)</span></b><span class="sub">The toggle sits under the embed look settings and reveals the shared URL inline. Hosted sign-up pages keep their current field. 2.5–3.75 h.</span></a>
+<a class="card" href="b-shared-after-signup.html"><img src="thumbs/b.png" alt="B: shared After signup section"><b>B · Shared After signup section <span class="tag nc">Not chosen</span></b><span class="sub">One section at the top holds the toggle and URL for all three uses. Consistent, but it pushes the first step down. 2.75–4 h.</span></a>
+<a class="card" href="c-confirmation-choice.html"><img src="thumbs/c.png" alt="C: confirmation choice next to success message"><b>C · Confirmation choice <span class="tag nc">Not chosen</span></b><span class="sub">Two choices under Success Message: Show thank-you message or Redirect to a page. Clear, but further down the dialog. 2.75–4 h.</span></a>
 </div>
-<p class="r"><b>Recommended: A.</b> It adds the option exactly where advisors set up an embed, leaves the hosted sign-up page as it is, and changes nothing for existing forms.</p>
+<p class="r"><b>Chosen (Alex, Dec 30): A.</b> It adds the option exactly where advisors set up an embed, leaves the hosted sign-up page as it is, and changes nothing for existing forms.</p>
 <h2>Try it</h2>
 <p>All three use one shared redirect URL, and the toggle is off by default. Use the dark bar to open a new form, an existing form with the toggle off, or an existing sign-up page.</p>
 <p><a href="a-inline-toggle.html?on=1&amp;url=https%3A%2F%2Fexample.com%2Fguide.pdf">A with a PDF redirect</a> · <a href="a-inline-toggle.html?on=1&amp;url=ftp%3A%2F%2Fexample.com%2Fguide.pdf">A with an invalid link</a> · <a href="a-inline-toggle.html?on=1&amp;url=">A with an empty link</a> · <a href="a-inline-toggle.html?scenario=existing&amp;state=success">Existing form, toggle off</a></p>
 <h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
 <table><thead><tr><th>Direction</th><th>Cloud build</th><th>FC Tester + fixes</th><th>Total</th></tr></thead><tbody>
-<tr><td><b>A</b></td><td>1.75–2.5 h</td><td>0.75–1.25 h</td><td><b>2.5–3.75 h</b></td></tr>
-<tr><td>B</td><td>2–2.75 h</td><td>0.75–1.25 h</td><td>2.75–4 h</td></tr>
-<tr><td>C</td><td>2–2.75 h</td><td>0.75–1.25 h</td><td>2.75–4 h</td></tr>
+<tr><td><b>A (chosen)</b></td><td>1.75–2.5 h</td><td>0.75–1.25 h</td><td><b>2.5–3.75 h</b></td></tr>
+<tr><td>B (not chosen)</td><td>2–2.75 h</td><td>0.75–1.25 h</td><td>2.75–4 h</td></tr>
+<tr><td>C (not chosen)</td><td>2–2.75 h</td><td>0.75–1.25 h</td><td>2.75–4 h</td></tr>
 </tbody></table>
-<h2>Proposed defaults for Alex to OK</h2>
+<h2>Confirmed by Alex (Dec 30, 2026)</h2>
 <ol>
-<li>Toggle is off for new and existing forms; no migration.</li>
-<li>One shared <strong>Redirect on success</strong> URL across the three uses.</li>
-<li>Hosted sign-up pages keep redirecting regardless of this toggle.</li>
-<li>Invalid URLs block saving; an empty URL shows a warning but can be saved, leaving visitors on the thank-you message.</li>
-<li>Redirect in the same tab after 1.5 seconds, as the hosted page does today, even while double opt-in confirmation is pending.</li>
-<li>Include <strong>Connect my own form</strong> by returning the redirect URL from the API.</li>
-<li>Ask advisors to replace previously copied embed code once.</li>
+<li>The toggle is <strong>off by default for every form</strong>, new and existing. No migration.</li>
+<li>A <strong>bad URL blocks saving</strong>.</li>
+<li>An <strong>empty URL falls back to the thank-you message</strong>.</li>
+<li>The redirect happens in the <strong>same tab after 1.5 seconds</strong>.</li>
+<li>Advisors make a <strong>one-time re-copy of the embed code</strong> to enable redirects on existing embeds.</li>
 </ol>
-<p class="sub">Waiting for a direction to be picked. Not marked agent-ready. All sample names and links are generic.</p>
+<h2>Standing decisions of this contract (not separately confirmed by Alex)</h2>
+<ol>
+<li><strong>One shared URL:</strong> all three form uses share the existing <strong>Redirect on success</strong> URL.</li>
+<li><strong>Hosted pages always redirect:</strong> hosted sign-up pages keep redirecting regardless of the toggle.</li>
+<li><strong>"Connect my own form":</strong> the API returns the redirect URL after a successful signup when the toggle is on.</li>
+<li><strong>PDFs are OK:</strong> any http(s) link works, including a PDF.</li>
+</ol><p class="sub"><a href="https://github.com/kartboy16/content-library/issues/1368">GitHub issue #1368</a> · <a href="https://github.com/kartboy16/content-library/issues/1368#issuecomment-8239310493">Review comment</a>. Not marked agent-ready. All sample names and links are generic.</p>
 </body></html>
