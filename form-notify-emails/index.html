@@ -23,25 +23,24 @@ code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
 <h1>Subscription form: notification emails</h1>
 <p><b>The ask:</b> "When creating a form on FTT Mail, I easily forget to add email address(s) to the notification section. And sometimes I'll want to add them comma separated instead of one per line."</p>
 <p><b>Problem in one sentence:</b> new subscription forms start with no notification addresses and save without a warning, and addresses are entered one field at a time.</p>
-<p><a class="cta" href="a-prefill-confirm.html">Open recommended A</a><a class="cta sec" href="build-contract.html">Build contract (proposal)</a></p>
+<p><a class="cta" href="a-prefill-confirm.html">Open chosen A</a><a class="cta sec" href="build-contract.html">Final build contract</a><a class="cta sec" href="https://github.com/kartboy16/content-library/issues/1379">GitHub issue #1379</a></p>
 <div class="mail"><b>Email option (standing rule):</b> This feature is itself about email notifications; no additional email is needed for v1, though a "Send test notification" button could be added later.</div>
 <h2>Directions</h2>
 <div class="cards">
-<a class="card rec" href="a-prefill-confirm.html"><img src="thumbs/a.png" alt="A: prefilled address chips"><b>A · Prefill and confirm <span class="tag">Recommended</span></b><span class="sub">New forms start with the advisor's email. Saving with no addresses asks whether to add the advisor, go back, or save without notifications. 3–4.5 h.</span></a>
-<a class="card" href="b-required-choice.html"><img src="thumbs/b.png" alt="B: required choice"><b>B · Required choice</b><span class="sub">The list starts empty with a one-click add-my-email button. The form can't be saved until it has an address or Don't notify anyone is chosen. 2.75–4 h.</span></a>
-<a class="card" href="c-prefill-checklist.html"><img src="thumbs/c.png" alt="C: prefill and checklist"><b>C · Prefill and checklist</b><span class="sub">New forms start with the advisor's email. Saving never interrupts; a checklist in the dialog and on the forms list reminds the advisor afterward. 3.25–4.75 h.</span></a>
+<a class="card rec" href="a-prefill-confirm.html"><img src="thumbs/a.png" alt="A: prefilled address chips"><b>A · Prefill and confirm <span class="tag">Chosen (Alex, Jan 1)</span></b><span class="sub">New forms start with the advisor's email. Saving with no addresses asks whether to add the advisor, go back, or save without notifications. 3–4.5 h.</span></a>
+<a class="card" href="b-required-choice.html"><img src="thumbs/b.png" alt="B: required choice"><b>B · Required choice <span class="tag nc">Not chosen</span></b><span class="sub">The list starts empty with a one-click add-my-email button. The form can't be saved until it has an address or Don't notify anyone is chosen. 2.75–4 h.</span></a>
+<a class="card" href="c-prefill-checklist.html"><img src="thumbs/c.png" alt="C: prefill and checklist"><b>C · Prefill and checklist <span class="tag nc">Not chosen</span></b><span class="sub">New forms start with the advisor's email. Saving never interrupts; a checklist in the dialog and on the forms list reminds the advisor afterward. 3.25–4.75 h.</span></a>
 </div>
-<p class="r"><b>Recommended: A.</b> Most advisors won't need to remember anything, and the confirmation catches the cases where the list is still empty.</p>
+<p class="r"><b>Chosen (Alex, Jan 1): A.</b> Most advisors won't need to remember anything, and the confirmation catches the cases where the list is still empty.</p>
 <h2>Try it</h2>
 <p>All three directions split pasted lists on commas, semicolons, spaces and new lines, and all include <b>Don't notify anyone</b>. Press Enter to add a single address.</p>
 <p><a href="a-prefill-confirm.html?scenario=existing&amp;messy=1">Messy pasted list</a> · <a href="a-prefill-confirm.html?scenario=existing">Existing form, no addresses (try saving)</a> · <a href="a-prefill-confirm.html?optout=1">Opt-out state</a></p>
 <h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
 <table><thead><tr><th>Direction</th><th>Cloud build</th><th>FC Tester + fixes</th><th>Total</th></tr></thead><tbody>
 <tr><td><b>A</b></td><td>2–3 h</td><td>1–1.5 h</td><td><b>3–4.5 h</b></td></tr>
-<tr><td>B</td><td>1.75–2.5 h</td><td>1–1.5 h</td><td>2.75–4 h</td></tr>
-<tr><td>C</td><td>2.25–3.25 h</td><td>1–1.5 h</td><td>3.25–4.75 h</td></tr>
 </tbody></table>
-<h2>Defaults for Alex to OK</h2>
+<h2>Proposed defaults (not yet separately confirmed)</h2>
+<p class="note">These defaults are proposed. Alex picked only Direction A; the defaults have not yet been separately confirmed.</p>
 <ol>
 <li>Prefill only <strong>new</strong> forms with the form owner's profile email (<code>advisorConfig.emailAddress</code>), falling back to that owner's login email.</li>
 <li>Existing forms with no addresses aren't changed automatically; saving them shows the confirmation.</li>
@@ -51,5 +50,5 @@ code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
 <li>Remove duplicates without regard to capital letters.</li>
 <li>No test notification button in v1.</li>
 </ol>
-<p class="sub">Waiting for Alex to pick a direction. No GitHub issue or comment yet. All sample names are generic.</p>
+<p class="sub">Finalized for Direction A in <a href="https://github.com/kartboy16/content-library/issues/1379">#1379</a>. B and C were not chosen and remain for reference only. All sample names are generic.</p>
 </body></html>

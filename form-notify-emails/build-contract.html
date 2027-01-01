@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build contract: subscription form notification emails</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build contract: #1379 subscription form notification emails</title><style>
 body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:1040px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}
 a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
 .r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
@@ -17,10 +17,16 @@ code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
 .cta.sec{background:#fff;color:#1976d2;border:1px solid #1976d2}
 @media (max-width:760px){.cards{grid-template-columns:1fr}}
 .tag.nc{background:#eceff1;color:#546e7a}
-.tag.nc{background:#eceff1;color:#546e7a}</style></head><body><p><a href="index.html">Hub</a> · <a href="a-prefill-confirm.html">A</a> · <a href="b-required-choice.html">B</a> · <a href="c-prefill-checklist.html">C</a> · <a href="build-contract.md">Markdown</a></p><h1>Build contract: subscription form notification emails (proposal, A recommended)</h1>
-<p>Mock hub: https://kartboy16.github.io/fc-mocks/form-notify-emails/
-Recommended mock, A: https://kartboy16.github.io/fc-mocks/form-notify-emails/a-prefill-confirm.html</p>
-<p>Status: <strong>proposal</strong>, waiting for Alex to pick a direction. No GitHub issue yet. Not agent-ready.</p>
+.tag.nc{background:#eceff1;color:#546e7a}</style></head><body><p><a href="index.html">Hub</a> · <a href="https://github.com/kartboy16/content-library/issues/1379">#1379</a> · <a href="a-prefill-confirm.html">Chosen A</a> · <a href="build-contract.md">Markdown</a></p><h1>Build contract: #1379 subscription form notification emails (final, A only)</h1>
+<p>Issue: <a href="https://github.com/kartboy16/content-library/issues/1379">#1379</a></p>
+<p>Mock hub: https://kartboy16.github.io/fc-mocks/form-notify-emails/</p>
+<p>Chosen mock, A: https://kartboy16.github.io/fc-mocks/form-notify-emails/a-prefill-confirm.html</p>
+<p>Status: <strong>Chosen (Alex, Jan 1)</strong>. Alex picked Direction A (prefill and confirm) on Jan 1, 2027. This is the final contract for A only. Not agent-ready (Alex adds that label).</p>
+<h2>Decision</h2>
+<ul>
+<li><strong>Direction A:</strong> new forms start with the advisor's email, and saving an empty list asks for confirmation.</li>
+<li>B and C were not chosen. Their mocks remain for reference only.</li>
+</ul>
 <h2>Problem in one sentence</h2>
 <p>Advisors easily forget to add notification addresses when creating a subscription form, and sometimes want to enter several addresses at once as a separated list.</p>
 <h2>Current behaviour (content-library main, a680925)</h2>
@@ -38,34 +44,7 @@ Recommended mock, A: https://kartboy16.github.io/fc-mocks/form-notify-emails/a-p
 <li>Fallback: the owner's login email, <code>user.emails[0].address</code>. Use <code>Meteor.user()</code> only when <code>Meteor.user()._id === advisorId</code>. If an admin is editing another advisor and the profile email is missing, resolve the owner's login email through a server lookup, or leave the list empty for the save confirmation. <strong>Never prefill the admin's own email.</strong></li>
 <li>If neither source has a valid email, start empty and use the empty-list save behaviour.</li>
 </ul>
-<h2>Directions</h2>
-<table>
-<thead>
-<tr>
-<th>Direction</th>
-<th>Approach</th>
-<th>Agent time</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>A (recommended)</strong></td>
-<td>Prefill the advisor's email on new forms; confirm on save if the list is empty; optional opt-out.</td>
-<td><strong>3–4.5 h</strong></td>
-</tr>
-<tr>
-<td>B</td>
-<td>No automatic prefill; require at least one address or an explicit "Don't notify anyone" before saving; one-click add-my-email.</td>
-<td><strong>2.75–4 h</strong></td>
-</tr>
-<tr>
-<td>C</td>
-<td>Prefill new forms; no save interruption; checklist item in the dialog and on the Subscription Forms list after saving.</td>
-<td><strong>3.25–4.75 h</strong></td>
-</tr>
-</tbody>
-</table>
-<h2>Proposed direction A</h2>
+<h2>Chosen direction A</h2>
 <h3>New form</h3>
 <ul>
 <li>Create Subscription Form opens with the advisor's email as a removable chip, with the note "Filled in with your email. Remove it or add others if someone else should hear about signups." This applies after the config has loaded; don't overwrite anything the advisor has already entered.</li>
@@ -87,7 +66,7 @@ Recommended mock, A: https://kartboy16.github.io/fc-mocks/form-notify-emails/a-p
 <li>Save <code>settings.notifyOptOut = true</code> with <code>notifyEmails = []</code>. Reopening the form shows the opt-out, and saving again doesn't repeat the warning. Add the new key to <code>sesFormPayload.js</code> and <code>FORM_SETTINGS_KEYS()</code>.</li>
 <li>No migration: existing forms with an empty list and no flag are "empty, not yet decided".</li>
 </ul>
-<h2>Address chips (all directions)</h2>
+<h2>Address chips</h2>
 <ul>
 <li>Replace the separate fields with one chip input, shared by embed, hosted sign-up page and <strong>Connect my own form</strong>.</li>
 <li>Split on commas, semicolons, spaces and newlines, matching the server regex <code>/[\s,;]+/</code>. Paste splits immediately. Typing a delimiter or pressing Enter turns the current text into a chip. Enter never saves the form.</li>
@@ -97,11 +76,6 @@ Recommended mock, A: https://kartboy16.github.io/fc-mocks/form-notify-emails/a-p
 <li>Backspace in an empty input removes the last chip; each chip also has a labelled remove button.</li>
 <li>On save, commit any text still in the input first. Invalid chips block saving; the dialog switches to Settings on mobile and scrolls to the notification block.</li>
 <li>Limit: 20 addresses. If an entry would exceed 20, show an error naming the addresses not added instead of silently dropping them.</li>
-</ul>
-<h2>Alternatives</h2>
-<ul>
-<li><strong>B:</strong> starts empty with <strong>Add my email</strong> as a shortcut. Saving without addresses or the opt-out is blocked with an inline error.</li>
-<li><strong>C:</strong> prefills like A. Saving an empty list is allowed. A <strong>Form notification emails</strong> checklist item appears in the dialog and above the Subscription Forms list, with <strong>Add addresses</strong>, until every form has an address or an explicit opt-out. This is a new checklist on that list; the existing advisor setup checklist is an admin screen.</li>
 </ul>
 <h2>States</h2>
 <ul>
@@ -123,6 +97,7 @@ Recommended mock, A: https://kartboy16.github.io/fc-mocks/form-notify-emails/a-p
 <ul>
 <li>Changing existing saved forms automatically.</li>
 <li>Changing the notification email template or sending rules.</li>
+<li>B (required choice) and C (setup checklist).</li>
 <li>Test notification email (optional follow-up).</li>
 <li>Production deployment.</li>
 </ul>
@@ -146,26 +121,15 @@ Recommended mock, A: https://kartboy16.github.io/fc-mocks/form-notify-emails/a-p
 </thead>
 <tbody>
 <tr>
-<td><strong>A (recommended)</strong></td>
+<td><strong>A (chosen)</strong></td>
 <td>2–3 h</td>
 <td>1–1.5 h</td>
 <td><strong>3–4.5 h</strong></td>
 </tr>
-<tr>
-<td>B</td>
-<td>1.75–2.5 h</td>
-<td>1–1.5 h</td>
-<td><strong>2.75–4 h</strong></td>
-</tr>
-<tr>
-<td>C</td>
-<td>2.25–3.25 h</td>
-<td>1–1.5 h</td>
-<td><strong>3.25–4.75 h</strong></td>
-</tr>
 </tbody>
 </table>
-<h2>Defaults for Alex to OK</h2>
+<h2>Proposed defaults (not yet separately confirmed)</h2>
+<p>These defaults are proposed. Alex picked only Direction A; the defaults have not yet been separately confirmed.</p>
 <ol>
 <li>Prefill only <strong>new</strong> forms with the form owner's profile email (<code>advisorConfig.emailAddress</code>), falling back to that owner's login email.</li>
 <li>Existing forms with no addresses aren't changed automatically; saving them shows the confirmation.</li>
