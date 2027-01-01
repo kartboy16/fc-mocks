@@ -1,0 +1,177 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build contract: subscription form notification emails</title><style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:1040px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}
+a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.mail{background:#e8f0fe;border:1px solid #b6c9f5;border-radius:8px;padding:8px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0}
+.card{border:1px solid #dbe5f1;border-radius:10px;padding:10px;display:block;color:inherit;text-decoration:none}
+.card.rec{border:2px solid #2e7d32}
+.card img{width:100%;border:1px solid #dbe5f1;border-radius:6px;display:block;margin-bottom:6px}
+.card b{display:block}
+.tag{display:inline-block;background:#e8f5e9;color:#2e7d32;border-radius:10px;font-size:11px;font-weight:700;padding:1px 7px}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
+.cta{display:inline-block;background:#1976d2;color:#fff;border-radius:6px;padding:9px 16px;text-decoration:none;font-weight:600;margin:4px 6px 4px 0}
+.cta.sec{background:#fff;color:#1976d2;border:1px solid #1976d2}
+@media (max-width:760px){.cards{grid-template-columns:1fr}}
+.tag.nc{background:#eceff1;color:#546e7a}
+.tag.nc{background:#eceff1;color:#546e7a}</style></head><body><p><a href="index.html">Hub</a> · <a href="a-prefill-confirm.html">A</a> · <a href="b-required-choice.html">B</a> · <a href="c-prefill-checklist.html">C</a> · <a href="build-contract.md">Markdown</a></p><h1>Build contract: subscription form notification emails (proposal, A recommended)</h1>
+<p>Mock hub: https://kartboy16.github.io/fc-mocks/form-notify-emails/
+Recommended mock, A: https://kartboy16.github.io/fc-mocks/form-notify-emails/a-prefill-confirm.html</p>
+<p>Status: <strong>proposal</strong>, waiting for Alex to pick a direction. No GitHub issue yet. Not agent-ready.</p>
+<h2>Problem in one sentence</h2>
+<p>Advisors easily forget to add notification addresses when creating a subscription form, and sometimes want to enter several addresses at once as a separated list.</p>
+<h2>Current behaviour (content-library main, a680925)</h2>
+<ul>
+<li><code>imports/ui/EmailCampaigns/SESForms.jsx</code>: <strong>Notify these addresses when someone subscribes</strong>, under <strong>Consent, interests and notifications</strong> (currently around line 1092). One text field per address, with <strong>Add another address</strong>.</li>
+<li>The state starts as one empty field (<code>['']</code>). Helper text says: "Default is empty (no notification)." An empty list sends no notifications.</li>
+<li><code>handleSaveForm</code> checks only for a form name and a target list. Saving with no notification addresses shows no warning.</li>
+<li><strong>Connect my own form</strong> has the same entry pattern under <strong>Notify me at</strong>, marked Optional, in <code>SESFormApiSection.jsx</code>.</li>
+<li>The server's <code>sanitizeNotifyEmails</code> in <code>imports/api/helpers/ses_public_subscribe.js</code> already splits on commas, semicolons and whitespace, lowercases, removes duplicates and throws on invalid addresses when saving. It keeps at most 20 addresses (<code>MAX_NOTIFY_EMAILS</code>) and silently drops any beyond that. The editor doesn't show this splitting.</li>
+</ul>
+<h2>Where the advisor's email comes from</h2>
+<ul>
+<li><code>SESForms.jsx</code> already subscribes to <code>advisorConfig</code> for the form's <code>advisorId</code>. That document has <strong><code>advisorConfig.emailAddress</code></strong>, the advisor profile's email.</li>
+<li>The <code>advisorConfig</code> publication (<code>imports/collections/advisor_configs.js</code>) returns the full config for the target advisor, including when an admin acts as that advisor. Use this field first.</li>
+<li>Fallback: the owner's login email, <code>user.emails[0].address</code>. Use <code>Meteor.user()</code> only when <code>Meteor.user()._id === advisorId</code>. If an admin is editing another advisor and the profile email is missing, resolve the owner's login email through a server lookup, or leave the list empty for the save confirmation. <strong>Never prefill the admin's own email.</strong></li>
+<li>If neither source has a valid email, start empty and use the empty-list save behaviour.</li>
+</ul>
+<h2>Directions</h2>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Approach</th>
+<th>Agent time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A (recommended)</strong></td>
+<td>Prefill the advisor's email on new forms; confirm on save if the list is empty; optional opt-out.</td>
+<td><strong>3–4.5 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>No automatic prefill; require at least one address or an explicit "Don't notify anyone" before saving; one-click add-my-email.</td>
+<td><strong>2.75–4 h</strong></td>
+</tr>
+<tr>
+<td>C</td>
+<td>Prefill new forms; no save interruption; checklist item in the dialog and on the Subscription Forms list after saving.</td>
+<td><strong>3.25–4.75 h</strong></td>
+</tr>
+</tbody>
+</table>
+<h2>Proposed direction A</h2>
+<h3>New form</h3>
+<ul>
+<li>Create Subscription Form opens with the advisor's email as a removable chip, with the note "Filled in with your email. Remove it or add others if someone else should hear about signups." This applies after the config has loaded; don't overwrite anything the advisor has already entered.</li>
+</ul>
+<h3>Existing form with an empty list</h3>
+<ul>
+<li>Don't change saved data or silently add an address. Show an amber inline warning: "This form doesn't notify anyone yet. Add an email address to hear about new subscribers." Offer <strong>Add my email (jane@example.com)</strong>.</li>
+</ul>
+<h3>Saving with an empty list</h3>
+<ul>
+<li>Open a confirmation: <strong>Save without notification emails?</strong> "No one will get an email when someone subscribes through [form name]. Subscribers will still be added to your list."</li>
+<li>Actions: <strong>Notify [advisor email] and save</strong>, <strong>Go back and add addresses</strong>, <strong>Don't notify anyone and save</strong>. If no advisor email exists, omit the first action.</li>
+<li>Show this for new forms and for existing forms that haven't explicitly opted out.</li>
+</ul>
+<h3>Don't notify anyone</h3>
+<ul>
+<li>Checkbox <strong>Don't notify anyone</strong>: "Signups still go to your list, but no notification email is sent."</li>
+<li>If addresses exist, confirm before turning notifications off. Unchecking restores them while the dialog is open.</li>
+<li>Save <code>settings.notifyOptOut = true</code> with <code>notifyEmails = []</code>. Reopening the form shows the opt-out, and saving again doesn't repeat the warning. Add the new key to <code>sesFormPayload.js</code> and <code>FORM_SETTINGS_KEYS()</code>.</li>
+<li>No migration: existing forms with an empty list and no flag are "empty, not yet decided".</li>
+</ul>
+<h2>Address chips (all directions)</h2>
+<ul>
+<li>Replace the separate fields with one chip input, shared by embed, hosted sign-up page and <strong>Connect my own form</strong>.</li>
+<li>Split on commas, semicolons, spaces and newlines, matching the server regex <code>/[\s,;]+/</code>. Paste splits immediately. Typing a delimiter or pressing Enter turns the current text into a chip. Enter never saves the form.</li>
+<li>A pasted single address also becomes a chip.</li>
+<li>Validate each chip with the shared <code>isValidEmail</code>. Invalid chips are red and offer <strong>Fix</strong> (inline edit) and <strong>Remove</strong>. The error is tied to the input for screen readers.</li>
+<li>Duplicates are case-insensitive (the server lowercases). Keep the first and show: "Skipped 1 duplicate: jane@example.com."</li>
+<li>Backspace in an empty input removes the last chip; each chip also has a labelled remove button.</li>
+<li>On save, commit any text still in the input first. Invalid chips block saving; the dialog switches to Settings on mobile and scrolls to the notification block.</li>
+<li>Limit: 20 addresses. If an entry would exceed 20, show an error naming the addresses not added instead of silently dropping them.</li>
+</ul>
+<h2>Alternatives</h2>
+<ul>
+<li><strong>B:</strong> starts empty with <strong>Add my email</strong> as a shortcut. Saving without addresses or the opt-out is blocked with an inline error.</li>
+<li><strong>C:</strong> prefills like A. Saving an empty list is allowed. A <strong>Form notification emails</strong> checklist item appears in the dialog and above the Subscription Forms list, with <strong>Add addresses</strong>, until every form has an address or an explicit opt-out. This is a new checklist on that list; the existing advisor setup checklist is an admin screen.</li>
+</ul>
+<h2>States</h2>
+<ul>
+<li>Loading: wait for the advisor config, as the existing screen does before showing the list.</li>
+<li>Empty, prefilled, multiple valid chips, invalid chips, duplicate notice, limit exceeded, opt-out, save confirmation, saved.</li>
+<li>Cancel discards unsaved changes.</li>
+</ul>
+<h2>Desktop vs mobile</h2>
+<ul>
+<li>Desktop: keep the existing side-by-side settings and live preview.</li>
+<li>Phone: keep the full-screen dialog and Settings / Preview tabs. Chips wrap, long addresses break within the chip, and the confirmation buttons stack.</li>
+</ul>
+<h2>In scope</h2>
+<ul>
+<li>The notification block for all three form uses, the shared chip input, prefill, save confirmation, and persisted opt-out.</li>
+<li>Tests for splitting, duplicates, invalid addresses, limits, prefill, admin acting as an advisor, existing empty forms and opt-out.</li>
+</ul>
+<h2>Out of scope</h2>
+<ul>
+<li>Changing existing saved forms automatically.</li>
+<li>Changing the notification email template or sending rules.</li>
+<li>Test notification email (optional follow-up).</li>
+<li>Production deployment.</li>
+</ul>
+<h2>Email option (standing rule, Dec 12)</h2>
+<p>This feature is itself about email notifications; no additional email is needed for v1, though a "Send test notification" button could be added later.</p>
+<h2>Standing rules</h2>
+<ul>
+<li>The advisor-only editor and notification email preview are separate from the client-facing form. The client-facing form shows only the advisor's branding.</li>
+<li>Generic fixture data only. Use "Website" wording. No new compliance copy.</li>
+<li>Email Campaigns UI change. Staging only.</li>
+</ul>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Cloud build</th>
+<th>FC Tester + fixes</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A (recommended)</strong></td>
+<td>2–3 h</td>
+<td>1–1.5 h</td>
+<td><strong>3–4.5 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>1.75–2.5 h</td>
+<td>1–1.5 h</td>
+<td><strong>2.75–4 h</strong></td>
+</tr>
+<tr>
+<td>C</td>
+<td>2.25–3.25 h</td>
+<td>1–1.5 h</td>
+<td><strong>3.25–4.75 h</strong></td>
+</tr>
+</tbody>
+</table>
+<h2>Defaults for Alex to OK</h2>
+<ol>
+<li>Prefill only <strong>new</strong> forms with the form owner's profile email (<code>advisorConfig.emailAddress</code>), falling back to that owner's login email.</li>
+<li>Existing forms with no addresses aren't changed automatically; saving them shows the confirmation.</li>
+<li>Allow saving without notifications only through the explicit <strong>Don't notify anyone</strong> choice, remembered for that form.</li>
+<li>Apply the same chip input to all three form uses.</li>
+<li>Keep the 20-address limit and warn when it's exceeded.</li>
+<li>Remove duplicates without regard to capital letters.</li>
+<li>No test notification button in v1.</li>
+</ol></body></html>

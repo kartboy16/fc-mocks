@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subscription form notification emails: mock options</title><style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:1040px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}
+a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.note{background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;padding:10px 12px;margin:12px 0}
+.mail{background:#e8f0fe;border:1px solid #b6c9f5;border-radius:8px;padding:8px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0}
+.card{border:1px solid #dbe5f1;border-radius:10px;padding:10px;display:block;color:inherit;text-decoration:none}
+.card.rec{border:2px solid #2e7d32}
+.card img{width:100%;border:1px solid #dbe5f1;border-radius:6px;display:block;margin-bottom:6px}
+.card b{display:block}
+.tag{display:inline-block;background:#e8f5e9;color:#2e7d32;border-radius:10px;font-size:11px;font-weight:700;padding:1px 7px}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+code{background:#f3f6f9;padding:1px 4px;border-radius:4px;font-size:13px}
+.cta{display:inline-block;background:#1976d2;color:#fff;border-radius:6px;padding:9px 16px;text-decoration:none;font-weight:600;margin:4px 6px 4px 0}
+.cta.sec{background:#fff;color:#1976d2;border:1px solid #1976d2}
+@media (max-width:760px){.cards{grid-template-columns:1fr}}
+.tag.nc{background:#eceff1;color:#546e7a}
+.tag.nc{background:#eceff1;color:#546e7a}</style></head><body>
+<p><a href="../">All mocks</a> · <a href="../subscription-form-preview/">Live preview</a> · <a href="../1368/">#1368 redirect</a></p>
+<h1>Subscription form: notification emails</h1>
+<p><b>The ask:</b> "When creating a form on FTT Mail, I easily forget to add email address(s) to the notification section. And sometimes I'll want to add them comma separated instead of one per line."</p>
+<p><b>Problem in one sentence:</b> new subscription forms start with no notification addresses and save without a warning, and addresses are entered one field at a time.</p>
+<p><a class="cta" href="a-prefill-confirm.html">Open recommended A</a><a class="cta sec" href="build-contract.html">Build contract (proposal)</a></p>
+<div class="mail"><b>Email option (standing rule):</b> This feature is itself about email notifications; no additional email is needed for v1, though a "Send test notification" button could be added later.</div>
+<h2>Directions</h2>
+<div class="cards">
+<a class="card rec" href="a-prefill-confirm.html"><img src="thumbs/a.png" alt="A: prefilled address chips"><b>A · Prefill and confirm <span class="tag">Recommended</span></b><span class="sub">New forms start with the advisor's email. Saving with no addresses asks whether to add the advisor, go back, or save without notifications. 3–4.5 h.</span></a>
+<a class="card" href="b-required-choice.html"><img src="thumbs/b.png" alt="B: required choice"><b>B · Required choice</b><span class="sub">The list starts empty with a one-click add-my-email button. The form can't be saved until it has an address or Don't notify anyone is chosen. 2.75–4 h.</span></a>
+<a class="card" href="c-prefill-checklist.html"><img src="thumbs/c.png" alt="C: prefill and checklist"><b>C · Prefill and checklist</b><span class="sub">New forms start with the advisor's email. Saving never interrupts; a checklist in the dialog and on the forms list reminds the advisor afterward. 3.25–4.75 h.</span></a>
+</div>
+<p class="r"><b>Recommended: A.</b> Most advisors won't need to remember anything, and the confirmation catches the cases where the list is still empty.</p>
+<h2>Try it</h2>
+<p>All three directions split pasted lists on commas, semicolons, spaces and new lines, and all include <b>Don't notify anyone</b>. Press Enter to add a single address.</p>
+<p><a href="a-prefill-confirm.html?scenario=existing&amp;messy=1">Messy pasted list</a> · <a href="a-prefill-confirm.html?scenario=existing">Existing form, no addresses (try saving)</a> · <a href="a-prefill-confirm.html?optout=1">Opt-out state</a></p>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table><thead><tr><th>Direction</th><th>Cloud build</th><th>FC Tester + fixes</th><th>Total</th></tr></thead><tbody>
+<tr><td><b>A</b></td><td>2–3 h</td><td>1–1.5 h</td><td><b>3–4.5 h</b></td></tr>
+<tr><td>B</td><td>1.75–2.5 h</td><td>1–1.5 h</td><td>2.75–4 h</td></tr>
+<tr><td>C</td><td>2.25–3.25 h</td><td>1–1.5 h</td><td>3.25–4.75 h</td></tr>
+</tbody></table>
+<h2>Defaults for Alex to OK</h2>
+<ol>
+<li>Prefill only <strong>new</strong> forms with the form owner's profile email (<code>advisorConfig.emailAddress</code>), falling back to that owner's login email.</li>
+<li>Existing forms with no addresses aren't changed automatically; saving them shows the confirmation.</li>
+<li>Allow saving without notifications only through the explicit <strong>Don't notify anyone</strong> choice, remembered for that form.</li>
+<li>Apply the same chip input to all three form uses.</li>
+<li>Keep the 20-address limit and warn when it's exceeded.</li>
+<li>Remove duplicates without regard to capital letters.</li>
+<li>No test notification button in v1.</li>
+</ol>
+<p class="sub">Waiting for Alex to pick a direction. No GitHub issue or comment yet. All sample names are generic.</p>
+</body></html>
