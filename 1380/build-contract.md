@@ -1,11 +1,18 @@
-# Build contract: #1380 multi-advisor social post scheduling (proposal, A recommended)
+# Build contract: #1380 multi-advisor social post scheduling (final, A only)
 
 Issue: [#1380](https://github.com/kartboy16/content-library/issues/1380)
 
-Mock hub: https://kartboy16.github.io/fc-mocks/1380/
-Recommended mock, A: https://kartboy16.github.io/fc-mocks/1380/a-one-time.html
+Review comment: [https://github.com/kartboy16/content-library/issues/1380#issuecomment-8299237266](https://github.com/kartboy16/content-library/issues/1380#issuecomment-8299237266)
 
-Status: **proposal**, waiting for Alex to pick a direction. Not agent-ready.
+Mock hub: https://kartboy16.github.io/fc-mocks/1380/
+
+Chosen mock, A: https://kartboy16.github.io/fc-mocks/1380/a-one-time.html
+
+Status: **Chosen (Alex, Jan 1)**. Alex picked Direction A (one social time for the send) on Jan 1, 2027 at 9:57 PM PT. This is the final contract for A only. Not agent-ready (Alex adds that label).
+
+## Decision
+- **Direction A:** one social time for the whole send, separate from the Website publish time. Change or cancel later for the batch or one advisor.
+- B and C were not chosen. Their mocks remain for reference only.
 
 ## Problem in one sentence
 Alex: "When sending html post to multiple advisors, I need to be able to schedule the social post for a later date. Can you mock some solutions?"
@@ -20,21 +27,14 @@ Alex: "When sending html post to multiple advisors, I need to be able to schedul
 - Time zone convention is `ADVISOR_TIME_ZONE = 'America/Vancouver'` in `imports/utils/advisorDateTime.js`. No per-advisor time zone is stored.
 - Each confirmed send is one `multi_advisor_sends` document, with per-advisor results. There is no later batch editor for social times.
 
-## Directions
-| Direction | Approach | Agent time |
-|---|---|---|
-| **A (recommended)** | One social time for the whole send, separate from the Website publish time. Change or cancel later for the batch or one advisor. | **4.5–6 h** |
-| B | Same controls, plus spreading social posts evenly across a window. | **6–8 h** |
-| C | A default social time, then a per-advisor time on Review. | **5.5–7.5 h** |
-
-## Recommended direction A
+## Chosen direction A
 ### Send
 - Under **Send as a social post**, add **When should the social post go out?**
 - **Post now** is the default and keeps today's behaviour.
-- **Schedule for later** shows social date, social time, and a time zone choice.
-- Default zone: **Admin time · Pacific Time (PT)**. The same moment is used for every advisor.
-- Optional: **Each advisor's local time**. The picked clock time is read in each advisor's zone. This needs a stored advisor zone, which does not exist today, so v1 should stay on PT unless Alex wants that field.
-- The plan table shows each advisor's social time in PT, and the advisor's local time when that zone differs. Sample zones in the mock are illustrative.
+- **Schedule for later** shows social date and social time, labelled Pacific Time (PT).
+- Time zone: **Admin time · Pacific Time (PT)**. The same moment is used for every advisor.
+- Scheduling at each advisor's local time is not in v1. The mock shows this option, but it needs a stored advisor zone, which does not exist today.
+- The plan table shows each advisor's social time in PT. If an advisor zone is available and differs, also show that advisor's local time as a comparison only. Sample zones in the mock are illustrative.
 
 ### Review and batch
 - Review repeats the Website time, the social choice, and each advisor's social time, zone and approval state.
@@ -48,7 +48,6 @@ Alex: "When sending html post to multiple advisors, I need to be able to schedul
 ### Approval
 - Advisors with social approval on must approve before the post can go out.
 - Default if approval is still missing at the scheduled time: **Hold and post when approved**, which matches today's scheduler.
-- Alternative on the same control: **Skip that advisor's social post and notify the admin**.
 - A rejected post does not go out.
 
 ### Validation
@@ -58,14 +57,11 @@ Alex: "When sending html post to multiple advisors, I need to be able to schedul
 - Warn, but do not block, when an advisor must approve and the social time is less than 24 hours away.
 - **Post now** stays available.
 
-## Other directions
-- **B:** adds **Spread posts across a window** (2 hours, 3 hours, 6 hours or 1 day). Advisors are spaced evenly from the chosen start time, in list order. Same approval, zone, calendar and edit rules as A.
-- **C:** uses A's default time, and Review lets the admin set a different social time per advisor before sending.
-
 ## Email option
 Yes for approval: send the existing social approval email when the batch is scheduled, and a reminder 24 hours before that advisor's social time if it is still waiting. A heads-up email to advisors who do not need approval is optional and not recommended for v1, because the post already appears on their calendar.
 
-## Defaults for Alex to OK
+## Defaults
+The following defaults are **proposed, not separately confirmed; Alex can still change them**.
 1. **Post now** stays the default for the social post.
 2. One social time for the whole send, in Pacific Time (PT), labelled on the picker.
 3. Show each advisor's local time only as a comparison. Do not schedule in each advisor's local zone in v1, because advisor time zones are not stored.
@@ -76,9 +72,10 @@ Yes for approval: send the existing social approval email when the batch is sche
 8. After sending, the admin can change or cancel the social post for the batch or for one advisor, until it goes out. Website posts stay.
 
 ## In scope
-- Social timing on the multi-advisor send, review, batch edit and cancel, advisor calendar status, approval hold, validation, and the approval reminder if accepted.
+- Social timing on the multi-advisor send, review, batch edit and cancel, advisor calendar status, approval hold, validation, and the approval reminder, under the proposed defaults.
 
 ## Out of scope
+- B (spread over a window) and C (per-advisor times on Review).
 - Changing the social-only **Post for multiple advisors** tab.
 - Storing advisor time zones, unless Alex asks for local-time scheduling.
 - Production deployment.
@@ -86,6 +83,4 @@ Yes for approval: send the existing social approval email when the batch is sche
 ## Estimate (real agent time: cloud build + FC Tester + fix loop)
 | Direction | Cloud build | FC Tester + fixes | Total |
 |---|---|---|---|
-| **A (recommended)** | 3–4 h | 1.5–2 h | **4.5–6 h** |
-| B | 4–5.5 h | 2–2.5 h | **6–8 h** |
-| C | 3.5–5 h | 2–2.5 h | **5.5–7.5 h** |
+| **A (chosen)** | 3–4 h | 1.5–2 h | **4.5–6 h** |

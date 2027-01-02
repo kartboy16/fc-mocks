@@ -125,3 +125,5 @@ table.list{width:100%;border-collapse:collapse;background:#fff;border:1px solid 
 .x-pkrow.on,.x-pkadmin.on{border-color:#2b7de9;background:#e6f1fb;box-shadow:0 0 0 1px #2b7de9}.x-pkrow.inactive,.x-pkrow.locked{opacity:.45;pointer-events:none;cursor:not-allowed}.x-pkbox.chk{border-color:#2b7de9;background:#2b7de9;color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
 .x-pkadmin{position:relative}.x-pkadmin .x-pkbox{margin-left:auto}.x-pkex{font-size:12.5px;color:#b45309;background:#fff8e6;border:1px solid #ffe0a3;border-radius:8px;padding:8px 10px;margin:0 0 10px}
 .x-btn.pk:disabled{background:#9e9e9e;color:#fff;opacity:.55;cursor:not-allowed}
+
+/* Direction A: Chosen (Alex, Jan 1). */

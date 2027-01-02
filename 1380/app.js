@@ -1,3 +1,4 @@
+// Direction A: Chosen (Alex, Jan 1).
 (function(){
 const DIR=document.body.dataset.dir;
 const NOW=new Date('2027-01-01T21:27:00-07:00');

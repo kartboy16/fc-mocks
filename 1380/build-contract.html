@@ -14,11 +14,17 @@ table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,t
 .cta{display:inline-block;background:#1976d2;color:#fff;border-radius:6px;padding:8px 14px;text-decoration:none;font-weight:600;margin:4px 8px 4px 0}
 .cta.sec{background:#fff;color:#1976d2;border:1px solid #1976d2}
 @media(max-width:800px){.cards{grid-template-columns:1fr}}
-</style></head><body><p><a href="index.html">Hub</a> · <a href="https://github.com/kartboy16/content-library/issues/1380">#1380</a> · <a href="a-one-time.html">A</a> · <a href="b-spread-window.html">B</a> · <a href="c-per-advisor.html">C</a> · <a href="build-contract.md">Markdown</a></p><h1>Build contract: #1380 multi-advisor social post scheduling (proposal, A recommended)</h1>
+</style></head><body><p><a href="index.html">Hub</a> · <a href="https://github.com/kartboy16/content-library/issues/1380">#1380</a> · <a href="https://github.com/kartboy16/content-library/issues/1380#issuecomment-8299237266">Review comment</a> · <a href="a-one-time.html">Chosen A</a> · <a href="build-contract.md">Markdown</a></p><h1>Build contract: #1380 multi-advisor social post scheduling (final, A only)</h1>
 <p>Issue: <a href="https://github.com/kartboy16/content-library/issues/1380">#1380</a></p>
-<p>Mock hub: https://kartboy16.github.io/fc-mocks/1380/
-Recommended mock, A: https://kartboy16.github.io/fc-mocks/1380/a-one-time.html</p>
-<p>Status: <strong>proposal</strong>, waiting for Alex to pick a direction. Not agent-ready.</p>
+<p>Review comment: <a href="https://github.com/kartboy16/content-library/issues/1380#issuecomment-8299237266">https://github.com/kartboy16/content-library/issues/1380#issuecomment-8299237266</a></p>
+<p>Mock hub: https://kartboy16.github.io/fc-mocks/1380/</p>
+<p>Chosen mock, A: https://kartboy16.github.io/fc-mocks/1380/a-one-time.html</p>
+<p>Status: <strong>Chosen (Alex, Jan 1)</strong>. Alex picked Direction A (one social time for the send) on Jan 1, 2027 at 9:57 PM PT. This is the final contract for A only. Not agent-ready (Alex adds that label).</p>
+<h2>Decision</h2>
+<ul>
+<li><strong>Direction A:</strong> one social time for the whole send, separate from the Website publish time. Change or cancel later for the batch or one advisor.</li>
+<li>B and C were not chosen. Their mocks remain for reference only.</li>
+</ul>
 <h2>Problem in one sentence</h2>
 <p>Alex: "When sending html post to multiple advisors, I need to be able to schedule the social post for a later date. Can you mock some solutions?"</p>
 <h2>Current behaviour (content-library main)</h2>
@@ -32,42 +38,15 @@ Recommended mock, A: https://kartboy16.github.io/fc-mocks/1380/a-one-time.html</
 <li>Time zone convention is <code>ADVISOR_TIME_ZONE = 'America/Vancouver'</code> in <code>imports/utils/advisorDateTime.js</code>. No per-advisor time zone is stored.</li>
 <li>Each confirmed send is one <code>multi_advisor_sends</code> document, with per-advisor results. There is no later batch editor for social times.</li>
 </ul>
-<h2>Directions</h2>
-<table>
-<thead>
-<tr>
-<th>Direction</th>
-<th>Approach</th>
-<th>Agent time</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>A (recommended)</strong></td>
-<td>One social time for the whole send, separate from the Website publish time. Change or cancel later for the batch or one advisor.</td>
-<td><strong>4.5–6 h</strong></td>
-</tr>
-<tr>
-<td>B</td>
-<td>Same controls, plus spreading social posts evenly across a window.</td>
-<td><strong>6–8 h</strong></td>
-</tr>
-<tr>
-<td>C</td>
-<td>A default social time, then a per-advisor time on Review.</td>
-<td><strong>5.5–7.5 h</strong></td>
-</tr>
-</tbody>
-</table>
-<h2>Recommended direction A</h2>
+<h2>Chosen direction A</h2>
 <h3>Send</h3>
 <ul>
 <li>Under <strong>Send as a social post</strong>, add <strong>When should the social post go out?</strong></li>
 <li><strong>Post now</strong> is the default and keeps today's behaviour.</li>
-<li><strong>Schedule for later</strong> shows social date, social time, and a time zone choice.</li>
-<li>Default zone: <strong>Admin time · Pacific Time (PT)</strong>. The same moment is used for every advisor.</li>
-<li>Optional: <strong>Each advisor's local time</strong>. The picked clock time is read in each advisor's zone. This needs a stored advisor zone, which does not exist today, so v1 should stay on PT unless Alex wants that field.</li>
-<li>The plan table shows each advisor's social time in PT, and the advisor's local time when that zone differs. Sample zones in the mock are illustrative.</li>
+<li><strong>Schedule for later</strong> shows social date and social time, labelled Pacific Time (PT).</li>
+<li>Time zone: <strong>Admin time · Pacific Time (PT)</strong>. The same moment is used for every advisor.</li>
+<li>Scheduling at each advisor's local time is not in v1. The mock shows this option, but it needs a stored advisor zone, which does not exist today.</li>
+<li>The plan table shows each advisor's social time in PT. If an advisor zone is available and differs, also show that advisor's local time as a comparison only. Sample zones in the mock are illustrative.</li>
 </ul>
 <h3>Review and batch</h3>
 <ul>
@@ -84,7 +63,6 @@ Recommended mock, A: https://kartboy16.github.io/fc-mocks/1380/a-one-time.html</
 <ul>
 <li>Advisors with social approval on must approve before the post can go out.</li>
 <li>Default if approval is still missing at the scheduled time: <strong>Hold and post when approved</strong>, which matches today's scheduler.</li>
-<li>Alternative on the same control: <strong>Skip that advisor's social post and notify the admin</strong>.</li>
 <li>A rejected post does not go out.</li>
 </ul>
 <h3>Validation</h3>
@@ -95,14 +73,10 @@ Recommended mock, A: https://kartboy16.github.io/fc-mocks/1380/a-one-time.html</
 <li>Warn, but do not block, when an advisor must approve and the social time is less than 24 hours away.</li>
 <li><strong>Post now</strong> stays available.</li>
 </ul>
-<h2>Other directions</h2>
-<ul>
-<li><strong>B:</strong> adds <strong>Spread posts across a window</strong> (2 hours, 3 hours, 6 hours or 1 day). Advisors are spaced evenly from the chosen start time, in list order. Same approval, zone, calendar and edit rules as A.</li>
-<li><strong>C:</strong> uses A's default time, and Review lets the admin set a different social time per advisor before sending.</li>
-</ul>
 <h2>Email option</h2>
 <p>Yes for approval: send the existing social approval email when the batch is scheduled, and a reminder 24 hours before that advisor's social time if it is still waiting. A heads-up email to advisors who do not need approval is optional and not recommended for v1, because the post already appears on their calendar.</p>
-<h2>Defaults for Alex to OK</h2>
+<h2>Defaults</h2>
+<p>The following defaults are <strong>proposed, not separately confirmed; Alex can still change them</strong>.</p>
 <ol>
 <li><strong>Post now</strong> stays the default for the social post.</li>
 <li>One social time for the whole send, in Pacific Time (PT), labelled on the picker.</li>
@@ -115,10 +89,11 @@ Recommended mock, A: https://kartboy16.github.io/fc-mocks/1380/a-one-time.html</
 </ol>
 <h2>In scope</h2>
 <ul>
-<li>Social timing on the multi-advisor send, review, batch edit and cancel, advisor calendar status, approval hold, validation, and the approval reminder if accepted.</li>
+<li>Social timing on the multi-advisor send, review, batch edit and cancel, advisor calendar status, approval hold, validation, and the approval reminder, under the proposed defaults.</li>
 </ul>
 <h2>Out of scope</h2>
 <ul>
+<li>B (spread over a window) and C (per-advisor times on Review).</li>
 <li>Changing the social-only <strong>Post for multiple advisors</strong> tab.</li>
 <li>Storing advisor time zones, unless Alex asks for local-time scheduling.</li>
 <li>Production deployment.</li>
@@ -135,22 +110,10 @@ Recommended mock, A: https://kartboy16.github.io/fc-mocks/1380/a-one-time.html</
 </thead>
 <tbody>
 <tr>
-<td><strong>A (recommended)</strong></td>
+<td><strong>A (chosen)</strong></td>
 <td>3–4 h</td>
 <td>1.5–2 h</td>
 <td><strong>4.5–6 h</strong></td>
-</tr>
-<tr>
-<td>B</td>
-<td>4–5.5 h</td>
-<td>2–2.5 h</td>
-<td><strong>6–8 h</strong></td>
-</tr>
-<tr>
-<td>C</td>
-<td>3.5–5 h</td>
-<td>2–2.5 h</td>
-<td><strong>5.5–7.5 h</strong></td>
 </tr>
 </tbody>
 </table></body></html>

@@ -60,3 +60,5 @@ table.plan th{font-size:11.5px;color:#5b6572}
   table.plan td:before{content:attr(data-l);display:block;font-size:11px;color:#5b6572;font-weight:700}
   .mf{position:sticky;bottom:0}
 }
+
+/* Direction A: Chosen (Alex, Jan 1). */

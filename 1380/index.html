@@ -4,6 +4,7 @@
 body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:1040px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}
 a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
 .r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.tag.nc{background:#eceff1;color:#546e7a}
 .mail{background:#e8f0fe;border:1px solid #b6c9f5;border-radius:8px;padding:8px 12px;margin:12px 0}
 .sub{font-size:13.5px;color:#5b6b80}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0}
@@ -21,15 +22,15 @@ table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,t
 <h1>Multi-advisor HTML send: schedule the social post for later</h1>
 <p><b>The ask:</b> "When sending html post to multiple advisors, I need to be able to schedule the social post for a later date. Can you mock some solutions?"</p>
 <p><b>Problem in one sentence:</b> the multi-advisor HTML send can schedule the Website post, but the optional social post still follows that publish time and cannot be set for a later date on its own.</p>
-<p><a class="cta" href="a-one-time.html">Open recommended A</a><a class="cta sec" href="build-contract.html">Build contract (proposal)</a></p>
+<p><a class="cta" href="a-one-time.html">Open chosen A</a><a class="cta sec" href="build-contract.html">Final build contract</a><a class="cta sec" href="https://github.com/kartboy16/content-library/issues/1380">GitHub issue #1380</a></p>
 <div class="mail"><b>Email option:</b> Yes for approval. Send the existing social approval email when the batch is scheduled, and a reminder 24 hours before that advisor's social time if it is still waiting. A heads-up email to advisors who do not need approval is optional and not recommended for v1.</div>
 <h2>Directions</h2>
 <div class="cards">
-<a class="card rec" href="a-one-time.html"><img src="thumbs/a.png" alt="A: one social time"><b>A · One social time for the send <span class="tag">Recommended</span></b><span class="sub">Post now stays the default. Schedule for later sets one social time for every advisor, separate from the Website time. 4.5–6 h.</span></a>
-<a class="card" href="b-spread-window.html"><img src="thumbs/b.png" alt="B: spread over a window"><b>B · Spread over a window</b><span class="sub">Same controls as A, plus an option to space social posts evenly across a window. 6–8 h.</span></a>
-<a class="card" href="c-per-advisor.html"><img src="thumbs/c.png" alt="C: per-advisor times"><b>C · Default time, change per advisor</b><span class="sub">A default social time, then Review lets the admin change the time for one advisor. 5.5–7.5 h.</span></a>
+<a class="card rec" href="a-one-time.html"><img src="thumbs/a.png" alt="A: one social time"><b>A · One social time for the send <span class="tag">Chosen (Alex, Jan 1)</span></b><span class="sub">Post now stays the default. Schedule for later sets one social time for every advisor, separate from the Website time. 4.5–6 h.</span></a>
+<a class="card" href="b-spread-window.html"><img src="thumbs/b.png" alt="B: spread over a window"><b>B · Spread over a window <span class="tag nc">Not chosen</span></b><span class="sub">Same controls as A, plus an option to space social posts evenly across a window. 6–8 h.</span></a>
+<a class="card" href="c-per-advisor.html"><img src="thumbs/c.png" alt="C: per-advisor times"><b>C · Default time, change per advisor <span class="tag nc">Not chosen</span></b><span class="sub">A default social time, then Review lets the admin change the time for one advisor. 5.5–7.5 h.</span></a>
 </div>
-<p class="r"><b>Recommended: A.</b> It matches the request for a later social date, keeps one time that is easy to review, and still lets the admin change or cancel one advisor after the send.</p>
+<p class="r"><b>Chosen (Alex, Jan 1): A.</b> It matches the request for a later social date, keeps one time that is easy to review, and still lets the admin change or cancel one advisor after the send.</p>
 <h2>What each mock shows</h2>
 <ul>
 <li>One time for the whole send, and in B a spread across a window. C can change one advisor on Review.</li>
@@ -43,10 +44,9 @@ table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,t
 <h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
 <table><thead><tr><th>Direction</th><th>Cloud build</th><th>FC Tester + fixes</th><th>Total</th></tr></thead><tbody>
 <tr><td><b>A</b></td><td>3–4 h</td><td>1.5–2 h</td><td><b>4.5–6 h</b></td></tr>
-<tr><td>B</td><td>4–5.5 h</td><td>2–2.5 h</td><td>6–8 h</td></tr>
-<tr><td>C</td><td>3.5–5 h</td><td>2–2.5 h</td><td>5.5–7.5 h</td></tr>
 </tbody></table>
-<h2>Defaults for Alex to OK</h2>
+<h2>Defaults</h2>
+<p><b>The following defaults are proposed, not separately confirmed; Alex can still change them.</b></p>
 <ol>
 <li><b>Post now</b> stays the default for the social post.</li>
 <li>One social time for the whole send, in Pacific Time (PT), labelled on the picker.</li>
@@ -57,5 +57,5 @@ table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,t
 <li>Approval reminder emails are on for advisors who must approve. No heads-up email for advisors who do not need approval.</li>
 <li>After sending, the admin can change or cancel the social post for the batch or for one advisor, until it goes out. Website posts stay.</li>
 </ol>
-<p class="sub">Waiting for Alex to pick a direction. All sample names are generic.</p>
+<p class="sub">Finalized for Direction A in <a href="https://github.com/kartboy16/content-library/issues/1380">#1380</a>. B and C were not chosen and remain for reference only. All sample names are generic.</p>
 </body></html>
