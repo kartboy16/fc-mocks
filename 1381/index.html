@@ -1,14 +1,14 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1381 Edit HTML Post: add a new Post Category</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#1976d2}h1{font-size:24px}h2{font-size:18px;margin-top:24px}table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;text-align:left;vertical-align:top;font-size:14px}th{background:#f3f7fc}.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{display:block;border:1px solid #dbe5f1;border-radius:10px;padding:16px;color:inherit;text-decoration:none}.card.rec{border:2px solid #2e7d32}.card b{display:block;margin-bottom:6px}.tag{display:inline-block;background:#e8f5e9;color:#2e7d32;border-radius:10px;font-size:12px;padding:1px 8px}.r{background:#e8f5e9;padding:10px 14px;border-radius:8px;margin-top:16px}@media(max-width:700px){.cards{grid-template-columns:1fr}}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>#1381 Edit HTML Post: add a new Post Category</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#1976d2}h1{font-size:24px}h2{font-size:18px;margin-top:24px}table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;text-align:left;vertical-align:top;font-size:14px}th{background:#f3f7fc}.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{display:block;border:1px solid #dbe5f1;border-radius:10px;padding:16px;color:inherit;text-decoration:none}.card.rec{border:2px solid #2e7d32}.card b{display:block;margin-bottom:6px}.tag{display:inline-block;background:#e8f5e9;color:#2e7d32;border-radius:10px;font-size:12px;padding:1px 8px}.tag.nc{background:#eceff1;color:#546e7a}.r{background:#e8f5e9;padding:10px 14px;border-radius:8px;margin-top:16px}@media(max-width:700px){.cards{grid-template-columns:1fr}}</style></head><body>
 <p><a href="../">All mocks</a> · <a href="https://github.com/kartboy16/content-library/issues/1381">#1381</a> · <a href="../wp-categories/">WordPress category mocks</a></p>
 <h1>Edit HTML Post: add a new Post Category</h1>
 <p><b>The ask:</b> "I also need the ability to add a new Post Category when editing an HTML Post."</p>
 <p>Today, Classification → Post Categories only offers existing categories.</p>
 <div class="cards">
-<a class="card rec" href="a-inline.html"><b>A · Add inline <span class="tag">Recommended</span></b>Type a new name in Post Categories and pick Add “X”. 1.5–2.25 h.</a>
-<a class="card" href="b-dialog.html"><b>B · New category dialog</b>Keep the current multi-select and add a small + New category dialog. 1.25–2 h.</a>
+<a class="card" href="a-inline.html"><b>A · Add inline <span class="tag nc">Not chosen</span></b>Type a new name in Post Categories and pick Add “X”. 1.5–2.25 h.</a>
+<a class="card rec" href="b-dialog.html"><b>B · New category dialog <span class="tag">Chosen (Alex, Jan 1)</span></b>Keep the current multi-select and add a small + New category dialog. 1.25–2 h.</a>
 </div>
-<p class="r"><b>Recommended: A.</b> The admin can search for a category and add it in the same place if it doesn't exist. B is slightly faster to build and keeps today's control.</p>
-<p><a href="build-contract.html">Build contract (proposal)</a> · <a href="build-contract.md">Markdown</a></p>
+<p class="r"><b>Chosen (Alex, Jan 1): B.</b> Alex picked the + New category dialog. A was not chosen and remains for reference only. The build waits until Alex says to build.</p>
+<p><a href="build-contract.html">Final build contract</a> · <a href="build-contract.md">Markdown</a></p>
 <p><b>Email option:</b> No email option: this is an internal admin field.</p>
 <h2>Estimate (real agent time: cloud build + FC Tester + fixes)</h2><table>
 <thead>
@@ -21,19 +21,13 @@
 </thead>
 <tbody>
 <tr>
-<td><strong>A (recommended)</strong></td>
-<td>1–1.5 h</td>
-<td>0.5–0.75 h</td>
-<td><strong>1.5–2.25 h</strong></td>
-</tr>
-<tr>
-<td>B</td>
+<td><strong>B (chosen)</strong></td>
 <td>0.75–1.25 h</td>
 <td>0.5–0.75 h</td>
 <td><strong>1.25–2 h</strong></td>
 </tr>
 </tbody>
-</table><h2>Defaults for Alex to OK</h2><ol>
+</table><h2>Defaults</h2><p><b>The seven defaults are proposed, not separately confirmed; Alex can still change them.</b></p><ol>
 <li>Save a new category to the shared FC category list immediately, and select it for the current post.</li>
 <li>Trim and collapse spaces, but keep the capitalization the admin typed.</li>
 <li>Generate a read-only slug automatically.</li>

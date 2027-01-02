@@ -1,3 +1,4 @@
+// Direction B: Chosen (Alex, Jan 1).
 
 (function(){
 const A=document.body.dataset.dir==='A';
