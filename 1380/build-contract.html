@@ -1,0 +1,156 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build contract: #1380 multi-advisor social post scheduling</title><style>
+body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:1040px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}
+a{color:#2b7de9}h1{font-size:24px}h2{font-size:18px;margin:24px 0 6px}
+.r{background:#e8f5e9;border:1px solid #a5d6a7;border-radius:10px;padding:10px 14px}
+.mail{background:#e8f0fe;border:1px solid #b6c9f5;border-radius:8px;padding:8px 12px;margin:12px 0}
+.sub{font-size:13.5px;color:#5b6b80}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0}
+.card{border:1px solid #dbe5f1;border-radius:10px;padding:10px;display:block;color:inherit;text-decoration:none}
+.card.rec{border:2px solid #2e7d32}
+.card img{width:100%;border:1px solid #dbe5f1;border-radius:6px;display:block;margin-bottom:6px}
+.card b{display:block}
+.tag{display:inline-block;background:#e8f5e9;color:#2e7d32;border-radius:10px;font-size:11px;font-weight:700;padding:1px 7px}
+table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;vertical-align:top;text-align:left;font-size:14px}th{background:#f3f7fc}
+.cta{display:inline-block;background:#1976d2;color:#fff;border-radius:6px;padding:8px 14px;text-decoration:none;font-weight:600;margin:4px 8px 4px 0}
+.cta.sec{background:#fff;color:#1976d2;border:1px solid #1976d2}
+@media(max-width:800px){.cards{grid-template-columns:1fr}}
+</style></head><body><p><a href="index.html">Hub</a> · <a href="https://github.com/kartboy16/content-library/issues/1380">#1380</a> · <a href="a-one-time.html">A</a> · <a href="b-spread-window.html">B</a> · <a href="c-per-advisor.html">C</a> · <a href="build-contract.md">Markdown</a></p><h1>Build contract: #1380 multi-advisor social post scheduling (proposal, A recommended)</h1>
+<p>Issue: <a href="https://github.com/kartboy16/content-library/issues/1380">#1380</a></p>
+<p>Mock hub: https://kartboy16.github.io/fc-mocks/1380/
+Recommended mock, A: https://kartboy16.github.io/fc-mocks/1380/a-one-time.html</p>
+<p>Status: <strong>proposal</strong>, waiting for Alex to pick a direction. Not agent-ready.</p>
+<h2>Problem in one sentence</h2>
+<p>Alex: "When sending html post to multiple advisors, I need to be able to schedule the social post for a later date. Can you mock some solutions?"</p>
+<h2>Current behaviour (content-library main)</h2>
+<ul>
+<li>The admin send is <code>imports/features/send-to-multiple-advisors/ui/SendToMultipleAdvisorsModal.jsx</code>, opened from the Content tab share menu, <strong>Send to multiple advisors</strong> (#824, category filters #827).</li>
+<li><strong>Publish</strong> is Now or Schedule, with one shared Website time for every selected advisor. The date and time inputs use the browser's local clock (<code>fromDateTimeInputs</code>), and the summary does not name a time zone.</li>
+<li><strong>Send as a social post</strong> has shared copy only. There is no separate social time.</li>
+<li>In <code>server/processSend.js</code>, social follows the Website publish time. On WordPress it is stored as <code>pendingSocial</code> for 5 minutes after the article is live. On other sites <code>scheduleSocialPostHelper</code> uses <code>publishAt</code>.</li>
+<li>Social approval is off by default (<code>AdvisorPreferences.socialApproval</code>). When it is on, the queue row is <code>pending_approval</code>. The scheduler only posts approved rows whose <code>scheduledAt</code> has arrived. A late approval stays eligible, so the post goes out on the next scheduler run. That is a hold, not a skip.</li>
+<li>The Content Calendar (<code>imports/ui/Calendar.jsx</code>) shows social rows, including <strong>Pending approval</strong>. Scheduled social posts can be edited in <code>ScheduledPostEditDialog.jsx</code> and cancelled while pending or pending approval.</li>
+<li>Time zone convention is <code>ADVISOR_TIME_ZONE = 'America/Vancouver'</code> in <code>imports/utils/advisorDateTime.js</code>. No per-advisor time zone is stored.</li>
+<li>Each confirmed send is one <code>multi_advisor_sends</code> document, with per-advisor results. There is no later batch editor for social times.</li>
+</ul>
+<h2>Directions</h2>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Approach</th>
+<th>Agent time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A (recommended)</strong></td>
+<td>One social time for the whole send, separate from the Website publish time. Change or cancel later for the batch or one advisor.</td>
+<td><strong>4.5–6 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>Same controls, plus spreading social posts evenly across a window.</td>
+<td><strong>6–8 h</strong></td>
+</tr>
+<tr>
+<td>C</td>
+<td>A default social time, then a per-advisor time on Review.</td>
+<td><strong>5.5–7.5 h</strong></td>
+</tr>
+</tbody>
+</table>
+<h2>Recommended direction A</h2>
+<h3>Send</h3>
+<ul>
+<li>Under <strong>Send as a social post</strong>, add <strong>When should the social post go out?</strong></li>
+<li><strong>Post now</strong> is the default and keeps today's behaviour.</li>
+<li><strong>Schedule for later</strong> shows social date, social time, and a time zone choice.</li>
+<li>Default zone: <strong>Admin time · Pacific Time (PT)</strong>. The same moment is used for every advisor.</li>
+<li>Optional: <strong>Each advisor's local time</strong>. The picked clock time is read in each advisor's zone. This needs a stored advisor zone, which does not exist today, so v1 should stay on PT unless Alex wants that field.</li>
+<li>The plan table shows each advisor's social time in PT, and the advisor's local time when that zone differs. Sample zones in the mock are illustrative.</li>
+</ul>
+<h3>Review and batch</h3>
+<ul>
+<li>Review repeats the Website time, the social choice, and each advisor's social time, zone and approval state.</li>
+<li>After confirm, the batch view lists each advisor. The admin can change the social time or cancel the social post for the whole batch or for one advisor. Website posts are not changed.</li>
+<li>Cancelling is allowed while the social post is pending or pending approval, matching today's cancel rule.</li>
+</ul>
+<h3>Advisor calendar</h3>
+<ul>
+<li>A scheduled social post appears on that advisor's Content Calendar and scheduled list, with <strong>Scheduled</strong> or <strong>Pending approval</strong>, and a note that it came from a multi-advisor send.</li>
+<li>Times are shown in PT, the calendar's zone today.</li>
+</ul>
+<h3>Approval</h3>
+<ul>
+<li>Advisors with social approval on must approve before the post can go out.</li>
+<li>Default if approval is still missing at the scheduled time: <strong>Hold and post when approved</strong>, which matches today's scheduler.</li>
+<li>Alternative on the same control: <strong>Skip that advisor's social post and notify the admin</strong>.</li>
+<li>A rejected post does not go out.</li>
+</ul>
+<h3>Validation</h3>
+<ul>
+<li>Block a social time in the past.</li>
+<li>Block a social time less than 15 minutes from now.</li>
+<li>Block a social time before the Website publish time, because the social link needs the article.</li>
+<li>Warn, but do not block, when an advisor must approve and the social time is less than 24 hours away.</li>
+<li><strong>Post now</strong> stays available.</li>
+</ul>
+<h2>Other directions</h2>
+<ul>
+<li><strong>B:</strong> adds <strong>Spread posts across a window</strong> (2 hours, 3 hours, 6 hours or 1 day). Advisors are spaced evenly from the chosen start time, in list order. Same approval, zone, calendar and edit rules as A.</li>
+<li><strong>C:</strong> uses A's default time, and Review lets the admin set a different social time per advisor before sending.</li>
+</ul>
+<h2>Email option</h2>
+<p>Yes for approval: send the existing social approval email when the batch is scheduled, and a reminder 24 hours before that advisor's social time if it is still waiting. A heads-up email to advisors who do not need approval is optional and not recommended for v1, because the post already appears on their calendar.</p>
+<h2>Defaults for Alex to OK</h2>
+<ol>
+<li><strong>Post now</strong> stays the default for the social post.</li>
+<li>One social time for the whole send, in Pacific Time (PT), labelled on the picker.</li>
+<li>Show each advisor's local time only as a comparison. Do not schedule in each advisor's local zone in v1, because advisor time zones are not stored.</li>
+<li>The social time cannot be before the Website publish time.</li>
+<li>Block past times and times less than 15 minutes away.</li>
+<li>If approval is still missing at the scheduled time, hold the post and send it when approved.</li>
+<li>Approval reminder emails are on for advisors who must approve. No heads-up email for advisors who do not need approval.</li>
+<li>After sending, the admin can change or cancel the social post for the batch or for one advisor, until it goes out. Website posts stay.</li>
+</ol>
+<h2>In scope</h2>
+<ul>
+<li>Social timing on the multi-advisor send, review, batch edit and cancel, advisor calendar status, approval hold, validation, and the approval reminder if accepted.</li>
+</ul>
+<h2>Out of scope</h2>
+<ul>
+<li>Changing the social-only <strong>Post for multiple advisors</strong> tab.</li>
+<li>Storing advisor time zones, unless Alex asks for local-time scheduling.</li>
+<li>Production deployment.</li>
+</ul>
+<h2>Estimate (real agent time: cloud build + FC Tester + fix loop)</h2>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Cloud build</th>
+<th>FC Tester + fixes</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A (recommended)</strong></td>
+<td>3–4 h</td>
+<td>1.5–2 h</td>
+<td><strong>4.5–6 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>4–5.5 h</td>
+<td>2–2.5 h</td>
+<td><strong>6–8 h</strong></td>
+</tr>
+<tr>
+<td>C</td>
+<td>3.5–5 h</td>
+<td>2–2.5 h</td>
+<td><strong>5.5–7.5 h</strong></td>
+</tr>
+</tbody>
+</table></body></html>
