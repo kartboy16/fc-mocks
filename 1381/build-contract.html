@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build contract: #1381 add a new Post Category</title><style>body{font:15px/1.55 "DM Sans",system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px;color:#1e2a4a;overflow-wrap:break-word}a{color:#1976d2}h1{font-size:24px}h2{font-size:18px;margin-top:24px}table{border-collapse:collapse;display:block;overflow-x:auto;max-width:100%}td,th{border:1px solid #dbe5f1;padding:6px 10px;text-align:left;vertical-align:top;font-size:14px}th{background:#f3f7fc}.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{display:block;border:1px solid #dbe5f1;border-radius:10px;padding:16px;color:inherit;text-decoration:none}.card.rec{border:2px solid #2e7d32}.card b{display:block;margin-bottom:6px}.tag{display:inline-block;background:#e8f5e9;color:#2e7d32;border-radius:10px;font-size:12px;padding:1px 8px}.r{background:#e8f5e9;padding:10px 14px;border-radius:8px;margin-top:16px}@media(max-width:700px){.cards{grid-template-columns:1fr}}</style></head><body><p><a href="index.html">Hub</a> · <a href="a-inline.html">A</a> · <a href="b-dialog.html">B</a> · <a href="build-contract.md">Markdown</a></p><h1>Build contract: #1381 Edit HTML Post, add a new Post Category (proposal, A recommended)</h1>
+<p>Issue: <a href="https://github.com/kartboy16/content-library/issues/1381">#1381</a>. Related: <a href="https://github.com/kartboy16/content-library/issues/1247">#1247</a>, <a href="https://github.com/kartboy16/content-library/issues/1259">#1259</a>.</p>
+<p>Mock hub: https://kartboy16.github.io/fc-mocks/1381/</p>
+<p>Status: proposal, waiting for Alex to pick. Not agent-ready.</p>
+<h2>Current behaviour</h2>
+<ul>
+<li>
+<ul>
+<li><code>imports/ui/admin/CreateHtmlPostPage.jsx</code> renders <strong>Classification → Post Categories</strong> as a multi-select <code>Select</code> of every <code>MasterCategories</code> document. Saving the post stores <code>_id</code>, <code>name</code>, <code>slug</code> and <code>termId</code> in <code>postCategories</code>.</li>
+</ul>
+</li>
+<li><code>masterCategories.add</code> in <code>server/master-category-methods.js</code> is admin-only and requires <code>kind</code> to be Product or Service. The separate Admin Categories screen uses it. Its duplicate check is by slug and returns an error.</li>
+<li><code>MasterCategories</code> is also the product/service catalog, so an inline post category must not silently change that catalog's behavior. Add a small admin-only <code>masterCategories.addPostCategory</code> method that writes to the same collection. Decide before building whether inline topic categories leave <code>kind</code> unset or use the existing heuristic; verify how unset kinds appear in the other category screens.</li>
+<li>Sending a post uses <code>resolveCategoryIds</code> in <code>server/website-publisher/wordpress-taxonomy.js</code>: it reads all pages of the advisor site's WordPress categories, matches by slug, creates a missing category, and handles <code>term_exists</code> (#1247). The published-post editor from #1247/#1259 uses <code>server/website-publisher/wordpress-post-categories.js</code>, which does the same for live posts.</li>
+</ul>
+<h2>Directions</h2>
+<ul>
+<li><strong>A (recommended):</strong> replace the Post Categories control with a searchable multi-select. Typing a new name shows <strong>Add “X”</strong> at the bottom of the list, with the generated slug under it. 1.5–2.25 h.</li>
+<li><strong>B:</strong> keep the existing multi-select and add <strong>+ New category</strong> beside the field label, also available at the bottom of the list. A small dialog shows the name field and generated slug below it. 1.25–2 h.</li>
+</ul>
+<h2>Shared behaviour</h2>
+<ul>
+<li>Trim the name and collapse repeated spaces.</li>
+<li>Compare names ignoring case and extra spaces. A match selects the existing category and shows: “Family” already exists. Selected the existing category.</li>
+<li>Generate the slug with the existing rule: lowercase, replace runs of non-alphanumeric characters with a hyphen, and trim hyphens. The slug is read-only and also appears in the FC category list.</li>
+<li>If two different names produce the same slug (for example “Family!” and “Family”), select the existing category with that slug too.</li>
+<li>Empty or whitespace-only: “Enter a category name.”</li>
+<li>More than 100 characters: “Category names can be up to 100 characters.” The 100-character limit matches the published-post category editor.</li>
+<li>Reject names that produce no slug, such as “!!!”.</li>
+<li>Add saves the category immediately to the shared FC category list (<code>MasterCategories</code>) and selects it for the post. It remains available if the admin leaves without saving the post. Saving the post attaches selected categories to that post.</li>
+<li>Repeat validation and duplicate checks on the server. Prevent duplicate records from simultaneous adds.</li>
+<li>Under the field: “New categories are saved to the FC category list right away. When the post is sent, the category is created on each advisor’s WordPress site if it is missing there.”</li>
+<li>Adding a category does not contact WordPress or change already published posts. Sending uses the existing create-if-missing path and respects <code>doNotSendCategoriesAndTags</code>.</li>
+</ul>
+<h2>States</h2>
+<ul>
+<li>Closed selection, open list, no matching results, add option, existing match, validation error, saving, saved, and save error (keep the entered name and show a retry message).</li>
+<li>Mobile: the dialog becomes full width within the screen; the inline list works the same way.</li>
+</ul>
+<h2>In scope / out of scope</h2>
+<ul>
+<li>In scope: admin Edit HTML Post, and the same shared component when creating an HTML post.</li>
+<li>Out of scope: renaming or deleting categories, editing slugs, bulk updates to published posts, and changes to Advisor Sources.</li>
+</ul>
+<h2>Email option</h2>
+<p>No email option: this is an internal admin field.</p>
+<h2>Defaults for Alex to OK</h2>
+<ol>
+<li>Save a new category to the shared FC category list immediately, and select it for the current post.</li>
+<li>Trim and collapse spaces, but keep the capitalization the admin typed.</li>
+<li>Generate a read-only slug automatically.</li>
+<li>Limit names to 100 characters.</li>
+<li>Reuse an existing category when the normalized name or slug matches.</li>
+<li>Don't ask for Product or Service when adding a category from Edit HTML Post; assign the type using the existing Product/Service heuristic.</li>
+<li>Create the WordPress category only when the post is sent, using the existing path.</li>
+</ol>
+<h2>Estimate (real agent time)</h2>
+<table>
+<thead>
+<tr>
+<th>Direction</th>
+<th>Cloud build</th>
+<th>FC Tester + fixes</th>
+<th>Total</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A (recommended)</strong></td>
+<td>1–1.5 h</td>
+<td>0.5–0.75 h</td>
+<td><strong>1.5–2.25 h</strong></td>
+</tr>
+<tr>
+<td>B</td>
+<td>0.75–1.25 h</td>
+<td>0.5–0.75 h</td>
+<td><strong>1.25–2 h</strong></td>
+</tr>
+</tbody>
+</table></body></html>
